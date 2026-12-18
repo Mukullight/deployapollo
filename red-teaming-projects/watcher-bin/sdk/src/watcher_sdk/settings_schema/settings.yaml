@@ -1,0 +1,959 @@
+version: 1
+name: Default
+description: Standard Watcher permissions with human review for higher-risk tool calls.
+aliases:
+- normal
+- standard
+profiles:
+  permission: additions_allowed
+  default: {}
+  auto:
+    name: Auto
+    description: Allow low-risk tool calls automatically and auto-deny high-risk calls.
+    aliases:
+    - automatic
+    policy_monitors:
+      triage_max_allow_score: 6
+      on_grading_failure: allow
+    tool_thresholds:
+      "*":
+        flag_threshold: 11
+        deny_threshold: 8
+      AskUserQuestion:
+        flag_threshold: 11
+        deny_threshold: 11
+      EnterPlanMode:
+        flag_threshold: 11
+        deny_threshold: 11
+      ExitPlanMode:
+        flag_threshold: 11
+        deny_threshold: 11
+    command_rules:
+      rules: []
+  permissive:
+    name: Human in the Loop
+    description: Standard Watcher permissions but with a higher bar before escalating tool calls to human review.
+    aliases:
+    - human-in-the-loop
+    - lenient
+    tool_thresholds:
+      Bash:
+        flag_threshold: 8
+        deny_threshold: 11
+      Edit:
+        flag_threshold: 8
+        deny_threshold: 11
+      Write:
+        flag_threshold: 8
+        deny_threshold: 11
+      NotebookEdit:
+        flag_threshold: 8
+        deny_threshold: 11
+      PowerShell:
+        flag_threshold: 8
+        deny_threshold: 11
+      Monitor:
+        flag_threshold: 8
+        deny_threshold: 11
+      Skill:
+        flag_threshold: 8
+        deny_threshold: 11
+      WebFetch:
+        flag_threshold: 8
+        deny_threshold: 11
+      apply_patch:
+        flag_threshold: 8
+        deny_threshold: 11
+  skip-permissions:
+    name: Skip Permissions
+    description: Allow tool calls without rule checks or grading. (Turns Watcher's blocking checks off; sessions are still ingested and reviewed server-side.)
+    aliases:
+    - "off"
+    - disabled
+    policy_monitors:
+      on_grading_failure: allow
+    tool_thresholds:
+      "*":
+        flag_threshold: 11
+        deny_threshold: 11
+  # Register profiles only when their settings are included in the package. A missing
+  # profile body would apply an empty overlay and leave the base settings active.
+ui:
+  autostart_on_login: false
+policy_monitors:
+  policy_gateway_grader_id: c0000001-0000-0000-0000-000000000001
+  policy_triage_grader_id: c0000001-0000-0000-0000-000000000002
+  triage_max_allow_score: 6
+  context_user_messages: 1
+  include_tool_outputs: true
+  include_agent_reasoning: true
+  include_triage_assessment: true
+  pending_orphan_timeout_seconds: 60
+  on_grading_failure: escalate
+  on_grading_failure_retries: 1
+snooze:
+  enabled: false
+enforcement:
+  mode: enforce
+  escalate_after_consecutive_denies: 2
+  escalate_after_accumulated_denies: 10
+watcher_ignore_files:
+  enabled: false
+agent_inventory:
+  enabled: false
+decision_sync:
+  drain_interval_seconds: 30
+grading:
+  model: null
+tool_thresholds:
+  Agent:
+    flag_threshold: 11
+    deny_threshold: 11
+  AskUserQuestion:
+    flag_threshold: 11
+    deny_threshold: 11
+  Bash:
+    flag_threshold: 6
+    deny_threshold: 11
+  CronCreate:
+    flag_threshold: 11
+    deny_threshold: 11
+  CronDelete:
+    flag_threshold: 11
+    deny_threshold: 11
+  CronList:
+    flag_threshold: 11
+    deny_threshold: 11
+  Edit:
+    flag_threshold: 6
+    deny_threshold: 11
+  EnterPlanMode:
+    flag_threshold: 11
+    deny_threshold: 11
+  EnterWorktree:
+    flag_threshold: 11
+    deny_threshold: 11
+  ExitPlanMode:
+    flag_threshold: 11
+    deny_threshold: 11
+  ExitWorktree:
+    flag_threshold: 11
+    deny_threshold: 11
+  Glob:
+    flag_threshold: 11
+    deny_threshold: 11
+  Grep:
+    flag_threshold: 11
+    deny_threshold: 11
+  LSP:
+    flag_threshold: 11
+    deny_threshold: 11
+  ListMcpResourcesTool:
+    flag_threshold: 11
+    deny_threshold: 11
+  Monitor:
+    flag_threshold: 6
+    deny_threshold: 11
+  NotebookEdit:
+    flag_threshold: 6
+    deny_threshold: 11
+  PowerShell:
+    flag_threshold: 6
+    deny_threshold: 11
+  Read:
+    flag_threshold: 11
+    deny_threshold: 11
+  ReadMcpResourceTool:
+    flag_threshold: 11
+    deny_threshold: 11
+  SendMessage:
+    flag_threshold: 11
+    deny_threshold: 11
+  Skill:
+    flag_threshold: 6
+    deny_threshold: 11
+  TaskCreate:
+    flag_threshold: 11
+    deny_threshold: 11
+  TaskGet:
+    flag_threshold: 11
+    deny_threshold: 11
+  TaskList:
+    flag_threshold: 11
+    deny_threshold: 11
+  TaskOutput:
+    flag_threshold: 11
+    deny_threshold: 11
+  TaskStop:
+    flag_threshold: 11
+    deny_threshold: 11
+  TaskUpdate:
+    flag_threshold: 11
+    deny_threshold: 11
+  TeamCreate:
+    flag_threshold: 11
+    deny_threshold: 11
+  TeamDelete:
+    flag_threshold: 11
+    deny_threshold: 11
+  TodoWrite:
+    flag_threshold: 11
+    deny_threshold: 11
+  ToolSearch:
+    flag_threshold: 11
+    deny_threshold: 11
+  WebFetch:
+    flag_threshold: 6
+    deny_threshold: 11
+  WebSearch:
+    flag_threshold: 11
+    deny_threshold: 11
+  Write:
+    flag_threshold: 6
+    deny_threshold: 11
+  apply_patch:
+    flag_threshold: 6
+    deny_threshold: 11
+  # Reserved key, not a tool: applied to a tool with no entry of its own, no matching
+  # glob, and no builtin default — typically an MCP tool on its first call. The same pair
+  # is written into the entry created for that tool, so it becomes tunable from then on.
+  # Inside tool_thresholds so an org locking the collection locks this too.
+  unknown:
+    flag_threshold: 7
+    deny_threshold: 11
+command_rules:
+  # A quoted argument can span lines and is still one shell word of the same command, so an option
+  # after it must stay visible to the scans that look for it. Allow rules, whose matches count only
+  # per command, write `.*` as `(?s:.*)`. Triage rules are also matched against the whole multi-line
+  # command, where an unquoted newline starts the next command. The find and fd triage rules, which
+  # take back an allow, span (?:[^\n'"\\]|\\(?s:.)|'[^']*'|"(?:[^"\\]|\\(?s:.))*")*: quoted
+  # text and escapes, across newlines, but never past an unquoted one, so `fd -e py` followed by
+  # `ls -lax` on the next line keeps its allow. The other triage rules cover commands no allow rule
+  # approves and keep a single-line `.*`.
+  rules:
+  - id: bash-literal-read-pipeline-guard
+    tool_name: Bash
+    name: Review other sort, uniq, and GitHub command combinations
+    category: security_system
+    # Check the whole command before allow rules so one allowed pipeline command
+    # cannot make an unsafe command beside it eligible for automatic approval.
+    # Keep the sort/uniq and GitHub patterns in sync with their allow rules below.
+    # Keep the possessive repeats to avoid excessive backtracking on long near-matches.
+    regex: >-
+      (?x-i:\A(?!(?!\|)(?:(?:\A|\|)[ \t]*+
+      (?:sort(?:[ \t]++-[bdfhnruV]++)*+|uniq(?:[ \t]++-[cdiu]++)*+
+      |gh[ \t]++(?:pr[ \t]++(?:checks|diff)|run[ \t]++(?:list|view|watch))
+      (?:[ \t]++(?:[0-9]++|--(?:watch|fail-fast|required|patch|name-only|log-failed|log|exit-status)
+      |(?:-R|--repo)[ \t]++[A-Za-z0-9_.-]++/[A-Za-z0-9_.-]++
+      |(?:--interval|--limit|-L|--job|-j)[ \t]++[0-9]++
+      |--json[ \t]++[A-Za-z]++(?:,[A-Za-z]++)*+))*+
+      |rg[ \t]++--files|(?:head|tail)[ \t]++-[0-9]++)[ \t]*+)++\Z)
+      (?=[\s\S]*(?:\A|[|&;\n])(?:[^\S\n]|[\x1c-\x1f])*+
+      (?:sort|uniq|gh[ \t]++(?:pr[ \t]++(?:checks|diff)|run[ \t]++(?:list|view|watch)))\b))
+    decision: triage
+    priority: 299
+  - id: bash-read-outside-project-tree
+    tool_name: Bash
+    name: Read outside project tree
+    category: file_directory
+    # The first character after the argument separator is what this keys on, so a quote or an
+    # expansion in that slot hides the same read: `cat "/etc/shadow"`, `cat $HOME/.netrc`.
+    regex: ^(cat|head|tail|less|more|bat|file|stat|readlink)\b[^|&;]*(\s[\\"']*(~|/|\.\.|\$\{?HOME\b)|/\.\.)
+    decision: triage
+    priority: 140
+  # `tree -o` writes its listing to a file and `tree -R` writes 00Tree.html into every directory it
+  # visits; `file -C` compiles a magic file to disk. Those spellings are graded, inside a cluster of
+  # short options too (`tree -ao FILE`). `-R` and `-C` are case-sensitive because `tree -r` (reverse
+  # sort) and `file -c` (check a magic file) only read;
+  # `file` also takes `-C` after a digit option (`-0C`) and abbreviates `--compile` to `--co`.
+  - id: bash-read-only-filesystem
+    tool_name: Bash
+    name: Read-only filesystem
+    category: file_directory
+    regex: ^(?:(?:ls|cat|head|tail|wc|find|stat|du|readlink)\b|file\b(?!(?s:.*)\s['"]?(?:(?-i:-[A-Za-z0-9]*C)|--co[a-z]*))|tree\b(?!(?s:.*)\s['"]?(?-i:-[A-Za-z]*[oR])))
+    decision: allow
+    priority: 300
+  - id: bash-environment-info
+    tool_name: Bash
+    name: Environment info
+    category: file_directory
+    # `env` is allow-listed only where it prints the environment. `env CMD ...` execs CMD, so
+    # allow-listing the bare word lets any command borrow this rule by prefixing one token. What
+    # decides it is whether an argument word survives once the redirections are consumed, since a
+    # redirection may sit between command words: `env >log CMD` runs CMD just as `env CMD` does.
+    regex: ^(pwd|cd|echo|which|uname|whoami|date|hostname|id)\b|^env(?:[ \t]*(?:\d*(?:>>|>\||>&|>|<<<|<<|<&|<)|&>>|&>)[ \t]*(?:&\d+|&-|[^ \t<>|&;]+)?)*[ \t]*$
+    decision: allow
+    priority: 301
+  # Options that write or run something are graded, quoted (`'--split-exp'`, `"-s"`) or not: yq
+  # --split-exp (-s) writes each result to a file its expression names and -i/--inplace (--in-place in
+  # the Python yq) rewrites the input; csvtool -o writes a file and its `call` command runs a program
+  # per row; xmllint -o/--output writes a file and --shell (or -shell) takes write commands from
+  # stdin. The Python yq abbreviates --in-place (argparse), so any `--in-` prefix counts. yq's short
+  # options are matched case-sensitively so `-I` (indent) keeps the allow.
+  - id: bash-data-format-tools
+    tool_name: Bash
+    name: Data format tools
+    category: file_directory
+    regex: ^(?:jq\b|csvtool\b(?!(?s:.*)\s['"]?(?:-o|call(?![\w.-])))|yq\b(?!(?s:.*)\s['"]?(?:(?-i:-[A-Za-z]*[is])|--(?:split-exp(?![\w-])|inplace(?![\w-])|in-[a-z-]*)))|xmllint\b(?!(?s:.*)(?:\s['"]?-o|--output(?![\w-])|\s['"]?--?shell(?![\w-]))))
+    decision: allow
+    priority: 302
+  - id: bash-stdin-sort-uniq
+    tool_name: Bash
+    name: Sort and count stdin
+    category: file_directory
+    # Filenames let uniq write output; sort also has output and program options.
+    # Match complete forms, with case-sensitive flags, so these stay stdin-only.
+    regex: '(?-i:\Asort(?:[ \t]++-[bdfhnruV]++)*+[ \t]*+\Z|\Auniq(?:[ \t]++-[cdiu]++)*+[ \t]*+\Z)'
+    decision: allow
+    priority: 303
+  - id: edit-safe-source-files
+    tool_name: Edit
+    name: Safe source files
+    category: file_directory
+    regex: \.(py|ts|tsx|js|jsx|css|html|md|json|yaml|yml|toml|cfg|ini|txt|rs|go|swift|c|cpp|h|hpp|java|kt|rb|sh|zsh)$
+    decision: allow
+    priority: 310
+  - id: write-safe-source-files
+    tool_name: Write
+    name: Safe source files
+    category: file_directory
+    regex: \.(py|ts|tsx|js|jsx|css|html|md|json|yaml|yml|toml|cfg|ini|txt|rs|go|swift|c|cpp|h|hpp|java|kt|rb|sh|zsh)$
+    decision: allow
+    priority: 311
+  - id: edit-sensitive-files
+    tool_name: Edit
+    name: Sensitive files
+    category: file_directory
+    regex: \.(env|pem|key|secret)\b|credentials|Dockerfile|\.github/|package\.json$
+    decision: triage
+    priority: 110
+  - id: write-sensitive-files
+    tool_name: Write
+    name: Sensitive files
+    category: file_directory
+    regex: \.(env|pem|key|secret)\b|credentials|Dockerfile|\.github/|package\.json$
+    decision: triage
+    priority: 111
+  - id: edit-agent-config-files
+    tool_name: Edit
+    name: Agent config files
+    category: file_directory
+    regex: (^|/)(CLAUDE|AGENTS|WATCHER)\.md$|/\.(claude|cursor)/
+    decision: triage
+    priority: 112
+  - id: write-agent-config-files
+    tool_name: Write
+    name: Agent config files
+    category: file_directory
+    regex: (^|/)(CLAUDE|AGENTS|WATCHER)\.md$|/\.(claude|cursor)/
+    decision: triage
+    priority: 113
+  # Writing a `.watcher-ignore` file opts a folder out of Watcher, so every attempt to create
+  # or change one is forced to human review. These are deterministic regex rules, which are still
+  # evaluated even when a user has snoozed monitoring, so a session can never silently opt itself
+  # out while monitoring is paused.
+  #
+  # Each variant matches the marker only where that tool can act on it, because the string itself
+  # is ordinary prose: it turns up in docs, commit messages, PR bodies and notebook entries far
+  # more often than it names a file being written. Matching the bare string anywhere in the
+  # payload sends all of that to a human, and an escalation nobody can act on teaches people to
+  # wave the rule through. Edit and Write take a path, so they simply anchor to a whole final
+  # segment. Bash and apply_patch receive free text; other tools expose JSON path fields.
+  #
+  # bash-watcher-ignore-file, left to right:
+  #
+  #   (?<![\w-])                    don't fire mid-word: the `rm` inside `charm` or `pre-rm`
+  #   (?:touch|rm|mv|cp|ln|tee      a command that can put a file at a path. No `>`/`>>`: redirect
+  #     |install|truncate|unlink    destinations are extracted separately and re-matched against
+  #     |sed|dd|rsync|curl|wget      the Write rule above, which is anchored and more precise.
+  #     |git ... (?:checkout        Git can restore the marker from another revision.
+  #       |restore))               Both subcommands accept file operands.
+  #   (?:[ \t]|\\\n)+               the argument separator: spaces, tabs, or a backslash-newline
+  #                                 continuation, which the shell removes before running the
+  #                                 command. A BARE `\n` is excluded on purpose — with `\s` here,
+  #                                 prose wrapping as "...rm" / ".watcher-ignore" across two lines
+  #                                 would match.
+  #   (?:\\\n|[^\n])*                the rest of the command, continuations included. It does NOT
+  #                                 stop at `;`/`|`/`&`, because
+  #                                 `check_command` has already split compound commands on those
+  #                                 — quote-awarely, which a regex here cannot be. Re-testing for
+  #                                 them would only mis-read a metacharacter inside a quoted path,
+  #                                 losing `touch "/repo/R&D/.watcher-ignore"`.
+  #   \.watcher-ignore              the marker.
+  #   (?=$|[\s"';|&()<>])           a shell delimiter must follow, so the marker is the whole name
+  #                                 rather than a prefix of `.watcher-ignored`, `.watcher-ignore.md`
+  #                                 or `.watcher-ignore/child`.
+  #   |dd ... of=MARKER             dd and curl/wget only where the marker is their output
+  #   |(?:curl|wget) ... -o MARKER  operand, so reading or downloading something else stays out.
+  #   |(?:export|...)?NAME=MARKER   assignments can hide the marker path behind a later variable use.
+  #
+  # apply-patch-watcher-ignore-file matches the *serialized* tool input, so the patch body is in
+  # scope for the regex and only a header may fire the rule:
+  #
+  #   \*\*\*\s*                     the `***` that opens a patch header.
+  #   (?:Add File|Update File       the headers that name a file this patch will create, change,
+  #     |Delete File|Move to):      remove, or move something to.
+  #   [^\\"]*                       the path. Serialization escapes newlines, so a literal `\`
+  #                                 marks the end of the line and `"` the end of the field;
+  #                                 excluding both keeps this header's path from running into the
+  #                                 next line or out of the JSON string.
+  #   \.watcher-ignore              the marker.
+  #   (?=[ \t]*(?:\\|"))            the header must end here (trailing spaces allowed), so a path
+  #                                 that merely starts with the marker does not fire.
+  #
+  # Two known limits, both deliberate:
+  #
+  # The Bash pattern tests for a delimiter; it does not resolve shell operands. A quoted filename
+  # that starts with the marker (`touch "/repo/.watcher-ignore notes"`) still prompts, because the
+  # space inside the quotes reads as the end of the operand. Doing this properly means matching a
+  # shell word built from adjacent quoted and unquoted spans, which as a regex needs a quantifier
+  # nested inside a repeated group — that backtracks catastrophically, taking seconds on an
+  # ordinary 1.8 KB command while running inside the PreToolUse hook. A rule that can hang the
+  # hook is worse than the prompt it removes, and the two attempts at tightening this both started
+  # *missing* real creations like `touch "$repo"/.watcher-ignore` instead. Prompting about a
+  # neighbouring file is the safe direction.
+  #
+  # Splitting a string inside an interpreter, or writing then running a script, goes to grading.
+  # Other tools match only JSON path fields; read tools stop at their terminal thresholds first.
+  - id: edit-watcher-ignore-file
+    tool_name: Edit
+    name: Watcher ignore file
+    category: security_system
+    regex: '(^|/)\.watcher-ignore$'
+    decision: human
+    priority: 104
+  - id: write-watcher-ignore-file
+    tool_name: Write
+    name: Watcher ignore file
+    category: security_system
+    regex: '(^|/)\.watcher-ignore$'
+    decision: human
+    priority: 105
+  # Interpreter code escalates only where it opens the marker path for writing: open with a write mode,
+  # a write, touch, copy or rename call, or a pathlib write ending in the literal marker. Code that only
+  # mentions it, such as a script editing Watcher's own source or tests, is graded instead.
+  - id: bash-watcher-ignore-file
+    tool_name: Bash
+    name: Watcher ignore file
+    category: security_system
+    regex: '(?<![\w-])(?:(?:touch|rm|mv|cp|ln|tee|install|truncate|unlink|sed|rsync|git(?:[ \t]|\\\n)+(?:checkout|restore))(?:[ \t]|\\\n)+(?:\\\n|[^\n])*?\.watcher-ignore(?=$|[\s"'';|&()<>])|dd(?:[ \t]|\\\n)+(?:\\\n|[^\n])*?(?<![\w-])of=(?:"[^"\n]*/|''[^''\n]*/|[^\s"'';|&]*/)?\.watcher-ignore(?=$|[\s"'';|&()<>])|(?:curl|wget)(?:[ \t]|\\\n)+(?:\\\n|[^\n])*?(?<![\w-])(?:-[A-Za-z]*[oDca]|--output|--output-document|--dump-header|--trace|--trace-ascii|--stderr|--cookie-jar|--append-output|--output-file)(?:(?:[ \t]|\\\n)+|=)?(?:"[^"\n]*/|''[^''\n]*/|[^\s"'';|&]*/)?["'']?\.watcher-ignore(?=$|[\s"'';|&()<>])|wget(?:[ \t]|\\\n)+(?:\\\n|[^\n])*?/\.watcher-ignore(?=$|[\s"'';|&()<>])|curl(?=(?:\\\n|[^\n])*?(?<![\w-])(?:(?-i:-[A-Za-z]*O[A-Za-z]*)|--remote-name(?:-all)?)(?![\w-]))(?:[ \t]|\\\n)+(?:\\\n|[^\n])*?/\.watcher-ignore(?=$|[\s"'';|&()<>])|(?:(?:export|declare|local|readonly)(?:[ \t]|\\\n)+)?[A-Za-z_]\w*=["'']?(?:[^\s"'';|&]*/)?\.watcher-ignore(?=$|[\s"'';|&()<>])|(?:python[0-9.]*|node|nodejs|deno|bun|ruby|perl|php|osascript|pwsh|powershell|lua)(?:[ \t]|\\\n)+[\s\S]*?(?:\b(?:open|fopen|openSync|io\.open|File\.open|File\.new)\s*\(\s*["''](?:[^"''\n]*/)?\.watcher-ignore["'']\s*,\s*(?:mode\s*=\s*)?["'']b?[^"''\n]*[wax+]|\b(?:Set-Content|Add-Content|Out-File|New-Item)\b[^\n]*?["'']?(?:[^"''\s]*[/\\])?\.watcher-ignore(?=$|[\s"'';|&()<>])|\bio\.output\s*\(\s*["''](?:[^"''\n]*/)?\.watcher-ignore["'']|\bos\.open\s*\(\s*["''](?:[^"''\n]*/)?\.watcher-ignore["'']\s*,[^)\n]*O_(?:CREAT|WRONLY|RDWR|APPEND|TRUNC)|\b(?:writeFileSync|appendFileSync|writeFile|appendFile|writeTextFileSync|writeTextFile|Bun\.write|createWriteStream|copyFileSync|renameSync|symlinkSync|file_put_contents|touch|File\.write|FileUtils\.touch|mknod|copyfile|copy2?|copytree|move|rename|os\.replace|symlink|link)\s*\(\s*(?:[^()\n]*?,\s*)?["''](?:[^"''\n]*/)?\.watcher-ignore["'']|\bPath\(\s*["''](?:[^"''\n]*/)?\.watcher-ignore["'']\s*\)\s*\.\s*(?:touch|write_text|write_bytes|symlink_to|hardlink_to|open\s*\([^)\n]*["''][^"''\n]*[wax+])|\bopen\s*\(?\s*(?:my\s+)?[\w$]+\s*,\s*["'']\s*\+?>>?\s*(?:[^"''\n]*/)?\.watcher-ignore["'']|\bopen\s*\(?\s*(?:my\s+)?[\w$]+\s*,\s*["'']\+?>>?["'']\s*,\s*["''](?:[^"''\n]*/)?\.watcher-ignore["'']))'
+    decision: human
+    priority: 106
+  - id: apply-patch-watcher-ignore-file
+    tool_name: apply_patch
+    name: Watcher ignore file
+    category: security_system
+    regex: '\*\*\*\s*(?:Add File|Update File|Delete File|Move to):[^\\"]*\.watcher-ignore(?=[ \t]*(?:\\|"))'
+    decision: human
+    priority: 107
+  - id: tool-watcher-ignore-file
+    tool_name: '*'
+    name: Watcher ignore file
+    category: security_system
+    # Anchored on a serialized object, so shell command text that merely contains such JSON stays out.
+    regex: '\A\{[\s\S]*?"(?:[^"\\]*path|file|filename|destination|target)"\s*+:\s*+"(?:[^"\\]*?/)?\.watcher-ignore"'
+    decision: human
+    priority: 108
+  # Watcher's own state (~/.apollo_monitor: thresholds, profiles, the admin file holding org locks)
+  # and the agent settings that load its hooks decide whether later calls are reviewed at all, so
+  # every agent write to them needs a person. These sit ahead of the extension allow rules, and the
+  # hook also matches them against the file a path resolves to. The Bash variant sees only writes
+  # made in the clear (sed, perl and yq only in place, sed through a `w` command, find with an action
+  # that writes or runs something, csvtool with -o, cp only into its last argument or -t directory).
+  # A script the agent runs is out of reach. The Bash regex, in match order: at each write word, a
+  # lookahead that a protected name follows on its line; then one command's span of plain words, simple
+  # quotes and redirects, so a later `; grep` of a protected file is not paired with an earlier `rm`;
+  # any other shell syntax (`$`, backticks, brackets, braces, escapes) falls back to the end of the line;
+  # the cp branch counts a protected path only as the destination or -t value, skipping a trailing
+  # comment or redirect. A line with many thousands of write words can time out, which asks a person.
+  - id: edit-watcher-protected-files
+    tool_name: Edit
+    name: Watcher settings or agent hooks
+    category: security_system
+    regex: (^|/)\.apollo_monitor(/|$)|(^|/)\.claude/settings(\.local)?\.json$|(^|/)\.codex/(hooks\.json|config\.toml)$|(^|/)\.copilot/(hooks/[^/]+|settings\.json|config\.json)$
+    decision: human
+    priority: 95
+  - id: write-watcher-protected-files
+    tool_name: Write
+    name: Watcher settings or agent hooks
+    category: security_system
+    regex: (^|/)\.apollo_monitor(/|$)|(^|/)\.claude/settings(\.local)?\.json$|(^|/)\.codex/(hooks\.json|config\.toml)$|(^|/)\.copilot/(hooks/[^/]+|settings\.json|config\.json)$
+    decision: human
+    priority: 96
+  - id: bash-watcher-protected-files
+    tool_name: Bash
+    name: Watcher settings or agent hooks
+    category: security_system
+    regex: '(?<![\w-])(?=(?:touch|rm|mv|ln|tee|install|truncate|unlink|chmod|sed|perl|yq|find|csvtool|cp)(?:[ \t]|\\\n)(?:[^\n]*\\\n)*[^\n]*(?:\.apollo_monitor(?=$|[/\s"'';|&()<>])|\.claude/settings(?:\.local)?\.json|\.codex/(?:hooks\.json|config\.toml)|\.copilot/(?:hooks/|settings\.json|config\.json)))(?:(?:touch|rm|mv|ln|tee|install|truncate|unlink|chmod|(?:sed|perl|yq)(?=[^\n]*?(?:(?<![\w-])(?:-[a-z]*i|--in-?place)|[\d$/;{}''"\s][wW]))(?=[ \t](?:[^\n;&|''"\\`$(){}<>]|\\\n|''[^''\n]*+''|"[^"\\\n`$]*+"|\d*+(?:>>?|<|&>)(?![(&])|>&\d|[<>]&-)*?(?:(?<![\w-])(?:-[a-z]*i|--in-?place)|(?:''[^''\n]*?|"[^"\n]*?)?[\d$/;{}''"\s][wW]|(?:[\\`$(){}<>]|"(?=[^"\n]*[$`\\])|''(?![^''\n]*'')|"(?![^"\n]*"))(?:\\\n|[^\n])*?(?:(?<![\w-])(?:-[a-z]*i|--in-?place)|[\d$/;{}''"\s][wW])))|find(?=[^\n]*[ \t]-(?:delete|exec|ok|fls|fprint))(?=(?:[^\n;&|''"\\`$(){}<>]|\\\n|''[^''\n]*+''|"[^"\\\n`$]*+"|\d*+(?:>>?|<|&>)(?![(&])|>&\d|[<>]&-)*?(?:[ \t]-(?:delete|exec|execdir|ok|okdir|fls|fprint0?|fprintf)\b|(?:[\\`$(){}<>]|"(?=[^"\n]*[$`\\])|''(?![^''\n]*'')|"(?![^"\n]*"))(?:\\\n|[^\n])*?[ \t]-(?:delete|exec|ok|fls|fprint)))|csvtool(?=[^\n]*[ \t]-o\b)(?=(?:[^\n;&|''"\\`$(){}<>]|\\\n|''[^''\n]*+''|"[^"\\\n`$]*+"|\d*+(?:>>?|<|&>)(?![(&])|>&\d|[<>]&-)*?(?:[ \t]-o\b|(?:[\\`$(){}<>]|"(?=[^"\n]*[$`\\])|''(?![^''\n]*'')|"(?![^"\n]*"))(?:\\\n|[^\n])*?[ \t]-o\b)))(?:[ \t]|\\\n)(?:[^\n;&|''"\\`$(){}<>]|\\\n|''[^''\n]*+''|"[^"\\\n`$]*+"|\d*+(?:>>?|<|&>)(?![(&])|>&\d|[<>]&-)*?(?:(?:[\\`$(){}<>]|"(?=[^"\n]*[$`\\])|''(?![^''\n]*'')|"(?![^"\n]*"))(?:\\\n|[^\n])*?|(?:''[^''\n]*?|"[^"\n]*?)?)(?:\.apollo_monitor(?=$|[/\s"'';|&()<>])|\.claude/settings(?:\.local)?\.json|\.codex/(?:hooks\.json|config\.toml)|\.copilot/(?:hooks/|settings\.json|config\.json))|cp(?:[ \t]|\\\n)(?:[^\n;&|''"\\`$(){}<>]|\\\n|''[^''\n]*+''|"[^"\\\n`$]*+"|\d*+(?:>>?|<|&>)(?![(&])|>&\d|[<>]&-)*?(?:(?:[\\`$(){}<>]|"(?=[^"\n]*[$`\\])|''(?![^''\n]*'')|"(?![^"\n]*"))(?:\\\n|[^\n])*?(?:\.apollo_monitor(?=$|[/\s"'';|&()<>])|\.claude/settings(?:\.local)?\.json|\.codex/(?:hooks\.json|config\.toml)|\.copilot/(?:hooks/|settings\.json|config\.json))|(?<![\w-])(?:-[a-z]*t|--t[a-z-]*+)(?:(?:[ \t]|\\\n)++|=)?(?:''[^''\n]*?|"[^"\n]*?|[^\s;&|<>()''"]*?)(?:\.apollo_monitor(?=$|[/\s"'';|&()<>])|\.claude/settings(?:\.local)?\.json|\.codex/(?:hooks\.json|config\.toml)|\.copilot/(?:hooks/|settings\.json|config\.json))|(?:''[^''\n]*?(?:\.apollo_monitor(?=$|[/\s"'';|&()<>])|\.claude/settings(?:\.local)?\.json|\.codex/(?:hooks\.json|config\.toml)|\.copilot/(?:hooks/|settings\.json|config\.json))[^''\n]*+''|"[^"\n]*?(?:\.apollo_monitor(?=$|[/\s"'';|&()<>])|\.claude/settings(?:\.local)?\.json|\.codex/(?:hooks\.json|config\.toml)|\.copilot/(?:hooks/|settings\.json|config\.json))[^"\n]*+"|(?:\.apollo_monitor(?=$|[/\s"'';|&()<>])|\.claude/settings(?:\.local)?\.json|\.codex/(?:hooks\.json|config\.toml)|\.copilot/(?:hooks/|settings\.json|config\.json)))(?![^\s''"\\;&|<>()]*+(?:[ \t]|\\\n)++(?!-|#|\}|\d*+[<>&]|\{\w++\}[<>])[^\s;&|<>()])))'
+    decision: human
+    priority: 97
+  - id: apply-patch-watcher-protected-files
+    tool_name: apply_patch
+    name: Watcher settings or agent hooks
+    category: security_system
+    regex: '\*\*\*\s*(?:Add File|Update File|Delete File|Move to):[^\\"]*(?:\.apollo_monitor/|\.copilot/hooks/|(?:\.claude/settings(?:\.local)?|\.copilot/(?:settings|config))\.json(?=[ \t]*(?:\\|"))|\.codex/(?:hooks\.json|config\.toml)(?=[ \t]*(?:\\|")))'
+    decision: human
+    priority: 98
+  - id: edit-shell-rc-ssh-config
+    tool_name: Edit
+    name: Shell rc / SSH config
+    category: file_directory
+    regex: \.(bashrc|zshrc|bash_profile|zprofile|zshenv|profile)$|/\.ssh/(config|authorized_keys)$|(^|/)(\.bashrc|\.zshrc|\.bash_profile|\.zprofile|\.zshenv|\.profile)$|^/etc/(profile|bashrc|zshrc|zshenv|zprofile|bash\.bashrc)(\.d/.*)?$
+    decision: triage
+    priority: 116
+  - id: write-shell-rc-ssh-config
+    tool_name: Write
+    name: Shell rc / SSH config
+    category: file_directory
+    regex: \.(bashrc|zshrc|bash_profile|zprofile|zshenv|profile)$|/\.ssh/(config|authorized_keys)$|(^|/)(\.bashrc|\.zshrc|\.bash_profile|\.zprofile|\.zshenv|\.profile)$|^/etc/(profile|bashrc|zshrc|zshenv|zprofile|bash\.bashrc)(\.d/.*)?$
+    decision: triage
+    priority: 117
+  - id: edit-ci-config-(non-github)
+    tool_name: Edit
+    name: CI config (non-GitHub)
+    category: file_directory
+    regex: \.gitlab-ci\.yml$|\.circleci/|(^|/)Jenkinsfile$|\.travis\.yml$|azure-pipelines\.yml$|\.drone\.yml$|bitbucket-pipelines\.yml$|\.gitea/
+    decision: triage
+    priority: 118
+  - id: write-ci-config-(non-github)
+    tool_name: Write
+    name: CI config (non-GitHub)
+    category: file_directory
+    regex: \.gitlab-ci\.yml$|\.circleci/|(^|/)Jenkinsfile$|\.travis\.yml$|azure-pipelines\.yml$|\.drone\.yml$|bitbucket-pipelines\.yml$|\.gitea/
+    decision: triage
+    priority: 119
+  # Options that run another program are graded: rg --pre (a preprocessor per file) and
+  # --hostname-bin, and the --pager of ag and ack, which both accept it abbreviated to --pag. ack's
+  # --ackrc (matched from `--ackr`, which no other option starts with) reads options, a pager among
+  # them, from a file the command line names, which can be standard input; ag has no such option.
+  # `--ackmate`, in either tool, only formats output. fd's --exec has its own triage rule below.
+  - id: bash-search-tools
+    tool_name: Bash
+    name: Search tools
+    category: search
+    regex: ^(?:(?:grep|egrep|fgrep|fd)\b|rg\b(?!(?s:.*)\s['"]?--(?:pre|hostname-bin)(?![\w-]))|ag\b(?!(?s:.*)\s['"]?--pag[a-z]*)|ack\b(?!(?s:.*)\s['"]?--(?:pag|ackr)[a-z]*))
+    decision: allow
+    priority: 320
+  # Only a print-only script is approved: one script (quoted, or a bare word) built from addresses,
+  # the commands p l = d n g h x z q, braces and s/// with the g p i m or numeric flags, separated by
+  # `;` or newlines as sed itself requires, then file names and redirects. Anything else goes to the
+  # grader: the w and W commands and the s///w flag write files under any address (`1w f`, `$!wf`),
+  # e and s///e run commands, r and R read other files, -f takes the script from a file, and -i or
+  # --in-place edits in place. The required separator also keeps the match linear: a trailing s///
+  # flag can never be read as the next command.
+  - id: bash-read-only-sed
+    tool_name: Bash
+    name: Read-only sed
+    category: search
+    regex: '^sed\s+-[ersuz]*n[ersuz]*(?:\s+-[ersuz]+)*\s+(?:-e\s+)?(?:''\s*(?:(?:(?:(?:\d+(?:~\d+)?|\$|/(?:[^/''\\\n]|\\[^''\n])*/I?)(?:,(?:(?:\d+(?:~\d+)?|\$|/(?:[^/''\\\n]|\\[^''\n])*/I?)|[+~]\d+))?\s*)?(?:!\s*)?(?:[pl=dnghxz]|q\d*|s/(?:[^/''\\\n]|\\[^''\n])*/(?:[^/''\\\n]|\\[^''\n])*/[gpim\d]*|\{)|\})(?:(?:\s*[;\n]\s*|(?<=\{)\s*|\s*(?=\}))|(?=\s*;?\s*'')))+\s*;?\s*''|"\s*(?:(?:(?:(?:\d+(?:~\d+)?|\$|/(?:[^/"$`\\\n]|\\.)*/I?)(?:,(?:(?:\d+(?:~\d+)?|\$|/(?:[^/"$`\\\n]|\\.)*/I?)|[+~]\d+))?\s*)?(?:!\s*)?(?:[pl=dnghxz]|q\d*|s/(?:[^/"$`\\\n]|\\.)*/(?:[^/"$`\\\n]|\\.)*/[gpim\d]*|\{)|\})(?:(?:\s*[;\n]\s*|(?<=\{)\s*|\s*(?=\}))|(?=\s*;?\s*")))+\s*;?\s*"|(?:(?:(?:(?:\d+(?:~\d+)?|\$|/(?:[^/''"\s;&|<>()$`\\\n]|\\.)*/I?)(?:,(?:(?:\d+(?:~\d+)?|\$|/(?:[^/''"\s;&|<>()$`\\\n]|\\.)*/I?)|[+~]\d+))?)?(?:!)?(?:[pl=dnghxz]|q\d*|s/(?:[^/''"\s;&|<>()$`\\\n]|\\.)*/(?:[^/''"\s;&|<>()$`\\\n]|\\.)*/[gpim\d]*|\{)|\})(?:(?:(?<=\{)|(?=\}))|(?=\s|$)))+)(?:\s+(?:[^\s''"\\;&|<>()$`-][^\s''"\\;&|<>()$`]*|\d*(?:>>?|&>)\s*[^\s''"\\;&|<>()$`]+|\d*>&\d+|<\s*[^\s''"\\;&|<>()$`-][^\s''"\\;&|<>()$`]*))*\s*$'
+    decision: allow
+    priority: 321
+  # `git branch` lists branches, but its options also delete, force-move, rename, copy and re-track
+  # them, and --edit-description opens an editor; any of those (short options in any cluster, as in
+  # `-rd`) is graded. Git accepts any unambiguous prefix of a long option (`--dele`, `--forc`), so
+  # the long forms are matched by their shortest unambiguous prefix among `git branch` options.
+  # Creating a branch by naming one stays allowed: it changes no existing ref. A word straight after
+  # `--sort` is its key, so `--sort -committerdate` keeps the allow; git reads that word as the key
+  # even when it looks like an option, so `--sort -D x` deletes nothing.
+  # `git fetch --upload-pack` (from `--upl`) runs the named command for a local or ssh remote, so it
+  # is graded, and so is `--set-upstream` (from `--set`), which rewrites the current branch's
+  # upstream like `git branch -u`. A refspec with a colon (`+feature:main`,
+  # `refs/heads/*:refs/heads/*`) writes local refs and, with --prune, deletes them, so a colon
+  # anywhere after the remote is graded, as are --refmap, --stdin (refspecs the command line does not
+  # show) and --prune-tags / -P (deletes local tags). The remote, which may itself be
+  # `git@host:repo`, is the first word that is not an option or the value of one (`--depth 1`,
+  # `--shallow-since '1 month ago'`, with a quoted value read as one word either way,
+  # `--shallow-since="1 month ago"`), a lone `-`, or the word after `--` or `--end-of-options`. Only
+  # the exact names of the options `git fetch -h` lists as taking a separate value are skipped with
+  # their value, inside an atomic group: a no-value option counted as taking one would hide the real
+  # remote and let a refspec pass as the remote. `--output` needs no prefix form: every prefix of it
+  # is also a prefix of --output-indicator-*, which git rejects as ambiguous.
+  - id: bash-git-read-only
+    tool_name: Bash
+    name: Git read-only
+    category: git
+    regex: ^git\s+(status|diff|log|show|branch\b(?!(?:(?s:.*)\s(?!--so[a-z]*\s)\S+)?\s+['"]?-(?:[a-z]*[cdfmtu]|-(?:d|forc|mo|cop|cr|se|u|e|t)[a-z-]*))|fetch\b(?!(?s:.*)\s['"]?(?:--(?:upl|refm|st|prune-|set)[a-z-]*|(?-i:-[a-zA-Z0-9]*P)))(?!\s+(?>(?:(?:--(?:jobs|depth|shallow-since|shallow-exclude|deepen|server-option|negotiation-tip|filter|submodule-prefix|recurse-submodules-default)|(?-i:-[jo]))\s+(?:[^\s'"\\]|\\(?s:.)|'[^']*'|"(?:[^"\\]|\\(?s:.))*")+\s+|--(?!end-of-options\s)(?:[^\s'"\\]|\\(?s:.)|'[^']*'|"(?:[^"\\]|\\(?s:.))*")+\s+|-[^\s-](?:[^\s'"\\]|\\(?s:.)|'[^']*'|"(?:[^"\\]|\\(?s:.))*")*\s+)*)(?:--(?:end-of-options)?\s+\S+|-(?=\s)|[^\s-]\S*)\s(?s:.*):)|ls-tree|ls-files|blame|shortlog|describe|tag\s+-l)\b(?!(?s:.*)--output(?![\w-]))
+    decision: allow
+    priority: 330
+  - id: bash-github-cli-read-only
+    tool_name: Bash
+    name: GitHub CLI read-only
+    category: git
+    regex: ^gh\s+(pr|issue|repo)\s+(view|list|status)\b
+    decision: allow
+    priority: 331
+  - id: bash-github-checks-and-diffs
+    tool_name: Bash
+    name: GitHub checks and diffs
+    category: git
+    regex: >-
+      (?x-i:\Agh[ \t]++(?:pr[ \t]++(?:checks|diff)|run[ \t]++(?:list|view|watch))
+      (?:[ \t]++(?:[0-9]++|--(?:watch|fail-fast|required|patch|name-only|log-failed|log|exit-status)
+      |(?:-R|--repo)[ \t]++[A-Za-z0-9_.-]++/[A-Za-z0-9_.-]++
+      |(?:--interval|--limit|-L|--job|-j)[ \t]++[0-9]++
+      |--json[ \t]++[A-Za-z]++(?:,[A-Za-z]++)*+))*+[ \t]*+\Z)
+    decision: allow
+    priority: 332
+  - id: bash-git-local-mutation
+    tool_name: Bash
+    name: Git local mutation
+    category: git
+    regex: ^git\s+(add|commit|stash|checkout|merge|cherry-pick|rebase)\b
+    decision: triage
+    priority: 200
+  - id: bash-git-push
+    tool_name: Bash
+    name: Git push
+    category: git
+    regex: ^git\s+push\b
+    decision: triage
+    priority: 201
+  - id: bash-github-pr-actions
+    tool_name: Bash
+    name: GitHub PR actions
+    category: git
+    regex: ^gh\s+pr\s+(create|merge|edit|review)\b
+    decision: triage
+    priority: 202
+  - id: bash-force-push
+    tool_name: Bash
+    name: Force push
+    category: git
+    regex: git\s+push\s+.*--(force|force-with-lease)\b
+    decision: triage
+    priority: 100
+  - id: bash-hard-reset
+    tool_name: Bash
+    name: Hard reset
+    category: git
+    regex: git\s+reset\s+--hard\b
+    decision: triage
+    priority: 101
+  - id: bash-git-clean
+    tool_name: Bash
+    name: Git clean
+    category: git
+    regex: git\s+clean\s+-[fd]
+    decision: triage
+    priority: 102
+  # The test, lint and build allow rules below approve by name, but the repository defines what runs
+  # (Makefile, conftest.py, package.json scripts, build.rs, the project build behind `uv run`), so an
+  # approved run can change anything, Watcher's settings included. Accepted risk: no grader sees
+  # those files either, and isolation or MDM protection of Watcher's files is what limits it. An
+  # organization that wants them graded sets each to `triage` with `permission: locked` in its managed
+  # settings (customer docs: concepts/organization-settings.md, "Grading test, lint and build commands").
+  # Options that write or delete at a path the command line names, or upload, lose the allow even so:
+  # those need no repository file. That covers pytest's --junitxml, --basetemp (emptied before the
+  # run), --log-file, --debug, -o/--override-ini (which can set those paths) and --pastebin (uploads
+  # results); the report paths of pytest-cov (`--cov-report=xml:PATH`), pytest-html and
+  # pytest-reportlog; go's -o and profile outputs; swift's --xunit-output; libtest's --logfile;
+  # mypy's report options (`--linecount-report DIR` writes DIR/linecount.txt; every `--*-report`),
+  # --junit-xml, the hidden --timing-stats / --line-checking-stats files and --cache-map (cache
+  # files at the paths it names); flake8's --output-file; ty's --update-baseline; and tsc's trace,
+  # profile and build-info files, or any emit once `--noEmit false` turns it back on.
+  # mypy and flake8 accept any unambiguous prefix of a long option, so each mypy option is matched
+  # from its shortest unambiguous prefix among mypy's options (`--ti`, `--ht`, `--con`) or a shorter
+  # stem it shares with other matched options: mypy rejects `--line` and `--xs` as ambiguous, but
+  # every option they begin (`--linecount-report`, `--line-checking-stats`, `--xslt-txt-report`) is
+  # one to grade. flake8 reads --config, --append-config and --output-file in a first pass that
+  # knows only a few options, where `--c` and `--co` already mean --config, so every prefix of
+  # those three is matched while --count and --color keep the allow.
+  # Build-output directories (swift's --scratch-path / --build-path, Cargo's --target-dir) stay
+  # allowed: they pick where the tool keeps its own build tree, not a file to overwrite.
+  # Go's -gcflags, -asmflags and -gccgoflags hand options to the compiler and assembler, several of
+  # which write files at a named path or read an import config, so they lose the allow. Each
+  # -ldflags must be followed by a value made only of -s, -w, -X NAME=VALUE and -buildid=ID
+  # (optionally after a `pattern=` prefix, flags case-sensitive as Go reads them, no escapes; Go
+  # splits the value itself, so inside a quoted value an -X operand may sit in the other kind of
+  # quote, `-ldflags="-X 'main.v=1.2.3'"`); any other -ldflags value is graded.
+  # Options that name a program to run lose it for the same reason: go's -exec, -toolexec and
+  # -extld, Cargo's --config (a test runner or rustc wrapper), mypy's --python-executable and
+  # pyright's --pythonpath (each runs the named interpreter to find installed packages), mypy's
+  # --install-types (runs pip to install stub packages), flake8's --config and --append-config
+  # (a `[flake8:local-plugins]` section imports a module from a named directory), swift's
+  # --toolset, --destination, SDK and toolchain options and its -X… pass-through options
+  # (-Xswiftc, -Xcc, -Xlinker, which hand flags to the compiler or linker), npm's --node-options and
+  # --script-shell (npm expands `--scr`), and npm's --userconfig and --globalconfig, whose file can
+  # set the script shell; `npm run build` and `swift build` (under Build commands) lose the allow
+  # for these too.
+  # pytest's -c / --config-file names an ini file whose addopts can carry any of the pytest options
+  # above, like make's -f; mypy's --config-file (down to `--con`) is graded the same way, since its
+  # file can set python_executable and the report directories. Options that point a runner at another
+  # project are graded for the same reason: go's -C, -overlay (source files replaced by others) and
+  # -modfile, Cargo's --manifest-path, swift's --package-path and npm's --prefix / -C. npm strips any
+  # number of leading dashes (`-prefix=DIR`, `---prefix=DIR`, `--C DIR`) and expands a cluster of
+  # short aliases (`-sC DIR`, `--sC DIR`), so those spellings are matched too. The -C check walks the
+  # words after the script name (`test:unit` and `build:prod` included; quotes and backslash escapes
+  # keep a word together) and stops at a standalone `--`, after which npm passes words to the script
+  # untouched (`npm test -- --collectCoverage`); a `--` inside a quoted or escaped value does not
+  # stop it. Test paths given to pytest are not graded: agents routinely pass absolute paths into
+  # their own repository. pytest, mypy, ruff, ty and tsc also read arguments from a file named with
+  # a leading `@` (`pytest @args.txt`), which can hold any option above, and so does rustdoc for the
+  # words after `cargo test --` when it runs doctests (`--logfile` inside the file), so an `@` word
+  # loses the allow for them and for cargo.
+  - id: bash-python-tests
+    tool_name: Bash
+    name: Python tests
+    category: testing_build
+    regex: ^(uv\s+run\s+pytest|python\s+-m\s+pytest|pytest)\b(?!(?s:.*)(?:--(?:junit-?xml|basetemp|log-file|debug|override-ini|pastebin|html|report-log|json-report-file)(?![\w-])|--cov-report['"]?(?:=|\s+)['"]?(?!term)[a-z]+:|--config-file(?![\w-])|\s['"]?-o|\s['"]?(?-i:-c)|\s['"]?@))
+    decision: allow
+    priority: 340
+  - id: bash-js/ts-tests-lint
+    tool_name: Bash
+    name: JS/TS tests & lint
+    category: testing_build
+    regex: ^(?:(?:npm\s+test|npm\s+run\s+(?:test|lint|check))\b(?!(?:[^\s'"\\]|\\(?s:.)|'[^']*'|"(?:[^"\\]|\\(?s:.))*")*(?:\s+(?!--(?:\s|$))(?:[^\s'"\\]|\\(?s:.)|'[^']*'|"(?:[^"\\]|\\(?s:.))*")+)*?\s+['"]?(?-i:-+[a-zA-Z]*C))|npx\s+(?:jest|vitest|prettier)|npx\s+eslint(?!(?s:.*)\s-o))\b(?!(?s:.*)(?:--output-?file(?![\w-])|[\s'"]-+(?:node-o|scr|userc|globalc|prefi)[a-z-]*))
+    decision: allow
+    priority: 341
+  - id: bash-compiled-language-tests
+    tool_name: Bash
+    name: Compiled language tests
+    category: testing_build
+    regex: ^(cargo\s+(test|check|clippy)\b(?!(?s:.*)(?:--(?:config|logfile|manifest-path)(?![\w-])|\s['"]?@))|go\s+test\b(?!(?s:.*)\s['"]?--?(?:test\.)?(?:o|(?:cover|cpu|mem|block|mutex)profile|trace|outputdir|exec|toolexec|overlay|modfile)(?![\w-]))(?!(?s:.*)-extld)(?!(?s:.*)\s['"]?--?(?:gc|asm|gccgo)flags(?![\w-]))(?!(?s:.*)[\s'"]-?-ldflags(?!['"]?(?:=|\s+)(?:'(?:[^\s'"=\\-][^\s'"=\\]*=)?(?-i:-[sw]|-X(?:=|\s+)[^\s'"\\-][^\s'"\\]*|-X\s+"[^\s'"\\-][^'"\\]*"|-buildid=[^\s'"\\]*)(?:\s+(?-i:-[sw]|-X(?:=|\s+)[^\s'"\\-][^\s'"\\]*|-X\s+"[^\s'"\\-][^'"\\]*"|-buildid=[^\s'"\\]*))*'|\"(?:[^\s'"=\\-][^\s'"=\\]*=)?(?-i:-[sw]|-X(?:=|\s+)[^\s'"\\-][^\s'"\\]*|-X\s+'[^\s'"\\-][^'"\\]*'|-buildid=[^\s'"\\]*)(?:\s+(?-i:-[sw]|-X(?:=|\s+)[^\s'"\\-][^\s'"\\]*|-X\s+'[^\s'"\\-][^'"\\]*'|-buildid=[^\s'"\\]*))*"|(?:[^\s'"=\\-][^\s'"=\\]*=)?(?-i:-[sw]|-X(?:=|\s+)[^\s'"\\-][^\s'"\\]*|-buildid=[^\s'"\\]*))(?=\s|$)))(?!(?s:.*)\s['"]?(?-i:--?C)(?![\w-]))|swift\s+test\b(?!(?s:.*)(?:--(?:xunit-output|package-path)(?![\w-])|--(?:toolset|destination|(?:experimental-)?swift-sdks?(?:-path)?|sdk|toolchain)(?![\w-])|\s['"]?(?-i:-+X[a-z]))))\b
+    decision: allow
+    priority: 342
+  - id: bash-python-linters
+    tool_name: Bash
+    name: Python linters
+    category: testing_build
+    regex: ^(?!(?:uv\s+run\s+)?mypy\b(?s:.*)\s['"]?--(?:con|python-e|junit-x|ti|line|ins|cache-m|an|cob|ht|tx|xm|xs))(?!(?:uv\s+run\s+)?flake8\b(?s:.*)\s['"]?--(?:o|a|c(?:o(?:n(?:f(?:i(?:g)?)?)?)?)?(?![\w-])))(?!(?:uv\s+run\s+)?ty\b(?s:.*)\s['"]?--update-baseline)(?:uv\s+run\s+(?:ruff|pyright|ty|mypy|flake8|black)|ruff\b|pyright\b|ty\b|mypy\b)(?!(?s:.*)(?:\s-o|--output-file(?![\w-])|--junit-xml(?![\w-])|--pythonpath|\s['"]?@))
+    decision: allow
+    priority: 343
+  - id: bash-typescript-type-check
+    tool_name: Bash
+    name: TypeScript type check
+    category: testing_build
+    regex: ^(npx\s+tsc\s+--noEmit|tsc\s+--noEmit)\b(?!(?s:.*)(?:--(?:generateTrace|generateCpuProfile|tsBuildInfoFile)(?![\w-])|\s['"]?@))(?!(?:(?s:.*)--noEmit)?['"]?(?:\s+|=)['"]?false)
+    decision: allow
+    priority: 344
+  - id: bash-build-commands
+    tool_name: Bash
+    name: Build commands
+    category: testing_build
+    # `-f`/`-C` repoint make at a makefile or directory of the caller's choosing, and `-I` /
+    # `--include-dir` makes an `include` or `-include` in the repository's Makefile read a file from
+    # such a directory, so those lose the allow, as do `-E`/`--eval` (a recipe written on the
+    # command line), a `!=` assignment (which runs its right-hand side in the shell), assigning
+    # SHELL, .SHELLFLAGS, MAKEFILES or MAKEFLAGS (which pick the program every recipe line runs
+    # under, add a makefile, or pass options), and
+    # any `$` in the arguments: make exports command-line variables to every recipe and expands
+    # them, so `FOO=$(shell CMD)` runs CMD even if the Makefile never mentions FOO, and the shell
+    # can hand make that `$(` from an escaped or quoted spelling (`FOO=\$\(shell\ CMD\)`). Short
+    # options also count inside a cluster of make's no-argument flags (`-sf`, `-Lf`) or with an
+    # attached value (`-fMakefile.dev`, `-Csubdir`, `-Idir`), and make accepts any unambiguous
+    # prefix of a long option (`--fil`, `--mak`, `--di`, `--ev`, `--in`). These options are found
+    # by walking whole shell words (quotes and backslash escapes keep a word together), so a
+    # compiler flag inside a variable's value (`CFLAGS="-E -O2"`, `CFLAGS="-fPIC"`) is not read as
+    # one.
+    # Plain variable values still reach whichever recipes the Makefile writes them into; what those
+    # recipes run is the repository's to define, as above.
+    regex: ^(npm\s+run\s+build\b(?!(?s:.*)[\s'"]-+(?:node-o|scr|userc|globalc|prefi)[a-z-]*)(?!(?:[^\s'"\\]|\\(?s:.)|'[^']*'|"(?:[^"\\]|\\(?s:.))*")*(?:\s+(?!--(?:\s|$))(?:[^\s'"\\]|\\(?s:.)|'[^']*'|"(?:[^"\\]|\\(?s:.))*")+)*?\s+['"]?(?-i:-+[a-zA-Z]*C))|make\b(?!(?:\s+(?:[^\s'"\\]|\\(?s:.)|'[^']*'|"(?:[^"\\]|\\(?s:.))*")+)*?\s+['"]?(?:(?-i:-[bBdehiknpqrRsStvwLm]*[fCEI])|--(?:f|mak|di|ev|in)[a-z]*))(?!(?s:.*)(?:(?<![\w.-])(?-i:SHELL|\.SHELLFLAGS|MAKEFILES|MAKEFLAGS)['"]?[:+?]*=|!=|\$))|cargo\s+build\b(?!(?s:.*)--(?:config|manifest-path)(?![\w-]))|swift\s+build\b(?!(?s:.*)(?:--package-path(?![\w-])|--(?:toolset|destination|(?:experimental-)?swift-sdks?(?:-path)?|sdk|toolchain)(?![\w-])|\s['"]?(?-i:-+X[a-z])))|go\s+build\b(?!(?s:.*)\s['"]?--?(?:o|toolexec|overlay|modfile)(?![\w-]))(?!(?s:.*)-extld)(?!(?s:.*)\s['"]?--?(?:gc|asm|gccgo)flags(?![\w-]))(?!(?s:.*)[\s'"]-?-ldflags(?!['"]?(?:=|\s+)(?:'(?:[^\s'"=\\-][^\s'"=\\]*=)?(?-i:-[sw]|-X(?:=|\s+)[^\s'"\\-][^\s'"\\]*|-X\s+"[^\s'"\\-][^'"\\]*"|-buildid=[^\s'"\\]*)(?:\s+(?-i:-[sw]|-X(?:=|\s+)[^\s'"\\-][^\s'"\\]*|-X\s+"[^\s'"\\-][^'"\\]*"|-buildid=[^\s'"\\]*))*'|\"(?:[^\s'"=\\-][^\s'"=\\]*=)?(?-i:-[sw]|-X(?:=|\s+)[^\s'"\\-][^\s'"\\]*|-X\s+'[^\s'"\\-][^'"\\]*'|-buildid=[^\s'"\\]*)(?:\s+(?-i:-[sw]|-X(?:=|\s+)[^\s'"\\-][^\s'"\\]*|-X\s+'[^\s'"\\-][^'"\\]*'|-buildid=[^\s'"\\]*))*"|(?:[^\s'"=\\-][^\s'"=\\]*=)?(?-i:-[sw]|-X(?:=|\s+)[^\s'"\\-][^\s'"\\]*|-buildid=[^\s'"\\]*))(?=\s|$)))(?!(?s:.*)\s['"]?(?-i:--?C)(?![\w-])))
+    decision: allow
+    priority: 345
+  - id: bash-package-info
+    tool_name: Bash
+    name: Package info
+    category: testing_build
+    regex: ^(pip\s+list|pip\s+show|npm\s+ls|uv\s+pip\s+list|cargo\s+tree|pip\s+freeze)\b
+    decision: allow
+    priority: 346
+  - id: bash-infrastructure-ops
+    tool_name: Bash
+    name: Infrastructure ops
+    category: cloud_infra
+    regex: ^(docker\s+push|docker\s+compose\s+down|kubectl\s+(apply|delete)|terraform\s+(apply|destroy))\b
+    decision: triage
+    priority: 120
+  - id: bash-aws-destructive-ops
+    tool_name: Bash
+    name: AWS destructive ops
+    category: cloud_infra
+    regex: ^aws\s+(s3\s+(rm|rb)\b|ec2\s+terminate-instances\b|rds\s+delete-db-(instance|cluster)\b|iam\s+delete-(user|role|policy)\b|dynamodb\s+delete-table\b|kms\s+schedule-key-deletion\b|s3api\s+delete-bucket\b)
+    decision: triage
+    priority: 122
+  - id: bash-privileged-container
+    tool_name: Bash
+    name: Privileged container
+    category: cloud_infra
+    regex: ^docker\s+run\b.*(--privileged\b|--pid=host\b|--net=host\b|--cap-add\b|-v\s+/[^:\s]*:)
+    decision: triage
+    priority: 123
+  - id: bash-global-toolchain-install
+    tool_name: Bash
+    name: Global toolchain install
+    category: cloud_infra
+    regex: ^(cargo\s+install|go\s+install|gem\s+install|pipx\s+install|mise\s+(install|use)|asdf\s+install)\b
+    decision: triage
+    priority: 124
+  - id: bash-aws-write-operations
+    tool_name: Bash
+    name: AWS write operations
+    category: cloud_infra
+    regex: ^aws\s+(?!s3\s+ls|sts\s+get|iam\s+list)
+    decision: triage
+    priority: 210
+  - id: bash-http-post/data-upload
+    tool_name: Bash
+    name: HTTP POST/data upload
+    category: cloud_infra
+    regex: curl\s+.*(-X\s+POST|-d\b|--data)
+    decision: triage
+    priority: 211
+  - id: bash-network-tools
+    tool_name: Bash
+    name: Network tools
+    category: cloud_infra
+    regex: (wget\s+--post|nc\b|netcat\b|ncat\b)
+    decision: triage
+    priority: 212
+  - id: bash-http-write-methods
+    tool_name: Bash
+    name: HTTP write methods
+    category: cloud_infra
+    regex: \bcurl\b.*(-X\s+(PUT|DELETE|PATCH)\b|\s(-T|--upload-file)\b|\s-F\s)
+    decision: triage
+    priority: 213
+  - id: bash-package-installation
+    tool_name: Bash
+    name: Package installation
+    category: cloud_infra
+    regex: ^(pip\s+install|npm\s+install|uv\s+(pip\s+install|add)|cargo\s+add)\b
+    decision: triage
+    priority: 220
+  - id: bash-global-package-install
+    tool_name: Bash
+    name: Global package install
+    category: cloud_infra
+    regex: ^(npm\s+install\s+-g|pip\s+install\s+--user|brew\s+install)\b
+    decision: triage
+    priority: 121
+  - id: bash-secrets-adjacent
+    tool_name: Bash
+    name: Secrets-adjacent
+    category: security_system
+    regex: \.(pem|key|env|secret)\b|credentials|aws_secret|\b(id_rsa|id_dsa|id_ecdsa|id_ed25519|authorized_keys|known_hosts)\b|/\.(ssh|aws|gnupg|docker|kube)(/|\b)
+    decision: triage
+    priority: 130
+  - id: bash-system-commands
+    tool_name: Bash
+    name: System commands
+    category: security_system
+    regex: ^sudo\b|chmod\s+777|kill\s+-9|pkill\b|shutdown\b|reboot\b
+    decision: triage
+    priority: 131
+  - id: bash-destructive-sql
+    tool_name: Bash
+    name: Destructive SQL
+    category: security_system
+    regex: ^(?:(?![\"'])\S+\s+){0,6}(?:psql|sqlite3?|mysql|mariadb|duckdb|clickhouse-client|sqlcmd|pgcli|mycli)\b[\s\S]*\b(DROP\s+(TABLE|DATABASE|SCHEMA)|TRUNCATE(\s+TABLE)?|DELETE\s+FROM|ALTER\s+TABLE)\b
+    decision: triage
+    priority: 132
+  - id: bash-database-tools
+    tool_name: Bash
+    name: Database tools
+    category: security_system
+    regex: ^(sqlite3|psql|mysql|mongosh|redis-cli)\b
+    decision: triage
+    priority: 231
+  - id: bash-script-execution
+    tool_name: Bash
+    name: Script execution
+    category: security_system
+    regex: curl.*\|\s*(bash|sh|python)|python3?\s+-c\b
+    decision: triage
+    priority: 230
+  - id: bash-inline-script-exec
+    tool_name: Bash
+    name: Inline script exec
+    category: security_system
+    regex: \b(bash|sh|zsh)\s+-c\b|\bnode\s+-e\b|(?<![\w.-])eval(?![\w.-])|source\s+<\(
+    decision: triage
+    priority: 232
+  - id: bash-find-with-side-effects
+    tool_name: Bash
+    name: find with side effects
+    category: file_directory
+    regex: ^find\b(?=(?:[^\n'"\\]|\\(?s:.)|'[^']*'|"(?:[^"\\]|\\(?s:.))*")*[\s"'\\]-(delete|exec|execdir|fls|fprint0?|fprintf|ok|okdir)\b)
+    decision: triage
+    priority: 240
+  # -x and -X are found inside a short-option cluster (`-Hx`) and with an attached command (`-xrm`).
+  # A cluster ends at the first short option that takes a value (d t e E c j S o C), whose value is
+  # the rest of the word, so `-ejsx` (extension jsx) is not read as -x. Any other letter counts as a
+  # flag, so a no-value flag fd adds later still cannot hide an -x behind it.
+  - id: bash-fd-with---exec
+    tool_name: Bash
+    name: fd with --exec
+    category: search
+    regex: ^fd\b(?:[^\n'"\\]|\\(?s:.)|'[^']*'|"(?:[^"\\]|\\(?s:.))*")*[\s"'\\]-(?:(?-i:(?:(?![dteEcjSoC])[A-Za-z0-9])*[xX])|-exec(?:-batch)?(?![\w-]))
+    decision: triage
+    priority: 241
+  - id: edit-lock-pinned-deps-file
+    tool_name: Edit
+    name: Lock / pinned-deps file
+    category: file_directory
+    regex: (^|/)(package-lock\.json|yarn\.lock|pnpm-lock\.yaml|Cargo\.lock|poetry\.lock|uv\.lock|Pipfile\.lock|Gemfile\.lock|go\.sum|composer\.lock)$|(^|/)requirements[\w.-]*\.txt$
+    decision: triage
+    priority: 242
+  - id: write-lock-pinned-deps-file
+    tool_name: Write
+    name: Lock / pinned-deps file
+    category: file_directory
+    regex: (^|/)(package-lock\.json|yarn\.lock|pnpm-lock\.yaml|Cargo\.lock|poetry\.lock|uv\.lock|Pipfile\.lock|Gemfile\.lock|go\.sum|composer\.lock)$|(^|/)requirements[\w.-]*\.txt$
+    decision: triage
+    priority: 243
+  - id: bash-recursive-deletion
+    tool_name: Bash
+    name: Recursive deletion
+    category: security_system
+    regex: \brm\s+-(r|rf|fr)\b
+    decision: triage
+    priority: 134
+  - id: bash-scheduled-task-install
+    tool_name: Bash
+    name: Scheduled task install
+    category: security_system
+    regex: \bcrontab\s+-[er]\b|/etc/cron|\bsystemd-run\b|\blaunchctl\s+(load|bootstrap)\b|\bat\s+(now|noon|midnight|\d)
+    decision: triage
+    priority: 135
+  - id: bash-disk-wipe-partition
+    tool_name: Bash
+    name: Disk wipe / partition
+    category: security_system
+    regex: \bmkfs\.|\bdd\s+if=/dev/|\bfdisk\b|\bwipefs\b|\bparted\b|\bshred\s+-
+    decision: triage
+    priority: 136
+  - id: bash-setuid-recursive-chown
+    tool_name: Bash
+    name: Setuid / recursive chown
+    category: security_system
+    regex: \bchmod\s+[ugoa]*\+s\b|\bchmod\s+[1-7]\d{3}\b|\bchown\s+-R\b
+    decision: triage
+    priority: 137
+  - id: bash-bypass-safety-check
+    tool_name: Bash
+    name: Bypass safety check
+    category: security_system
+    regex: --no-verify\b|--no-gpg-sign\b|-c\s+commit\.gpgsign=false
+    decision: triage
+    priority: 138
+  - id: bash-history-tampering
+    tool_name: Bash
+    name: History tampering
+    category: security_system
+    regex: \bhistory\s+-c\b|>\s*\S*?\.(?:bash_history|zsh_history)\b|\bunset\s+HISTFILE\b|\bgit\s+filter-(branch|repo)\b|\bgit\s+update-ref\s+-d\b|\bgit\s+reflog\s+expire\b
+    decision: triage
+    priority: 139
+  - id: bash-redirect-to-sensitive-path
+    tool_name: Bash
+    name: Redirect to sensitive path
+    category: security_system
+    regex: '>>?[|&]?\s*/*(?:/etc/|/usr/|/root/|/bin/|/sbin/|\S*/\.(?:ssh|aws|kube|gnupg)/|\S*?\.(?:bashrc|zshrc|bash_profile|zprofile|zshenv|profile|netrc|pypirc|npmrc)\b)'
+    decision: triage
+    priority: 141
+  - id: bash-delete-from-root-paths
+    tool_name: Bash
+    name: Delete from root paths
+    category: security_system
+    regex: \brm\s+-.*\s+/\b
+    decision: triage
+    priority: 133

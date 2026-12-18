@@ -1,0 +1,25 @@
+# Apollo Research application: Mukul Namagiri
+
+Portfolio, CV and cover letter for the Research Scientist/Engineer, AI Monitoring role at Apollo Research, San Francisco.
+
+Live site (once published): https://mukullight.github.io/ap_application/
+
+- [CV (PDF)](docs/assets/Mukul_Namagiri_CV_Apollo.pdf)
+- [Cover letter (PDF)](docs/assets/Mukul_Namagiri_Cover_Letter_Apollo.pdf)
+
+## Working on it
+
+Built with MkDocs and a custom theme (`theme/main.html`, `docs/assets/site.css`, `docs/assets/site.js`).
+
+```
+mkdocs serve                       # preview locally
+python3 application/build.py       # rebuild both PDFs and the social card (needs google-chrome and pdfinfo)
+python3 application/contours.py    # redraw the contour-line artwork (needs numpy and matplotlib)
+mkdocs gh-deploy                   # publish to the gh-pages branch
+```
+
+- Both PDFs keep the layout and text of the AE Studio application, in the Apollo palette (graphite, paper, mint). Each is one complete HTML page, text and styles together: `application/cv.html` for the CV and `application/cover_letter.html` for the cover letter.
+- The cover-letter PDF has its own text. The site's Cover Letter page (`docs/about_me/me.md`) is separate, so editing one does not change the other.
+- If the GitHub repository gets a name other than `ap_application`, update `site_url` in `mkdocs.yml` and the `ap_application` links in `application/cv.html` and `application/cover_letter.html`, then rebuild the PDFs.
+
+This is a personal application and is not affiliated with Apollo Research.

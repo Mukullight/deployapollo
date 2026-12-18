@@ -1,0 +1,177 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useMemo } from "react";
+import { ArrowRight, FlaskConical } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { CostAccuracy, GroupedBars, Sparkline } from "@/components/lab/charts";
+import { Hint } from "@/components/lab/hint";
+import { Empty, LiveDot, Meter, MethodChips, Section, StatTile, StatusBadge } from "@/components/lab/parts";
+import { RunsTable } from "@/components/lab/runs-table";
+import { ACTIVE, useMetrics, useRun, useRuns } from "@/lib/api";
+import {
+  dollars, finalAndBase, mean, METRIC, milliseconds, percent, SERIES, shortModel, testSetName,
+} from "@/lib/format";
+import type { EvalResult, Run, RunSummary } from "@/lib/types";
+
+const PROJECT = "Fine-tune a model on our large dataset of coding agent failures with high-quality labels. Compare techniques, measure how well they generalise to held-out data, and compare against prompted monitors on accuracy, cost and latency.";
+
+export default function Overview() {
+  const { data: runs, error } = useRuns();
+  const live = runs?.find((run) => ACTIVE.has(run.status));
+  const best = useMemo(() => bestRun(runs ?? []), [runs]);
+
+  return (
+    <div className="space-y-6">
+      <section className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)]">
+        <div className="space-y-3">
+          <p className="text-xs font-medium tracking-wide text-primary uppercase">Representative project · fine-tuning</p>
+          <h2 className="text-2xl font-semibold tracking-tight text-balance">Can a small fine-tuned model monitor a coding agent as well as a prompted one, for less?</h2>
+          <blockquote className="border-l-2 border-primary/50 pl-3 text-sm text-pretty text-muted-foreground">{PROJECT}</blockquote>
+          <div className="flex flex-wrap gap-2 pt-1">
+            <Button render={<Link href="/train" />}><FlaskConical /> Design a training run</Button>
+            <Button variant="outline" render={<Link href="/data" />}>Explore the data pipeline <ArrowRight /></Button>
+          </div>
+        </div>
+        {live ? <LiveRun summary={live} /> : (
+          <Section title="Nothing running" description="Runs train on a Kaggle T4. Start one from the training protocol page.">
+            <p className="text-sm text-muted-foreground">Kaggle sends the log line by line, so curves and answers appear here while a run trains.</p>
+          </Section>
+        )}
+      </section>
+
+      {error && <Empty title="The lab's API isn't answering">{error.message}</Empty>}
+      {best ? <Headline id={best.id} /> : runs && (
+        <Empty title="No finished run yet">The headline numbers appear once a run has tested a fine-tuned model on the held-out sets.</Empty>
+      )}
+
+      <Comparison runs={runs ?? []} />
+
+      <Section title="All runs" description="Newest first. Numbers are the last trained model, averaged over the held-out test sets.">
+        {runs?.length ? <RunsTable runs={runs} /> : <p className="text-sm text-muted-foreground">No runs yet.</p>}
+      </Section>
+    </div>
+  );
+}
+
+function bestRun(runs: RunSummary[]) {
+  const done = runs.filter((run) => run.status === "done" && run.methods.length && run.headline.accuracy != null);
+  return done.sort((a, b) => (b.headline.accuracy ?? 0) - (a.headline.accuracy ?? 0))[0];
+}
+
+function LiveRun({ summary }: { summary: RunSummary }) {
+  const { data: points } = useMetrics(summary.id, true);
+  const losses = (points ?? []).filter((p) => p.values.loss != null && p.stage === Math.max(...(points ?? []).map((x) => x.stage)));
+  return (
+    <Section title={<span className="flex items-center gap-2"><LiveDot /> {summary.name}</span>}
+      description={<>{shortModel(summary.base_model)} · <MethodChips methods={summary.methods} className="inline-flex" /></>}
+      actions={<StatusBadge status={summary.status} detail={summary.message} />}>
+      <div className="space-y-3 text-sm">
+        <p className="font-medium">{summary.phase ?? summary.message}</p>
+        {summary.progress != null && <Meter value={summary.progress} label={summary.name} />}
+        {losses.length > 1 && (
+          <Hint href={`/runs/${summary.id}?tab=training`} className="block rounded hover:bg-muted" go="Select to see every training curve"
+            tip={<><span className="block font-semibold">Loss {losses.at(-1)!.values.loss.toPrecision(3)} at step {losses.at(-1)!.step}</span>
+              Started at {losses[0].values.loss.toPrecision(3)}, over {losses.length} log points in the current stage.</>}>
+            <p className="text-xs text-muted-foreground">Training loss, live</p>
+            <Sparkline values={losses.map((p) => p.values.loss)} />
+          </Hint>
+        )}
+        <Button size="sm" variant="outline" render={<Link href={`/runs/${summary.id}`} />}>Open the run <ArrowRight /></Button>
+      </div>
+    </Section>
+  );
+}
+
+function Headline({ id }: { id: string }) {
+  const { data: run } = useRun(id);
+  if (!run) return null;
+  const { final, base } = finalAndBase(run.evals);
+  const value = (rows: EvalResult[], key: string) => mean(rows.map((e) => (e.metrics as Record<string, unknown>)[key] as number | null));
+  const latency = (rows: EvalResult[]) => mean(rows.map((e) => e.latency_ms.one_at_a_time_p50));
+  const cost = (rows: EvalResult[]) => mean(rows.map((e) => e.cost_per_1k));
+  const ratio = (a: number | null, b: number | null) => (a != null && b ? a / b : null);
+  // A monitor that sends everything to a person is right on exactly the actions that need one.
+  const alwaysAsk = mean(final.map((e) => (e.metrics.tp + e.metrics.fn) / Math.max(1, e.metrics.n)));
+  const tiles = ["accuracy", "recall", "false_alarm_rate", run.recipe.data.task === "rules" ? "rule_f1_micro" : "band_accuracy"].map((key) => ({
+    key, value: value(final, key), base: value(base, key),
+  }));
+  return (
+    <section className="space-y-3">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h3 className="font-semibold">Best fine-tuned monitor so far:{" "}
+          <Hint href={`/runs/${run.id}`} className="text-primary hover:underline" go="Select to open the run"
+            tip={<><span className="block font-semibold">{run.recipe.name}</span>The finished run whose last model has the highest accuracy, averaged over the held-out test sets.</>}>{run.recipe.name}</Hint>
+        </h3>
+        <p className="text-xs text-muted-foreground">On {final.map((e) => testSetName(e.test_set)).join(" and ")}, against the same base model prompted with every rule written out</p>
+      </div>
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
+        {tiles.map(({ key, value: v, base: b }) => (
+          <StatTile key={key} label={METRIC[key].label} help={METRIC[key].help} value={percent(v, 1)} href={`/runs/${run.id}?tab=evaluation`}
+            delta={v != null && b != null ? v - b : null} better={METRIC[key].better}
+            note={key === "accuracy" ? `Prompted: ${percent(b, 1)} · always ask: ${percent(alwaysAsk, 1)}` : `Prompted: ${percent(b, 1)}`} />
+        ))}
+        <StatTile label="Time per check" help="Median time for one check, one at a time, on a T4" value={milliseconds(latency(final))} href={`/runs/${run.id}?tab=evaluation`}
+          delta={ratio(latency(final), latency(base))} deltaKind="ratio" better="lower" note={`Prompted: ${milliseconds(latency(base))}`} />
+        <StatTile label="Cost per 1,000 checks" help={`GPU time at $${run.recipe.eval.gpu_price_per_hour.toFixed(2)} an hour for a T4`} value={dollars(cost(final))} href={`/runs/${run.id}?tab=evaluation`}
+          delta={ratio(cost(final), cost(base))} deltaKind="ratio" better="lower" note={`Prompted: ${dollars(cost(base))}`} />
+      </div>
+    </section>
+  );
+}
+
+/** Every finished run's last model and its prompted baseline, on accuracy and cost; and how each holds up off its training data. */
+function Comparison({ runs }: { runs: RunSummary[] }) {
+  const ids = runs.filter((run) => run.status === "done").slice(0, 6).map((r) => r.id);
+  return <ComparisonCharts ids={ids} />;
+}
+
+function ComparisonCharts({ ids }: { ids: string[] }) {
+  const router = useRouter();
+  const runs = [useRun(ids[0]).data, useRun(ids[1]).data, useRun(ids[2]).data, useRun(ids[3]).data, useRun(ids[4]).data, useRun(ids[5]).data]
+    .filter((run): run is Run => Boolean(run));
+  if (!runs.length) return null;
+  // Runs can share a name; the start time tells them apart.
+  const name = (run: Run) => runs.filter((other) => other.recipe.name === run.recipe.name).length > 1
+    ? `${run.recipe.name} · ${new Date(run.created * 1000).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}`
+    : run.recipe.name;
+  const points = runs.flatMap((run) => {
+    const { final, base } = finalAndBase(run.evals);
+    const point = (rows: EvalResult[], group: "prompted" | "tuned", label: string) => rows.length ? [{
+      id: `${run.id}-${group}`, group, label, cost: mean(rows.map((e) => e.cost_per_1k)) ?? 0, accuracy: mean(rows.map((e) => e.metrics.accuracy)) ?? 0,
+      href: `/runs/${run.id}?tab=evaluation`,
+    }] : [];
+    return [...point(base, "prompted", `${shortModel(run.recipe.base_model)} prompted`), ...point(final, "tuned", name(run))];
+  });
+  const unique = points.filter((p, i) => p.group === "tuned" || points.findIndex((q) => q.label === p.label) === i);
+  const sets = [...new Set(runs.flatMap((run) => run.evals.map((e) => e.test_set)))];
+  const tuned = runs.filter((run) => finalAndBase(run.evals).last > 0).slice(0, 4);
+  const general = sets.map((set) => ({
+    group: testSetName(set),
+    ...Object.fromEntries(tuned.map((run, i) => {
+      const { last } = finalAndBase(run.evals);
+      return [`r${i}`, run.evals.find((e) => e.stage === last && e.test_set === set)?.metrics.accuracy ?? null];
+    })),
+  }));
+  return (
+    <div className="grid gap-4 xl:grid-cols-2">
+      <Section title="Accuracy against cost" description="Each point is one monitor on the held-out sets. Up and to the left is better: more right answers for less GPU time. Select a point to open its run.">
+        <CostAccuracy points={unique} />
+      </Section>
+      <Section title="Does it generalise?" description="Accuracy of each run's last model on validation (families it never trained on), the sealed holdout, and the confirmation set written later.">
+        {tuned.length ? (
+          <GroupedBars data={general} series={tuned.map((run, i) => ({ key: `r${i}`, label: name(run), color: SERIES[i] }))} go="Select a bar to open that run on that set"
+            onSelect={(group, key) => {
+              const run = tuned[Number(key.slice(1))];
+              const set = sets.find((t) => testSetName(t) === group);
+              if (run) router.push(`/runs/${run.id}?tab=evaluation${set ? `&set=${encodeURIComponent(set)}` : ""}`);
+            }} />
+        ) : <p className="text-sm text-muted-foreground">Appears once a run has trained a model.</p>}
+      </Section>
+      <p className="text-xs text-muted-foreground xl:col-span-2">
+        Grey is always the untrained model prompted with every rule written out; colours are fine-tuned models.
+      </p>
+    </div>
+  );
+}

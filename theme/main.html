@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en" class="no-js">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% if page and page.title and not page.is_homepage %}{{ page.title }} — {% endif %}{{ config.site_name }}</title>
+  <meta name="description" content="{{ config.site_description }}">
+  <meta name="author" content="{{ config.site_author }}">
+  <meta name="theme-color" content="#1a1919">
+  {%- set og_title = (page.title ~ ' — ' if page and page.title and not page.is_homepage else '') ~ config.site_name ~ ' · Prepared for Apollo Research' %}
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="{{ config.site_name }}">
+  <meta property="og:title" content="{{ og_title }}">
+  <meta property="og:description" content="{{ config.site_description }}">
+  <meta property="og:image" content="{{ config.site_url }}assets/og-image.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="627">
+  <meta property="og:image:alt" content="Mukul Namagiri, AI safety engineer. Prepared for Apollo Research.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="{{ og_title }}">
+  <meta name="twitter:description" content="{{ config.site_description }}">
+  <meta name="twitter:image" content="{{ config.site_url }}assets/og-image.jpg">
+  <link rel="icon" type="image/svg+xml" href="{{ 'assets/favicon.svg' | url }}">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ 'assets/site.css' | url }}">
+  <script>document.documentElement.classList.replace('no-js','js')</script>
+</head>
+<body class="{% if page and page.is_homepage %}is-home{% endif %}">
+  <a class="skip" href="#main">Skip to content</a>
+
+  <a class="announce" href="{{ 'about_me/me/' | url }}">
+    <span class="announce-dot" aria-hidden="true"></span>
+    <span class="announce-text">Applying to Apollo Research · {{ config.extra.role }}, {{ config.extra.office }}</span>
+    <span class="announce-go">Read the cover letter <span class="arr" aria-hidden="true">→</span></span>
+  </a>
+
+  <header class="topnav" id="top">
+    <div class="wrap topnav-inner">
+      <a class="brand" href="{{ nav.homepage.url | url }}" aria-label="Mukul Namagiri — home">
+        <span class="brand-mark" aria-hidden="true"><i></i></span>
+        <span class="brand-label">Mukul Namagiri</span>
+      </a>
+
+      <nav class="nav-links" aria-label="Primary">
+        {% for item in nav %}
+          {% if item.children %}
+          <div class="nav-group{% if item.active %} is-active{% endif %}">
+            <button class="nav-trigger" type="button" aria-expanded="false">{{ item.title }}<svg class="caret" width="10" height="6" viewBox="0 0 10 6" aria-hidden="true"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></button>
+            <div class="dropdown">
+              <p class="dropdown-group-label">{{ item.title }}</p>
+              {% for child in item.children %}
+              <a href="{{ child.url | url }}"{% if child.active %} aria-current="page"{% endif %}>{{ child.title }}<span class="arr">→</span></a>
+              {% endfor %}
+            </div>
+          </div>
+          {% elif not item.is_homepage %}
+          <a class="nav-link" href="{{ item.url | url }}"{% if item.active %} aria-current="page"{% endif %}>{{ item.title }}</a>
+          {% endif %}
+        {% endfor %}
+      </nav>
+
+      <div class="nav-ctas">
+        <a class="cta cta-secondary" href="{{ config.extra.social.github }}" target="_blank" rel="noopener">GitHub</a>
+        <a class="cta" href="{{ 'assets/Mukul_Namagiri_CV_Apollo.pdf' | url }}" download>Download CV</a>
+      </div>
+
+      <button class="burger" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="mobile-menu"><span></span><span></span></button>
+    </div>
+
+    <div class="mobile-menu" id="mobile-menu" hidden>
+      <div class="wrap">
+        <a class="mobile-link" href="{{ nav.homepage.url | url }}">Home</a>
+        {% for item in nav %}{% if not item.children and not item.is_homepage %}
+        <a class="mobile-link" href="{{ item.url | url }}"{% if item.active %} aria-current="page"{% endif %}>{{ item.title }}</a>
+        {% endif %}{% endfor %}
+        {% for item in nav %}{% if item.children %}
+        <p class="mobile-group-label">{{ item.title }}</p>
+        {% for child in item.children %}
+        <a class="mobile-link" href="{{ child.url | url }}"{% if child.active %} aria-current="page"{% endif %}>{{ child.title }}</a>
+        {% endfor %}{% endif %}{% endfor %}
+        <a class="btn btn-primary mobile-cta" href="{{ 'assets/Mukul_Namagiri_CV_Apollo.pdf' | url }}" download>Download CV <span class="arr">↓</span></a>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    {{ page.content }}
+  </main>
+
+  <footer class="site-footer">
+    <section class="footer-talk">
+      <div class="wrap">
+        <div class="talk-card">
+          <div>
+            <p class="kicker">Get in touch</p>
+            <h2 class="h2">Let’s <span class="hl">talk.</span></h2>
+            <p class="footer-sub">I’d be glad to walk through any of this work, or take on a control setting or a monitor to red-team as a trial task.</p>
+          </div>
+          <div class="actions">
+            <a class="btn btn-primary" href="{{ 'assets/Mukul_Namagiri_CV_Apollo.pdf' | url }}" download>Download CV <span class="arr">↓</span></a>
+            <a class="btn btn-light" href="{{ 'assets/Mukul_Namagiri_Cover_Letter_Apollo.pdf' | url }}" download>Cover letter <span class="arr">↓</span></a>
+            <a class="btn btn-light" href="mailto:{{ config.extra.email }}">Email</a>
+            <a class="btn btn-light" href="{{ config.extra.social.linkedin }}" target="_blank" rel="noopener">LinkedIn</a>
+            <a class="btn btn-light" href="{{ config.extra.social.github }}" target="_blank" rel="noopener">GitHub</a>
+            <a class="btn btn-light" href="{{ config.extra.social.x }}" target="_blank" rel="noopener">X</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="wrap footer-cols">
+      <div class="footer-brand">
+        <span class="brand-mark lg" aria-hidden="true"><i></i></span>
+        <p>Mukul Namagiri<br><span>AI safety engineer</span></p>
+      </div>
+      <div>
+        <p class="footer-label">About</p>
+        <a href="{{ 'about_me/me/' | url }}">Cover letter</a>
+        <a href="{{ 'about_me/work_exp/' | url }}">Experience</a>
+        <a href="{{ 'software/skills/' | url }}">Technical skills</a>
+        <a href="{{ 'about_me/education/' | url }}">Education</a>
+      </div>
+      <div>
+        <p class="footer-label">Work</p>
+        <a href="{{ 'research/research/' | url }}">Research &amp; projects</a>
+        <a href="{{ 'blog/' | url }}">Blog</a>
+        <a href="{{ 'software/books/' | url }}">Bookshelf</a>
+      </div>
+      <div>
+        <p class="footer-label">Contact</p>
+        <a href="mailto:{{ config.extra.email }}">{{ config.extra.email }}</a>
+        <a href="tel:{{ config.extra.phone | replace(' ', '') }}">{{ config.extra.phone }}</a>
+        <span>{{ config.extra.location }}</span>
+      </div>
+    </div>
+
+    <div class="wrap footer-base">
+      <span>© {{ build_date_utc.strftime('%Y') }} Mukul Namagiri · Prepared for Apollo Research. A personal application, not affiliated with Apollo Research.</span>
+      <a href="#top">Back to top ↑</a>
+    </div>
+  </footer>
+
+  <div class="lightbox" id="lightbox" hidden>
+    <button class="lightbox-close" type="button" aria-label="Close">✕</button>
+    <img alt="">
+  </div>
+
+  <script src="{{ 'assets/site.js' | url }}" defer></script>
+</body>
+</html>

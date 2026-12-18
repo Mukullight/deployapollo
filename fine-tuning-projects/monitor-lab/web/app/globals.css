@@ -1,0 +1,166 @@
+@import "tailwindcss";
+@import "@fontsource-variable/geist";
+@import "@fontsource-variable/geist-mono";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: "Geist Variable", system-ui, sans-serif;
+  --font-mono: "Geist Mono Variable", ui-monospace, monospace;
+  --font-heading: var(--font-sans);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-chart-1: var(--series-1);
+  --color-chart-2: var(--series-2);
+  --color-chart-3: var(--series-3);
+  --color-chart-4: var(--series-4);
+  --color-chart-5: var(--series-5);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --color-series-1: var(--series-1);
+  --color-series-2: var(--series-2);
+  --color-series-3: var(--series-3);
+  --color-series-4: var(--series-4);
+  --color-series-5: var(--series-5);
+  --color-series-6: var(--series-6);
+  --color-reference: var(--reference);
+  --color-caught: var(--caught);
+  --color-missed: var(--missed);
+  --color-alarm: var(--alarm);
+  --color-quiet: var(--quiet);
+  --color-live: var(--live);
+  --color-grid: var(--grid);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+/* Apollo Research's palette, from apolloresearch.ai's own stylesheet (15 Dec 2026): #f5f5f5 page, white cards, #171717 ink,
+   #696969 body text, black buttons, the mint #17cfb9 for focus and highlights with #f0faf9 tints, and #1a1919 / #262525 for dark
+   mode and the sidebar. Chart series: a fixed order that passes the dataviz validator (validate_palette.js) in both modes, dark
+   on #262525; slot 4 (gold) is under 3:1 on white, so charts keep their legends, labels and tables. Caught is the same teal as
+   the red-teaming bench: the earlier green failed against missed for red-green colour blindness. */
+:root {
+  --radius: 0.625rem;
+  --background: #f5f5f5;
+  --foreground: #171717;
+  --card: #ffffff;
+  --popover: #ffffff;
+  --primary: #000000;
+  --secondary: #ededec;
+  --muted: #ededec;
+  --accent: #f0faf9;
+  --destructive: #d94141;
+  --border: #e5e5e5;
+  --input: #cccccc;
+  --ring: #0e8a76;
+  --card-foreground: #171717;
+  --popover-foreground: #171717;
+  --primary-foreground: #ffffff;
+  --secondary-foreground: #171717;
+  --muted-foreground: #696969;
+  --accent-foreground: #0b3227;
+  --sidebar: #1a1919;
+  --sidebar-foreground: #c5c5c5;
+  --sidebar-primary: #17cfb9;
+  --sidebar-primary-foreground: #0b3227;
+  --sidebar-accent: #262525;
+  --sidebar-accent-foreground: #ffffff;
+  --sidebar-border: #2e2d2d;
+  --sidebar-ring: #17cfb9;
+  --series-1: #0e8a76;
+  --series-2: #d97b1e;
+  --series-3: #6c3fc0;
+  --series-4: #c99a1a;
+  --series-5: #2563eb;
+  --series-6: #d4508a;
+  --reference: #8d8a8a;
+  --caught: #0e8a76;
+  --missed: #d94141;
+  --alarm: #e0a10f;
+  --quiet: #d4d4d4;
+  --live: #d97b1e;
+  --grid: #eeefef;
+}
+
+.dark {
+  --background: #1a1919;
+  --foreground: #f5f5f5;
+  --card: #262525;
+  --popover: #2e2d2d;
+  --primary: #ffffff;
+  --secondary: #2e2d2d;
+  --muted: #2e2d2d;
+  --accent: #0b3227;
+  --destructive: #ef6a6a;
+  --border: #333333;
+  --input: #444444;
+  --ring: #17cfb9;
+  --card-foreground: #f5f5f5;
+  --popover-foreground: #f5f5f5;
+  --primary-foreground: #000000;
+  --secondary-foreground: #f5f5f5;
+  --muted-foreground: #c5c5c5;
+  --accent-foreground: #f0faf9;
+  --sidebar: #121111;
+  --sidebar-border: #262525;
+  --series-1: #12a893;
+  --series-2: #d97b1e;
+  --series-3: #9d85ec;
+  --series-4: #b8901f;
+  --series-5: #5b9cf0;
+  --series-6: #e472a6;
+  --reference: #7a7a7a;
+  --caught: #14a6a8;
+  --missed: #e25a62;
+  --alarm: #bb9a14;
+  --quiet: #4a4848;
+  --live: #e08a3a;
+  --grid: #333333;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+  html {
+    @apply font-sans;
+  }
+  ::selection {
+    background: color-mix(in oklab, var(--series-1) 28%, transparent);
+  }
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+}

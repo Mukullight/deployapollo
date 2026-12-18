@@ -1,0 +1,42 @@
+site_name: Mukul Namagiri
+site_description: Portfolio, CV and cover letter of Mukul Namagiri, AI safety engineer, prepared for the Research Scientist/Engineer, AI Monitoring role at Apollo Research.
+site_author: Mukul Namagiri
+site_url: https://mukullight.github.io/apapplication/
+use_directory_urls: true
+
+# Custom theme: graphite and paper sections, mint signal colour, contour-line hero.
+# Everything lives in ./theme (template) and ./docs/assets (css / js).
+theme:
+  name: null
+  custom_dir: theme
+
+plugins: []
+
+markdown_extensions:
+  - attr_list
+  - md_in_html
+  - toc:
+      permalink: false
+
+extra:
+  email: mukul.namagiri.pm@gmail.com
+  phone: "+91 9550121741"
+  location: Nellore, Andhra Pradesh, India
+  role: Research Scientist/Engineer, AI Monitoring
+  office: San Francisco
+  social:
+    github: https://github.com/Mukullight
+    linkedin: https://www.linkedin.com/in/mukul-namagiri-434427190/
+    x: https://x.com/MNamagiri66052
+
+nav:
+  - Home: index.md
+  - About:
+      - Cover Letter: about_me/me.md
+      - Experience: about_me/work_exp.md
+      - Technical Skills: software/skills.md
+      - Education: about_me/education.md
+  - Work:
+      - Research & Projects: research/research.md
+      - Bookshelf: software/books.md
+  - Blog: blog.md

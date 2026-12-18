@@ -1,0 +1,67 @@
+<p class="summary">AI safety engineer who evaluates and red-teams language models and builds the pipelines experiments run on. I built a tracker comparing AI models across 40 benchmarks, have replicated interpretability results (GRAM, toy models of superposition, endogenous steering resistance), and am now replicating <i>Obfuscated Activations</i>, an attack on latent-space monitors. Background in mathematics, with production ML engineering in finance, public-sector and sales analytics.</p>
+
+<h2>Safety research and replications</h2>
+<ul>
+<li><b>Obfuscated Activations</b><span class="tag">In progress</span> Replicating Bailey et al. (2024) on whether jailbreaks can hide from latent-space monitors. Documented the full research codebase and set up the first experiment: logistic-regression, MLP and mean-difference probes and a Gaussian OOD detector, scored by recall on GCG and PAIR jailbreaks at a 1% false-positive rate. github.com/Factity/obfuscatedreplication</li>
+<li><b>Endogenous steering resistance:</b> A replication and analysis of how an LLM resists, and recovers from, steering with unrelated activations.</li>
+<li><b>GRAM:</b> Replicated a modular model that can forget specific capabilities on command, built for safer modular deployment.</li>
+<li><b>Toy models of superposition:</b> Replicated Anthropic’s results in higher dimensions, written up in Telugu.</li>
+<li><b>Model collapse and creativity:</b> A dynamical toy model of what happens to fringe ideas and human values as AI-generated text fills the internet.</li>
+</ul>
+
+<h2>Experience</h2>
+
+<div class="job"><div class="h"><h3>AI Developer (independent contractor), <span>Factity, Milton Keynes, UK</span></h3><span class="when">Sep 2024 – Present</span></div>
+<ul>
+<li><b>Evaluation:</b> Built a platform comparing AI model capabilities across 2,827 records, 40 benchmarks and 33 capabilities, consolidating data from leading AI labs (Plotly Dash, MLflow, SageMaker).</li>
+<li><b>Agents under test:</b> Built reinforcement-learning trade-execution agents and evaluated them against TWAP and VWAP baselines; owned the algorithm, the metrics and the documentation.</li>
+<li><b>Safety data:</b> Designed a gamified question bank in which researchers answer AI-safety questions across security, model understanding, oversight and risk assessment; open-sourced the dataset (Next.js, MongoDB).</li>
+<li><b>Retrieval:</b> Built a RAG engine over private documents on a locally run LLM, with OCR for scans (LangChain, Ollama, Hugging Face, Django).</li>
+<li><b>Delivery:</b> Built a real-time flood-monitoring dashboard for CMCL, in support of the UK Department for Environment, Food &amp; Rural Affairs, with station alerts and interactive maps (Python, Redis, PostgreSQL, GeoJSON).</li>
+<li><b>Communication:</b> Spoke at conferences on agentic capabilities, interpretability, fine-tuning and tokenization; wrote 29 research notes, guides and essays; wrote research proposals, grants and bids.</li>
+</ul></div>
+
+<div class="job"><div class="h"><h3>AI Engineer, <span>Sobha Realty, Hyderabad, India</span></h3><span class="when">Sep 2026 – Present</span></div>
+<ul>
+<li>Built a sales-intelligence dashboard that surfaces bottlenecks in the sales process and gives the organization one shared view of performance.</li>
+<li>Built internal tools across CRM, sales funnels and customer data, improving daily and monthly tracking of sales and team performance.</li>
+</ul></div>
+
+<div class="job keep"><div class="h"><h3>Quantitative Developer, <span>Figg Wealth, Birmingham, UK</span></h3><span class="when">Oct 2023 – Sep 2024</span></div>
+<ul>
+<li>Combined FinNews, NewsAPI and Yahoo Finance in one streamed pipeline, turning financial news into real-time sentiment for every FTSE 100 company with locally run Llama models.</li>
+<li>Delivered an interactive interface giving portfolio managers the day’s trends by sector, time frame and sentiment threshold, and clustered FTSE 100 companies by risk profile.</li>
+</ul></div>
+
+<div class="job"><div class="h"><h3>Software Engineer, <span>Blockchain Advisors (Steam House), Birmingham, UK</span></h3><span class="when">Feb 2024 – Apr 2024</span></div>
+<ul>
+<li>Automated investment reports for 100+ firms across the EU and UK, built ETL pipelines that cut data-cleaning time by 50%, and prototyped locally run LLMs with Ollama and LangChain.</li>
+</ul></div>
+
+<div class="job"><div class="h"><h3>Machine Learning Research Assistant, <span>Birla Institute of Technology, India</span></h3><span class="when">Jul 2021 – Jul 2023</span></div>
+<ul>
+<li>Developed a physics-informed machine learning model of population dynamics, tuned it with non-linear optimization, and analyzed the boundedness, stability and sensitivity of its solutions.</li>
+</ul></div>
+
+<h2>Skills</h2>
+<dl class="kv">
+<dt>Evaluation</dt><dd>Inspect, Promptfoo, DeepEval, lm-evaluation-harness, HELM, HarmBench, OpenAI Evals</dd>
+<dt>Red-teaming and guardrails</dt><dd>Garak, PyRIT, Giskard, Adversarial Robustness Toolbox, TextAttack, NeMo Guardrails, LLM Guard</dd>
+<dt>Monitoring</dt><dd>Langfuse, Arize Phoenix, WhyLabs, Weights &amp; Biases, Evidently AI</dd>
+<dt>Interpretability</dt><dd>TransformerLens, SAELens, Neuronpedia, Captum, SHAP</dd>
+<dt>LLMs and fine-tuning</dt><dd>PyTorch, Hugging Face Transformers, TRL, Axolotl, LLaMA-Factory, Ollama, LangChain; daily use of coding agents</dd>
+<dt>Engineering</dt><dd>Python, TypeScript, SQL; PostgreSQL, Redis, MongoDB; Airflow, MLflow, Docker, Kubernetes, AWS (SageMaker, S3), Google Cloud</dd>
+<dt>Safety frameworks</dt><dd>OWASP LLM Top-10, MITRE ATLAS, NIST AI RMF, EU AI Act, ISO/IEC 42001</dd>
+</dl>
+
+<h2>Education</h2>
+<div class="job"><div class="h"><h3>MSc Artificial Intelligence, <span>Birmingham City University, UK. Merit</span></h3><span class="when">Sep 2023 – Jan 2024</span></div></div>
+<div class="job"><div class="h"><h3>BSc Mathematics and Computer Science, <span>Birla Institute of Technology, India. GPA 9.0</span></h3><span class="when">Jul 2020 – Jun 2023</span></div></div>
+
+<h2>Publications, awards and teaching</h2>
+<ul>
+<li>Co-author, “Role of ecosystem services by bats in crop pest management: modeling, analysis and simulation,” <i>Discontinuity, Nonlinearity, and Complexity</i> 15(2), 2026.</li>
+<li>Author, “Synthetic minority oversampling using a multivariate Gaussian distribution,” 2023.</li>
+<li>Winner, ELAN Hackathon (Office for Students and IBM, UK). Postgraduate Data Science Scholarship, Office for Students. Selected for the Mathematics Training and Talent Search programme, IIT Madras.</li>
+<li>Volunteer educator, Society for Data Science, since 2020: run technical events, teach junior developers and lead open-source projects.</li>
+</ul>

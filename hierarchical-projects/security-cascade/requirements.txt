@@ -1,0 +1,10 @@
+# The dashboard's own server. The model tiers run on Kaggle and install their packages there (see kaggle/job.py).
+fastapi==0.168.0
+uvicorn==0.57.0
+pydantic==2.14.4
+kaggle==2.2.5
+six==1.17.0  # the kaggle package needs it but doesn't install it
+
+# Tests
+pytest==9.2.0
+httpx==0.29.0

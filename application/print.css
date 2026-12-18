@@ -1,0 +1,53 @@
+@page { size: Letter; margin: 13mm 0 12mm; }
+@page :first { margin-top: 0; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+body { font: 400 9.2pt/1.45 'Inter Tight', Helvetica, Arial, sans-serif; color: #171717; }
+a { color: inherit; text-decoration: none; }
+ul { list-style: none; }
+
+/* header: graphite band with contour lines */
+header { position: relative; overflow: hidden; color: #fff; padding: 9mm 15mm 6.5mm; background: #1a1919 var(--contours) right center / auto 165% no-repeat; }
+.top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8mm; }
+.name { display: flex; align-items: center; gap: 3.6mm; }
+.mark { position: relative; width: 9mm; height: 9mm; border-radius: 50%; border: .45mm solid #fff; flex-shrink: 0; }
+.mark::before { content: ""; position: absolute; inset: 1.5mm; border-radius: 50%; border: .45mm solid rgba(255,255,255,.55); }
+.mark i { position: absolute; inset: 3.15mm; border-radius: 50%; background: #17cfb9; }
+h1 { font: 500 27pt/1 'Inter Tight', Helvetica, sans-serif; letter-spacing: -.035em; }
+.role { margin-top: 3.2mm; font-size: 10pt; color: #c5c5c5; }
+.role b { color: #fff; font-weight: 500; }
+.for { flex-shrink: 0; margin-top: 1mm; padding: 1.6mm 3.4mm; border-radius: 10mm; background: #17cfb9; color: #0b3227; font: 500 7.6pt/1 'IBM Plex Mono', monospace; letter-spacing: .06em; text-transform: uppercase; }
+.contact { display: flex; flex-wrap: wrap; gap: 1.2mm 5.5mm; margin-top: 5mm; padding-top: 2.6mm; border-top: .25mm solid rgba(255,255,255,.2); font-size: 8.4pt; color: #c5c5c5; }
+.contact a, .contact span { white-space: nowrap; }
+.contact a { color: #fff; }
+
+main { padding: 5mm 15mm 0; }
+h2 {
+  display: flex; align-items: center; gap: 2.2mm; break-after: avoid;
+  font: 500 12.5pt/1.1 'Inter Tight', Helvetica, sans-serif; letter-spacing: -.02em;
+  padding-bottom: 1.4mm; border-bottom: .25mm solid #e2e2e1; margin: 5mm 0 2.4mm;
+}
+h2::before { content: ""; width: 2mm; height: 2mm; border-radius: 50%; background: #17cfb9; flex-shrink: 0; }
+.summary { font-size: 9.8pt; line-height: 1.5; color: #333; }
+.job { margin-bottom: 3.2mm; }
+.job.keep { break-inside: avoid; }
+.job .h { display: flex; justify-content: space-between; align-items: baseline; gap: 6mm; break-after: avoid; }
+h3 { font-size: 9.8pt; font-weight: 600; letter-spacing: -.005em; }
+h3 span { font-weight: 400; color: #4f4f4f; }
+.when { font: 400 7.8pt/1.4 'IBM Plex Mono', monospace; color: #696969; white-space: nowrap; }
+li { position: relative; padding-left: 3.8mm; margin-top: .9mm; break-inside: avoid; color: #333; }
+li::before { content: ""; position: absolute; left: .3mm; top: 1.55mm; width: 1.3mm; height: 1.3mm; border-radius: 50%; background: #17cfb9; }
+b { font-weight: 600; color: #171717; }
+.tag { display: inline-block; margin-left: 1.5mm; padding: .3mm 1.6mm; border-radius: 10mm; background: #e6f8f5; color: #0a7a6d; font: 500 6.6pt/1.5 'IBM Plex Mono', monospace; letter-spacing: .05em; text-transform: uppercase; vertical-align: .3mm; }
+.kv { display: grid; grid-template-columns: 46mm 1fr; gap: 1mm 4mm; }
+.kv dt { font-weight: 600; }
+.kv dd { color: #333; }
+
+/* letter */
+.letter main { padding: 9mm 24mm 0; }
+.letter main p { font-size: 10.1pt; line-height: 1.5; margin-bottom: 3mm; text-wrap: pretty; color: #333; }
+.letter main p:nth-of-type(2) { color: #171717; }
+.letter .letter-meta { font: 400 7.8pt/1.4 'IBM Plex Mono', monospace; letter-spacing: .08em; text-transform: uppercase; color: #696969; margin-bottom: 5mm; }
+.letter em { color: #171717; }
+.letter .letter-sign { margin-top: 4.5mm; color: #171717; }
+.letter-sign strong { font: 500 15pt/1.4 'Inter Tight', Helvetica, sans-serif; letter-spacing: -.02em; }

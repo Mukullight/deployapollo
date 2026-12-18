@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mukul Namagiri — CV</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:ital,wght@0,300..800;1,300..800&family=IBM+Plex+Mono:wght@400;500;600&display=block" rel="stylesheet">
+<style>
+  @page { size: A4; margin: 0; }
+  :root {
+    /* Apollo application palette (docs/assets/site.css): graphite, paper, mint */
+    --bg: #1a1919; --card: #262525; --card-2: #2e2d2d;
+    --fg: #FFFFFF; --text: #c5c5c5; --muted: #9a9a9a;
+    --paper: #f5f5f5; --ink: #171717;
+    --mint: #17cfb9; --mint-ink: #0a7a6d; --mint-tint: rgba(23,207,185,.14);
+    --rule: rgba(255,255,255,.1); --rule-strong: rgba(255,255,255,.2);
+    --display: "Inter Tight", sans-serif;
+    --mono: "IBM Plex Mono", ui-monospace, monospace;
+    --px: 13mm;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { background: #3a3a3e; }
+  body { font-family: "Inter Tight", Helvetica, Arial, sans-serif; color: var(--fg); -webkit-print-color-adjust: exact; print-color-adjust: exact; -webkit-font-smoothing: antialiased; }
+  a { color: inherit; text-decoration: none; }
+  ul { list-style: none; }
+
+  .page { width: 210mm; height: 297mm; margin: 0 auto 10mm; background: var(--bg) url("../docs/assets/contours-dark.svg") no-repeat right top / 210mm auto; position: relative; overflow: hidden; display: flex; flex-direction: column; }
+  @media print { html, body { background: none; } .page { margin: 0; break-after: page; } }
+  .page::before { content: ""; position: absolute; top: -95mm; right: -60mm; width: 175mm; height: 175mm; background: radial-gradient(circle, rgba(23,207,185,.20), rgba(23,207,185,0) 70%); pointer-events: none; }
+  .page::after { content: ""; position: absolute; bottom: -110mm; left: -80mm; width: 170mm; height: 170mm; background: radial-gradient(circle, rgba(23,207,185,.07), rgba(23,207,185,0) 70%); pointer-events: none; }
+  .page > * { position: relative; z-index: 1; }
+
+  .strip { display: flex; align-items: center; gap: 3mm; padding: 6mm var(--px) 0; font-size: 7pt; color: var(--muted); }
+  .brand { display: inline-grid; place-items: center; width: 7.5mm; height: 7.5mm; background: var(--paper); color: var(--ink); font-family: var(--display); font-weight: 700; font-size: 7pt; letter-spacing: -.02em; border-radius: 50%; position: relative; }
+  .brand::after { content: ""; position: absolute; right: -.3mm; bottom: -.3mm; width: 2.2mm; height: 2.2mm; border-radius: 50%; background: var(--mint); box-shadow: 0 0 0 .5mm var(--bg); }
+  .strip .x { font-size: 6pt; }
+  .strip .lbl.for { color: var(--mint); }
+  .strip .lbl { font-weight: 500; color: var(--fg); font-size: 7.6pt; }
+  .strip .pg { margin-left: auto; font-family: var(--mono); color: var(--fg); }
+  .strip .pg span { color: var(--mint); }
+
+  .tri { display: inline-block; flex-shrink: 0; width: 1.8mm; height: 1.8mm; border-radius: 50%; background: var(--mint); box-shadow: 0 0 0 .7mm rgba(23,207,185,.22); }
+  .eyebrow { display: flex; align-items: center; gap: 2mm; font-size: 8pt; font-weight: 500; color: var(--mint); }
+  .label { font-family: var(--mono); font-size: 5.8pt; letter-spacing: .1em; text-transform: uppercase; font-weight: 500; color: var(--muted); }
+
+  .hero { padding: 6mm var(--px) 0; }
+  .hero h1 { font-size: 42pt; line-height: .92; letter-spacing: -.035em; font-weight: 500; margin: 3mm 0 0; }
+  .hero h1 em { font-style: normal; color: var(--mint); }
+  .contact { display: grid; grid-template-columns: 1.35fr 1fr 1.1fr 1fr; margin-top: 5.5mm; border-top: 1px solid var(--rule-strong); }
+  .contact > * { padding: 2.6mm 3mm 0 0; display: flex; flex-direction: column; gap: 1mm; }
+  .contact > * + * { padding-left: 3mm; border-left: 1px solid var(--rule); }
+  .contact b { font-size: 8.4pt; font-weight: 600; letter-spacing: -.005em; }
+  .contact a b { border-bottom: 1px solid var(--mint); padding-bottom: .3mm; width: fit-content; }
+
+  .sec { padding: 0 var(--px); margin-top: 4.6mm; }
+  .sec-h { display: grid; grid-template-columns: 40mm 1fr; align-items: end; gap: 6mm; padding-bottom: 2mm; border-bottom: 1px solid var(--rule-strong); margin-bottom: 2.6mm; }
+  .sec-h .no { font-family: var(--mono); font-size: 8pt; color: var(--mint); display: flex; align-items: center; gap: 2mm; }
+  .sec-h h2 { font-size: 16pt; line-height: 1; letter-spacing: -.025em; font-weight: 500; }
+  .sec-h h2 em { font-style: italic; color: var(--mint); }
+
+  .edu { display: grid; grid-template-columns: 1fr 1fr; gap: 3mm; }
+  .deg { background: var(--card); border: 1px solid var(--rule); border-radius: 2.4mm; padding: 2.4mm 3.6mm; display: flex; flex-direction: column; gap: .8mm; position: relative; overflow: hidden; }
+  .deg.feat { background: var(--paper); color: var(--ink); border-color: var(--paper); }
+  .deg.feat::before { content: ""; position: absolute; top: -40mm; right: -40mm; width: 80mm; height: 80mm; background: radial-gradient(circle, rgba(23,207,185,.26), rgba(23,207,185,0) 70%); }
+  .deg > * { position: relative; }
+  .deg .top { display: flex; justify-content: space-between; align-items: baseline; gap: 3mm; }
+  .deg .when { font-family: var(--display); font-size: 7.2pt; color: var(--mint); }
+  .deg.feat .when { color: var(--mint-ink); }
+  .deg .top.dhead { display: grid; grid-template-columns: 9mm 1fr; gap: 2.6mm; align-items: center; justify-content: start; }
+  .deg.feat .logo { box-shadow: 0 0 0 1px rgba(23,23,23,.12); }
+  .deg h3 { font-size: 12pt; font-weight: 500; letter-spacing: -.02em; line-height: 1.1; }
+  .deg .loc { font-size: 7pt; color: var(--muted); }
+  .deg.feat .loc, .deg.feat .k { color: rgba(23,23,23,.58); }
+  .deg .what { font-size: 7.8pt; font-weight: 600; line-height: 1.35; }
+  .deg .courses { font-size: 7pt; line-height: 1.4; padding-top: 1.3mm; border-top: 1px solid var(--rule); margin-top: auto; color: var(--text); }
+  .deg.feat .courses { border-color: rgba(23,23,23,.12); color: rgba(23,23,23,.84); }
+  .deg .k { color: var(--muted); }
+
+  .role { display: grid; grid-template-columns: 40mm 1fr; gap: 6mm; padding: 2.6mm 0 2.6mm; border-bottom: 1px solid var(--rule); }
+  .role:last-child { border-bottom: 0; }
+  .meta { display: flex; flex-direction: column; gap: 1.2mm; }
+  .meta .when { font-family: var(--display); font-size: 7.6pt; color: var(--mint); font-weight: 500; }
+  .meta .org { font-size: 9pt; font-weight: 600; line-height: 1.2; letter-spacing: -.01em; }
+  .meta .loc { font-size: 7pt; color: var(--muted); }
+  .mhead { display: grid; grid-template-columns: 10mm 1fr; gap: 2.4mm; align-items: center; }
+  .mt { display: flex; flex-direction: column; gap: .8mm; }
+  .logo { width: 10mm; height: 10mm; background: #fff; border-radius: 1.4mm; display: grid; place-items: center; padding: 1.2mm; overflow: hidden; box-shadow: 0 0 0 1px rgba(255,255,255,.08); }
+  .logo img { width: 100%; height: 100%; object-fit: contain; display: block; }
+  .logo.sm { width: 7mm; height: 7mm; padding: .8mm; }
+  .vorg { display: inline-flex; align-items: center; gap: 2mm; }
+  .body h3 { font-size: 12.5pt; font-weight: 500; letter-spacing: -.02em; line-height: 1.1; margin-bottom: 2mm; }
+  .now { display: inline-flex; align-items: center; gap: 1.2mm; font-family: var(--mono); font-size: 5.8pt; letter-spacing: .1em; text-transform: uppercase; font-weight: 500; color: var(--mint); background: var(--mint-tint); padding: .8mm 1.8mm; border-radius: 999px; width: fit-content; margin-top: .6mm; }
+  .now::before { content: ""; width: 1.4mm; height: 1.4mm; border-radius: 50%; background: var(--mint); }
+  .bul { display: flex; flex-direction: column; }
+  .bul li { position: relative; padding: .95mm 0 .95mm 4mm; font-size: 7.35pt; line-height: 1.42; color: var(--text); border-top: 1px solid var(--rule); }
+  .bul li:first-child { border-top: 0; padding-top: 0; }
+  .bul li::before { content: ""; position: absolute; left: 0; top: 2.1mm; width: 1.5mm; height: 1.5mm; border-radius: 50%; background: var(--mint); }
+  .bul li:first-child::before { top: 1.15mm; }
+  .bul b { font-weight: 650; color: var(--fg); }
+  .bul.two { display: grid; grid-template-columns: 1fr 1fr; column-gap: 5mm; }
+  .bul.two li:nth-child(2) { border-top: 0; padding-top: 0; }
+  .bul.two li:nth-child(2)::before { top: 1.15mm; }
+
+  .proj { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3mm; }
+  .pc { background: var(--card); border: 1px solid var(--rule); border-radius: 2.4mm; padding: 2.6mm 3.2mm; display: flex; flex-direction: column; gap: 1.1mm; position: relative; }
+  .pc::after { content: ""; position: absolute; right: 2.8mm; top: 2.8mm; width: 1.6mm; height: 1.6mm; border-radius: 50%; background: var(--mint); box-shadow: 0 0 0 .7mm rgba(23,207,185,.22); }
+  .pc .n { font-family: var(--mono); font-size: 7.2pt; color: var(--mint); }
+  .pc h3 { font-size: 10pt; font-weight: 600; letter-spacing: -.015em; line-height: 1.15; }
+  .pc .tag { font-family: var(--mono); font-size: 6.2pt; letter-spacing: .06em; text-transform: uppercase; font-weight: 500; color: var(--muted); line-height: 1.35; }
+  .pc p { font-size: 7pt; line-height: 1.42; color: var(--text); }
+  .pc .tech { margin-top: auto; padding-top: 1.6mm; border-top: 1px solid var(--rule); font-size: 6.6pt; line-height: 1.4; color: var(--muted); }
+  .pc .tech b { color: var(--mint); }
+
+  .skills.grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2mm; }
+  .skills.sklist { display: flex; flex-direction: column; }
+  .sklist .skr { display: grid; grid-template-columns: 36mm 1fr; gap: 3mm; padding: .55mm 0; border-bottom: 1px solid var(--rule); }
+  .sklist .skr:last-child { border-bottom: 0; }
+  .sklist .skr h4 { font-size: 7.2pt; font-weight: 650; display: flex; gap: 2mm; align-items: baseline; color: var(--fg); }
+  .sklist .skr h4 span { font-family: var(--mono); font-size: 6.4pt; color: var(--mint); font-weight: 500; }
+  .sklist .skr p { font-size: 6.8pt; line-height: 1.4; color: var(--text); }
+  .grid3 .skr { display: flex; flex-direction: column; gap: .8mm; padding: 1.9mm 2.6mm; background: var(--card); border: 1px solid var(--rule); border-radius: 2.4mm; }
+  .grid3 .skr h4 { font-size: 7.6pt; font-weight: 650; display: flex; gap: 2mm; align-items: baseline; padding-bottom: 1.1mm; border-bottom: 1px solid var(--rule); }
+  .grid3 .skr h4 span { font-family: var(--mono); font-size: 6.6pt; color: var(--mint); font-weight: 500; }
+  .grid3 .skr p { font-size: 6.85pt; line-height: 1.42; color: var(--text); }
+
+  .bottom { display: grid; grid-template-columns: 1.25fr 1fr 1fr; gap: 5mm; }
+  .mini h4 { font-size: 8.6pt; font-weight: 600; display: flex; align-items: center; gap: 1.8mm; padding-bottom: 1.6mm; border-bottom: 1px solid var(--rule-strong); margin-bottom: .6mm; }
+  .mini ul + h4 { margin-top: 2.4mm; }
+  .mini li { display: grid; grid-template-columns: 5mm 1fr; padding: 1mm 0; border-bottom: 1px solid var(--rule); font-size: 7pt; line-height: 1.4; color: var(--text); }
+  .mini li:last-child { border-bottom: 0; }
+  .mini li .n { font-family: var(--mono); font-size: 6.6pt; color: var(--mint); padding-top: .2mm; }
+  .mini b { font-weight: 650; color: var(--fg); }
+  .v { padding: 1.2mm 0 1.4mm; border-bottom: 1px solid var(--rule); display: flex; flex-direction: column; gap: .8mm; }
+  .v:last-child { border-bottom: 0; }
+  .v .top { display: flex; justify-content: space-between; gap: 3mm; align-items: baseline; }
+  .v .org { font-size: 8.4pt; font-weight: 600; letter-spacing: -.01em; }
+  .v .when { font-family: var(--display); font-size: 6.8pt; color: var(--mint); white-space: nowrap; }
+  .v .role-t { font-size: 6.8pt; color: var(--muted); }
+  .v p { font-size: 7pt; line-height: 1.42; color: var(--text); }
+  .v p b { color: var(--fg); font-weight: 650; }
+
+  .foot { display: flex; justify-content: space-between; align-items: center; padding: 2.4mm var(--px) 3.4mm; font-size: 6.6pt; color: var(--muted); border-top: 1px solid var(--rule); margin-top: auto; }
+  .foot .word { font-family: var(--display); font-weight: 500; font-size: 9pt; letter-spacing: -.02em; color: var(--fg); }
+  .foot .word span { color: var(--mint); }
+</style>
+</head>
+<body>
+
+<!-- ============================== PAGE 1 ============================== -->
+<section class="page">
+  <div class="strip">
+    <span class="brand">MN</span><span class="x">✕</span><span class="lbl">Curriculum Vitae</span>
+    <span class="pg"><span>01</span> / 02</span>
+  </div>
+
+  <header class="hero">
+    <p class="eyebrow"><span class="tri"></span>Prepared for Apollo Research</p>
+    <h1>Mukul<br>Namagiri<em>.</em></h1>
+    <div class="contact">
+      <a href="mailto:mukul.namagiri.pm@gmail.com"><span class="label">Email:</span><b>mukul.namagiri.pm@gmail.com</b></a>
+      <div><span class="label">Mobile:</span><b>+91-9550121741</b></div>
+      <a href="https://github.com/mukullight"><span class="label">Github:</span><b>github.com/mukullight</b></a>
+      <a href="https://mukullight.github.io/ap_application/"><span class="label">Portfolio:</span><b>Mukul-website</b></a>
+    </div>
+  </header>
+
+  <section class="sec">
+    <div class="sec-h"><span class="no"><span class="tri"></span>01</span><h2>Experience</h2></div>
+
+    <article class="role">
+      <div class="meta"><div class="mhead"><span class="logo"><img src="../docs/images/work/sobha-realty.svg" alt="Sobha realty logo"></span><div class="mt"><span class="when">Sep 2026 – present</span><span class="org">Sobha realty</span></div></div><span class="loc">Hyderabad, India</span><span class="now">Current</span></div>
+      <div class="body">
+        <h3>AI Engineer</h3>
+        <ul class="bul">
+          <li><b>Sales analytics Dashboard:</b> Developed a sales intel dashboard to streamline various sales analytics identifying bottlenecks and providing transparency within the organization</li>
+          <li><b>:</b> Streamlined CRM systems, sales funnels, and customer demographic data by developing custom internal tools, optimizing daily and monthly sales tracking alongside sales team performance metrics.</li>
+        </ul>
+      </div>
+    </article>
+
+    <article class="role">
+      <div class="meta"><div class="mhead"><span class="logo"><img src="../docs/images/work/Fact-ity.png" alt="Factity - NCL logo"></span><div class="mt"><span class="when">Sep 2024 – Present</span><span class="org">Factity - NCL</span></div></div><span class="loc">Milton Keynes, UK</span></div>
+      <div class="body">
+        <h3>AI Developer (Independent Contractor)</h3>
+        <ul class="bul two">
+          <li><b>Transformer Model Internals:</b> Explored transformer architecture internals, mechanistic interpretability, and internal representations.</li>
+          <li><b>Statistical Learning Theory:</b> Documented machine learning from a statistical learning theory perspective with rigorous proofs, corollaries, and definitions.</li>
+          <li><b>Mathematical Foundations for AI:</b> Created introductory guides on linear algebra, calculus, and probability &amp; statistics tailored for machine learning practitioners.</li>
+          <li><b>Reinforcement Learning Adaptation:</b> Adapted reinforcement learning content from another language into a new, more interactive format.</li>
+          <li><b>Gradient Stability via Weight Constraints:</b> Developed weight-constraining techniques to address vanishing/exploding gradients, enhancing model robustness against adversarial inputs.</li>
+          <li><b>AI Scaling Policies &amp; Human Progress:</b> Authored perspective pieces on how scaling policies should guide AI development to align with sustainable human progress.</li>
+          <li><b>AI Diplomacy &amp; Model Weights as Currency:</b> Proposed a futuristic economic framework where AI model weights serve as a novel form of currency in international diplomacy.</li>
+          <li><b>Agentic AI Technology Perspective:</b> Shared insights and a personal vision on the trajectory and implications of agentic AI systems.</li>
+          <li><b>Chain-of-Thought Interpretability:</b> Advocated for examining model internals through chain-of-thought reasoning to boost interpretability and AI safety.</li>
+          <li><b>First Contact Thought Experiment:</b> Designed a thought experiment exploring the human psyche and a hypothetical first-encounter scenario between humans and an AGI.</li>
+          <li><b>Duality of AI Minds:</b> Contrasted saintly and sinister AI perspectives to examine behavioral extremes and the dual nature of artificial minds.</li>
+          <li><b>Historical Mishaps for AI Risk Planning:</b> Analyzed nuclear, biological, and cyber incidents from history to extract lessons for proactive AI risk management.</li>
+          <li><b>Key Questions in AI Safety &amp; Governance:</b> Compiled foundational questions to steer research and public discourse in AI safety and governance.</li>
+          <li><b>Satire on AI Training Data Unfairness:</b> Created a satirical commentary on biases and unfairness embedded in AI training data.</li>
+        </ul>
+      </div>
+    </article>
+    <article class="role">
+      <div class="meta"><div class="mhead"><span class="logo"><img src="../docs/images/work/blockchain.png" alt="Blockchain Advisors - Steam House logo"></span><div class="mt"><span class="when">Feb 2024 – Apr 2024</span><span class="org">Blockchain Advisors - Steam House</span></div></div><span class="loc">Birmingham, UK</span></div>
+      <div class="body">
+        <h3>Software Engineer</h3>
+        <ul class="bul">
+          <li><b>Automation &amp; RPA:</b> Developed automated document generation scripts using Python docx modules, producing investment reports for 100+ firms across the EU and UK.</li>
+          <li><b>ETL LLMs:</b> Optimized data workflows by creating ETL pipelines that reduced cleaning time by 50%; prototyped local LLM implementations using Ollama and LangChain.</li>
+        </ul>
+      </div>
+    </article>
+    <article class="role">
+      <div class="meta"><div class="mhead"><span class="logo"><img src="../docs/images/work/uni.png" alt="Birla Institute of Technology logo"></span><div class="mt"><span class="when">Jul 2021 – Jul 2023</span><span class="org">Birla Institute of Technology</span></div></div><span class="loc">India</span></div>
+      <div class="body">
+        <h3>Machine Learning Research Assistant</h3>
+        <ul class="bul">
+          <li><b>Physics-Informed ML:</b> Developed a physics-informed machine learning model for [Target Application/Outcome].</li>
+        </ul>
+      </div>
+    </article>
+  </section>
+
+  <footer class="foot"><span class="word">Mukul Namagiri<span>.</span></span><span>mukul.namagiri.pm@gmail.com · +91-9550121741</span></footer>
+</section>
+
+<!-- ============================== PAGE 2 ============================== -->
+<section class="page">
+  <div class="strip">
+    <span class="brand">MN</span><span class="x">✕</span><span class="lbl">Curriculum Vitae</span><span class="x">·</span><span class="lbl for">Prepared for Apollo Research</span>
+    <span class="pg"><span>02</span> / 02</span>
+  </div>
+
+  <section class="sec" style="margin-top:1.2mm">
+    <div class="sec-h"><span class="no"><span class="tri"></span>02</span><h2>Education</h2></div>
+    <div class="edu">
+      <article class="deg feat">
+        <div class="top dhead"><span class="logo" style="width:9mm;height:9mm"><img src="../docs/images/work/bcu.jpg" alt="Birmingham City University logo"></span><h3>Birmingham City University</h3></div>
+        <span class="loc">Birmingham, United Kingdom</span>
+        <span class="when">September 2023 - January 2024</span>
+        <p class="what">Master of Science - Artificial Intelligence : Grade: Merit</p>
+        <p class="courses"><span class="k">Courses:</span> Python, Applied AI, AI safety, Machine Learning, Fin Tech, Risk and Portfolio Management</p>
+      </article>
+      <article class="deg">
+        <div class="top dhead"><span class="logo" style="width:9mm;height:9mm"><img src="../docs/images/education/uni.png" alt="Birla Institute of Technology logo"></span><h3>Birla Institute of Technology</h3></div>
+        <span class="loc">Ranchi, India</span>
+        <span class="when">July 2020 - June 2023</span>
+        <p class="what">Bachelor of Science:- Mathematics and Computer Science : GPA: 9.0</p>
+        <p class="courses"><span class="k">Courses:</span> Operating Systems, Data Structures and Algorithms, DBMS and Networking, Mathematical Analysis and Algebra</p>
+      </article>
+    </div>
+  </section>
+
+  <section class="sec">
+    <div class="sec-h"><span class="no"><span class="tri"></span>03</span><h2>Projects</h2></div>
+    <div class="proj">
+      <article class="pc">
+        <span class="n">01</span>
+        <h3>CMCL Flood Monitoring System</h3>
+        <span class="tag">(Geospatial Analytics, Real-Time Systems)</span>
+        <p>Developed a high-precision dashboard for the Dept. of Environment, Food &amp; Rural Affairs processing real-time metrics for immediate flood station alerts. Features interactive GeoJSON-based maps and persistent data storage.</p>
+        <p class="tech"><b>Tech:</b> Python, Render, Redis, PL/SQL, GeoJSON.</p>
+      </article>
+      <article class="pc">
+        <span class="n">02</span>
+        <h3>NULLVAL</h3>
+        <span class="tag">(Data Engineering, Open Source)</span>
+        <p>Developed an open-source Python library for automated data cleaning, featuring advanced numerical techniques for outlier treatment and optimal null value replacement in dataframes.</p>
+        <p class="tech"><b>Tech:</b> Python, NumPy, Pandas, Scikit-learn.</p>
+      </article>
+      <article class="pc">
+        <span class="n">03</span>
+        <h3>TOKVIZ – Token Visualizer</h3>
+        <span class="tag">(Interpretability, LLM Tools)</span>
+        <p>Designed a visualization tool to compare tokenization patterns across different language models using color-coded property mapping to aid in model interpretability.</p>
+        <p class="tech"><b>Tech:</b> Next.js, React, Transformers, Python, LLM APIs.</p>
+      </article>
+    </div>
+  </section>
+
+  <section class="sec">
+    <div class="sec-h"><span class="no"><span class="tri"></span>04</span><h2>Skills Summary</h2></div>
+    <div class="skills sklist">
+      <div class="skr"><h4><span>01</span>Languages:</h4><p>CSS, Cypher, HTML, Java, Javascript, LATEX, PHP, Python, Ruby, SQL, TypeScript, C#</p></div>
+      <div class="skr"><h4><span>02</span>AI Safety Frameworks:</h4><p>NIST AI RMF, OWASP LLM Top-10, MITRE ATLAS, EU AI Act, ISO/IEC 42001, SaferAI Framework, Constitutional AI (CAI), RLHF, DPO</p></div>
+      <div class="skr"><h4><span>03</span>AI Safety Tools:</h4><p>Garak, PyRIT, Giskard, DeepEval, Promptfoo, LLM Guard, Guardrails AI, NeMo Guardrails, AWS Bedrock Guardrails, ART (Adversarial Robustness Toolbox), Foolbox, TextAttack, Rebuff, HarmBench</p></div>
+      <div class="skr"><h4><span>04</span>Interpretability:</h4><p>TransformerLens, SAELens, Pyvene, Neuronpedia, SHAP, LIME, Captum, InterpretML</p></div>
+      <div class="skr"><h4><span>05</span>Safety Monitoring:</h4><p>Langfuse, Arize Phoenix, WhyLabs, Weights &amp; Biases (W&amp;B), Evidently AI</p></div>
+      <div class="skr"><h4><span>06</span>Alignment &amp; Fine-Tuning:</h4><p>TRL, OpenRLHF, LLaMA-Factory, Axolotl</p></div>
+      <div class="skr"><h4><span>07</span>Formal Verification:</h4><p>Lean 4, Coq, Z3, Dafny, TrustInSoft Analyzer</p></div>
+      <div class="skr"><h4><span>08</span>Deep Learning:</h4><p>Scikit-learn, NLTK, SpaCy, TensorFlow, Keras, PyTorch, TensorFlow Probability, Pyro</p></div>
+      <div class="skr"><h4><span>09</span>Platforms:</h4><p>Linux, Web, Windows, Arduino, Raspberry Pi, AWS, GCP, Alibaba Cloud, IBM Cloud, Chroma</p></div>
+      <div class="skr"><h4><span>10</span>Soft Skills:</h4><p>Leadership, Event Management, Writing, Public Speaking, Time Management</p></div>
+      <div class="skr"><h4><span>11</span>System Design:</h4><p>Load balancing, horizontal &amp; vertical scaling, Sharding &amp; partition tolerance, CAP implementation, Replication, Failure detection, Idempotency, cloud native security, debugging, testing, validation, Distributed Computing</p></div>
+      <div class="skr wide"><h4><span>12</span>Libraries:</h4><p>TransformerLens, SAELens, Pyvene, Neuronpedia, Gemma Scope, TRL, OpenRLHF, LLaMA-Factory, Axolotl, Safe-RLHF, Alignment Handbook, PyRIT, Garak, DeepTeam, Promptfoo, Mindgard, Giskard, LLMFuzzer, Vigil, DeepEval, UK AISI Inspect, Guardrails AI, NeMo Guardrails, LLM Guard, ART, Foolbox, CleverHans, TextAttack, AdvSecureNet, LangFuse, Arize Phoenix, WhyLabs, NetCal, Fortuna, OOD-Bench, SHAP, LIME, Captum, InterpretML, AIX360, AI Fairness 360, TrustInSoft Analyzer, Rebuff, OpenAI Evals, lm-evaluation-harness, HELM, TruthfulQA, HarmBench, BeaverTails, WildGuard</p></div>
+    </div>
+  </section>
+
+  <section class="sec">
+    <div class="bottom">
+      <div class="mini">
+        <h4><span class="tri"></span>Volunteer Experience</h4>
+      <div class="v">
+        <div class="top"><span class="vorg"><span class="logo sm"><img src="../docs/images/work/saint-francis-hospice.png" alt="Saint Francis Hospice logo"></span><span class="org">Saint Francis Hospice</span></span><span class="when">2025 – Present</span></div>
+        <span class="role-t">Charity Volunteer · London, United Kingdom</span>
+        <p><b>Fundraising Support:</b> Assisting in the operations of the charity shop to raise essential funds for hospice care and community outreach programmes</p>
+      </div>
+      <div class="v">
+        <div class="top"><span class="vorg"><span class="logo sm"><img src="../docs/images/education/sds.png" alt="Society for Data Science logo"></span><span class="org">Society for Data Science</span></span><span class="when">2020 – Present</span></div>
+        <span class="role-t">Volunteer Educator · Ranchi, India</span>
+        <p><b>Mentorship &amp; Open Source:</b> Organizing technical events and conducting classes for junior developers; leading the development of various non-profit open-source projects.</p>
+      </div>
+      </div>
+      <div class="mini">
+        <h4><span class="tri"></span>Python Packages</h4>
+        <ul>
+          <li><span class="n">01</span><span><b>NULLVAL:</b> A Python library for automated data cleaning and outlier treatment utilizing numerical techniques for optimal value replacement.</span></li>
+          <li><span class="n">02</span><span><b>Factity:</b> Developer and maintainer of an AI safety platform focused on model alignment; engineered the landing page and backend systems.</span></li>
+        </ul>
+        
+      </div>
+      <div class="mini">
+        <h4><span class="tri"></span>Certifications</h4>
+        <ul>
+          <li><span class="n">01</span><span>AI Explainability 360 for AI and ML – IBM</span></li>
+          <li><span class="n">02</span><span>Postgraduate Data Science Scholarship – Office for Students (OfS), UK</span></li>
+          <li><span class="n">03</span><span>Python for Data Science &amp; Algorithms – GeeksforGeeks</span></li>
+        </ul>
+        <h4><span class="tri"></span>Honors &amp; Awards</h4>
+        <ul>
+          <li><span class="n">01</span><span>Winner, ELAN Hackathon – OFS, IBM, United Kingdom</span></li>
+          <li><span class="n">02</span><span>Selected for MTTS Programme (Level 1) – Indian Institute of Technology, Madras</span></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+  <footer class="foot"><span class="word">Mukul Namagiri<span>.</span></span><a href="https://mukullight.github.io/ap_application/">Portfolio: Mukul-website · github.com/mukullight</a></footer>
+</section>
+
+</body>
+</html>
