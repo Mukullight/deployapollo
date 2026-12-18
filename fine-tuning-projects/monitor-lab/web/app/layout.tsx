@@ -15,7 +15,15 @@ export const metadata: Metadata = {
 };
 
 // The help panel shows Monitor lab's USAGE.md, read when the pages are built.
-const usage = readFileSync(join(process.cwd(), "..", "USAGE.md"), "utf8");
+const usage = (() => {
+  for (const p of [
+    join(process.cwd(), "..", "USAGE.md"),
+    join(process.cwd(), "USAGE.md"),
+  ]) {
+    try { return readFileSync(p, "utf8"); } catch {}
+  }
+  return "";
+})();
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
