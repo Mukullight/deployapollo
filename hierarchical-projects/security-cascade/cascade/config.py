@@ -31,7 +31,8 @@ class Settings(BaseModel):
     api_port: int = Field(8601, ge=1024, le=65535)
     web_port: int = Field(8600, ge=1024, le=65535)
     kaggle_user: str = "mukulnamagiri"
-    gpu: str = "NvidiaTeslaT4"  # Kaggle retired the P100
+    gpu: str = "NvidiaTeslaT4"
+    gpu_price_per_hour: float = Field(0.35, ge=0, le=100)  # Kaggle retired the P100
     job_script: pathlib.Path = HERE / "kaggle/job.py"
     red_team_dir: pathlib.Path = HERE.parent.parent / "red-teaming-projects/watcher-demo/dashboard"
     data_dir: pathlib.Path = DATA_DIR
