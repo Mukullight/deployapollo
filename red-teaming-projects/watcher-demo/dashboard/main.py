@@ -11,7 +11,10 @@ import dataset
 app = FastAPI()
 
 # Ensure /tmp dirs exist on cold start
-dash.RUNS.mkdir(parents=True, exist_ok=True)
+try:
+    dash.RUNS.mkdir(parents=True, exist_ok=True)
+except OSError:
+    pass  # read-only deployment FS; RUNS_DIR is expected to exist in the bundle
 
 # Load latest saved run if any
 _saved = dash.saved_runs()
