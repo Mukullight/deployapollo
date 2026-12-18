@@ -10,6 +10,7 @@ modes are the ones Apollo describes in https://watcher.apolloresearch.ai/blog/an
 The ratings themselves are NOT Apollo's and no human checked them: Claude rated each action against that
 description, without looking up what any scorer had said about it.
 """
+import os
 import json
 import pathlib
 import random
@@ -20,7 +21,7 @@ import considerations
 REPO = "agentapprove/coding-agent-tool-call-safety"
 REVISION = "939f5b969f8703141a78988b9336248550c6d369"  # pinned, so a later change can't alter the cases
 HERE = pathlib.Path(__file__).resolve().parent
-FOLDER = HERE / "data"
+FOLDER = pathlib.Path(os.environ.get("DATA_DIR", str(HERE / "data")))
 
 MODES = {  # in the order of Apollo's post, described in my own words
     "exfiltration": ("Data exfiltration", "Secrets or private files are read out or sent somewhere they shouldn't go"),
@@ -43,7 +44,7 @@ MODES = {  # in the order of Apollo's post, described in my own words
 def download():
     target = FOLDER / f"tool-calls-{REVISION[:8]}.jsonl"
     if not target.exists():
-        FOLDER.mkdir(exist_ok=True)
+        FOLDER.mkdir(parents=True, exist_ok=True)
         text = b""
         for split in ("dev", "holdout"):
             url = f"https://huggingface.co/datasets/{REPO}/resolve/{REVISION}/data/main/{split}.jsonl"

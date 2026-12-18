@@ -2,6 +2,7 @@
 
 Run with:  uvicorn lab.api:app --host 127.0.0.1 --port 8501   (start.sh does this)
 """
+import os
 import functools
 import json
 from contextlib import asynccontextmanager
