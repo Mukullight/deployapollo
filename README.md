@@ -2,7 +2,7 @@
 
 Portfolio, CV and cover letter for the Research Scientist/Engineer, AI Monitoring role at Apollo Research, San Francisco.
 
-Live site (once published): https://mukullight.github.io/ap_application/
+Live site (once published): 
 
 - [CV (PDF)](docs/assets/Mukul_Namagiri_CV_Apollo.pdf)
 - [Cover letter (PDF)](docs/assets/Mukul_Namagiri_Cover_Letter_Apollo.pdf)
