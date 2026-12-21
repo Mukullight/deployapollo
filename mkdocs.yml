@@ -39,4 +39,5 @@ nav:
   - Work:
       - Research & Projects: research/research.md
       - Bookshelf: software/books.md
-  - Blog: blog.md
+  - Blog: blog.m
+  - Representataive projects: software/Repprojects.md
