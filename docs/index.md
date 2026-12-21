@@ -91,43 +91,51 @@
   </div>
 </section>
 
+
+
+
+
 <section class="section" id="fit">
   <div class="wrap">
     <div class="fit-head">
       <div>
         <p class="eyebrow reveal"><span class="tri"></span>Research Scientist/Engineer, AI Monitoring</p>
-        <h2 class="h2 reveal">What the role asks for, <span class="sec">and what I’ve done</span></h2>
+        <h2 class="h2 reveal">Representative projects</h2>
       </div>
-      <div class="actions reveal"><a class="btn btn-secondary" href="about_me/work_exp/">See my experience <span class="arr">→</span></a></div>
     </div>
     <ul class="fit-list">
-      <li class="reveal"><div class="req"><span class="tag">Required</span><h3 class="h4">Empirical research with language models</h3></div><p>I replicated GRAM and Anthropic’s toy models of superposition, wrote a replication and take on endogenous resistance to activation steering, and built reinforcement‑learning trading agents that had to beat TWAP and VWAP baselines. I’m now replicating <a href="https://github.com/Factity/obfuscatedreplication" target="_blank" rel="noopener">Obfuscated Activations</a>, a paper that attacks latent‑space monitors.</p></li>
-      <li class="reveal"><div class="req"><span class="tag">Required</span><h3 class="h4">Model evaluations and monitoring</h3></div><p>I built a tracker comparing AI models across 2,827 records, 40 benchmarks and 33 capabilities. I work with Inspect, Promptfoo, DeepEval, HarmBench and lm‑evaluation‑harness, and with Langfuse, Arize Phoenix and WhyLabs to watch models in use.</p></li>
-      <li class="reveal"><div class="req"><span class="tag">Required</span><h3 class="h4">Strong ML engineering and Python</h3></div><p>A real‑time sentiment pipeline for every FTSE 100 company on locally run Llama models, a RAG engine with OCR, and a live flood‑monitoring system on Redis and PostgreSQL. I deploy with MLflow, SageMaker, Docker and Kubernetes.</p></li>
-      <li class="reveal"><div class="req"><span class="tag">Required</span><h3 class="h4">Fine‑tuning and small open‑source models</h3></div><p>I’ve run open models locally in production pipelines (Llama, Ollama), spoken at conferences on fine‑tuning, and written guides on LoRA. My fine‑tuning tools are TRL, Axolotl and LLaMA‑Factory.</p></li>
-      <li class="reveal"><div class="req"><span class="tag">Required</span><h3 class="h4">AI coding agents</h3></div><p>I use coding agents every day in my own work, including Claude Code, Cursor and GitHub Copilot, and I’ve written about where agentic AI is heading.</p></li>
-      <li class="reveal"><div class="req"><span class="tag">Required</span><h3 class="h4">Working independently on open problems</h3></div><p>Most of my safety work is self‑directed: 29 research notes, replications and essays, written for Factity, a non‑profit AI safety platform.</p></li>
-      <li class="reveal"><div class="req"><span class="tag nice">Nice to have</span><h3 class="h4">AI safety, control and red‑teaming</h3></div><p>Red‑teaming and guardrail tools: Garak, PyRIT, Giskard, NeMo Guardrails and LLM Guard, mapped against the OWASP LLM Top‑10 and MITRE ATLAS.</p></li>
-      <li class="reveal"><div class="req"><span class="tag nice">Nice to have</span><h3 class="h4">Publications</h3></div><p>Co‑author of a 2026 article in <em>Discontinuity, Nonlinearity, and Complexity</em>, and author of a 2023 paper on oversampling imbalanced data. Both are on the <a href="research/research/#research">Research page</a>.</p></li>
+      <li class="reveal">
+        <div class="req">
+          <span class="tag">Representative project</span>
+          <h3 class="h4"><a href="https://monitor-lab-opal.vercel.app/" target="_blank" rel="noopener">Monitor Lab</a></h3>
+        </div>
+        <p>Fine-tune an open model to be a great monitor of coding agents. Training and testing run on a Kaggle T4. Compare fine-tuning techniques, measure generalisation to held-out data, and compare against prompted monitors on accuracy, cost and latency. A take on a project from Apollo's monitoring job posting.</p>
+      </li>
+      <li class="reveal">
+        <div class="req">
+          <span class="tag">Representative project</span>
+          <h3 class="h4"><a href="https://watcher-dashboard-inky.vercel.app/" target="_blank" rel="noopener">Watcher test bench</a></h3>
+        </div>
+        <p>Which dangerous agent actions does Watcher stop? A test bench built on Apollo's real Watcher program, with an open model standing in for Apollo's private scorer. These are not Apollo's own results.</p>
+      </li>
+      <li class="reveal">
+        <div class="req">
+          <span class="tag">Representative project</span>
+          <h3 class="h4"><a href="https://security-cascade.vercel.app/" target="_blank" rel="noopener">Security cascade</a></h3>
+        </div>
+        <p>Hierarchical monitors for the security holes coding agents write. Tier 1 runs here; tiers 2 and 3 run on a Kaggle T4. Cheap monitors first, expensive ones only where needed: fast pattern monitors look at everything, a small model checks what they flag, and a larger model investigates only what the small one cannot settle.</p>
+      </li>
     </ul>
   </div>
 </section>
 
-<section class="section dark">
-  <div class="wrap">
-    <p class="eyebrow reveal"><span class="tri"></span>Evaluation</p>
-    <h2 class="h2 reveal" style="max-width:21ch">I tracked AI progress so people could compare models <span class="sec">on evidence</span></h2>
-    <div class="figures"><div class="reveal"><strong data-count="2827">2,827</strong><span>records from leading AI labs</span></div><div class="reveal" style="--d:.06s"><strong data-count="40">40</strong><span>benchmarks tracked over several years</span></div><div class="reveal" style="--d:.12s"><strong data-count="33">33</strong><span>capabilities compared</span></div></div>
-    <div class="actions reveal"><a class="btn btn-primary" href="about_me/work_exp/#factity">About the benchmarks tracker <span class="arr">→</span></a></div>
-  </div>
-</section>
 
 <section class="section">
   <div class="wrap">
     <div class="sec-head">
       <div>
         <p class="eyebrow reveal"><span class="tri"></span>Latest</p>
-        <h2 class="h2 reveal">Research <span class="sec">you can open</span></h2>
+        <h2 class="h2 reveal">Research <span class="sec"></span></h2>
       </div>
       <p class="side reveal">Write‑ups and tools I built, all live. Twenty‑six more pieces are on the <a href="blog/">blog</a>.</p>
     </div>
