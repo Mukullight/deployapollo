@@ -13,16 +13,7 @@
 <!-- letter:start -->
 <p class="letter-meta">Hyderabad, India · December 14, 2026</p>
 <p>MN × Cover Letter<br>Prepared for Apollo Research</p>
-
-<p>To the team at Apollo Research</p>
-
-<p>Mukul Namagiri.<br>
-EMAIL: mukul.namagiri.pm@gmail.com<br>
-MOBILE: +91-9550121741<br>
-GITHUB: github.com/mukullight<br>
-PORTFOLIO: mukullight.github.io/ap_application</p>
-
-<p>14 DECEMBER 2026</p>
+>
 
 <p>Dear Apollo Research team,</p>
 
