@@ -129,21 +129,31 @@
   <main id="main">
     <style>
 /* ============================================================
-   All selectors scoped under .rp-page so they never collide
-   with the theme's .fit-list, .req or Material defaults.
-   No position:fixed, no z-index > 10, no transforms on
-   ancestors of the theme's mobile drawer.
+   Representative Projects — all rules scoped under .rp-
+   No position:fixed, no z-index > 10, no isolation, nothing
+   that could interact with the theme's mobile drawer.
    ============================================================ */
 
-.rp-page {
-  width: 100%;
-  max-width: var(--content-max, 1280px);
-  margin: 0 auto;
-  overflow-x: clip;          /* safety: no horizontal page scroll */
-  isolation: auto;           /* explicitly NOT isolated */
+/* Break out of MkDocs' content padding for pages that use .rp-page */
+:is(.md-content, .md-content__inner, .md-typeset):has(.rp-page) {
+  max-width: none !important;
+  padding-inline: 0 !important;
 }
-.rp-page *, .rp-page *::before, .rp-page *::after {
+
+.rp-page,
+.rp-page *,
+.rp-page *::before,
+.rp-page *::after {
   box-sizing: border-box;
+}
+
+.rp-page {
+  max-width: 1280px;
+  margin-inline: auto;
+  padding-inline: clamp(16px, 4vw, 48px);
+  font-size: clamp(15px, 1.1vw, 16.5px);
+  line-height: 1.55;
+  overflow-x: clip;
 }
 
 /* ---------- Page header ---------- */
@@ -189,23 +199,20 @@
   flex-direction: column;
   gap: clamp(20px, 2.6vw, 36px);
 }
-.rp-page .rp-list > .rp-card {
-  margin: 0;
-  padding: clamp(18px, 2.5vw, 36px);
-  list-style: none;
-}
+.rp-page .rp-list > .rp-card { margin: 0; list-style: none; }
 
 /* ---------- Card ---------- */
 .rp-page .rp-card {
-  position: relative;          /* for the accent bar; safe for drawer */
+  position: relative;
   width: 100%;
   background: var(--card, #fff);
   border: 1px solid var(--rule, #e2e2e1);
   border-radius: var(--radius-lg, 20px);
-  overflow: hidden;            /* clips the accent bar; does NOT break fixed */
+  padding: clamp(18px, 2.4vw, 36px);
+  overflow: hidden;
 }
 
-/* Accent bar — sweeps in on reveal, clipped by overflow:hidden */
+/* Accent bar that sweeps in on reveal */
 .rp-page .rp-card::before {
   content: "";
   position: absolute;
@@ -214,32 +221,29 @@
   background: var(--sky, #6ba6ef);
   transform: scaleX(0);
   transform-origin: left center;
-  transition: transform 1.1s var(--ease-out, cubic-bezier(.2,.7,.2,1)) 0.3s;
+  transition: transform 1.1s var(--ease-out, cubic-bezier(.2,.7,.2,1)) .3s;
   pointer-events: none;
 }
 .rp-page .rp-card:nth-child(2)::before { background: var(--green, #85d27e); }
 .rp-page .rp-card:nth-child(3)::before { background: var(--plum, #8d7acc); }
 .rp-page .rp-card.reveal.in::before { transform: scaleX(1); }
 
-/* Reveal — site.js adds .in when the card scrolls into view */
+/* Card reveal (site.js adds .in) */
 .rp-page .rp-card.reveal {
   opacity: 0;
-  transform: translateY(28px);
+  transform: translateY(26px);
   transition:
-    opacity 0.85s var(--ease-out, cubic-bezier(.2,.7,.2,1)) calc(var(--i, 0) * 110ms),
-    transform 0.85s var(--ease-out, cubic-bezier(.2,.7,.2,1)) calc(var(--i, 0) * 110ms),
-    border-color 0.25s ease,
-    box-shadow 0.3s ease;
+    opacity .8s var(--ease-out, cubic-bezier(.2,.7,.2,1)) calc(var(--i, 0) * 110ms),
+    transform .8s var(--ease-out, cubic-bezier(.2,.7,.2,1)) calc(var(--i, 0) * 110ms),
+    border-color .25s ease,
+    box-shadow .3s ease;
 }
-.rp-page .rp-card.reveal.in {
-  opacity: 1;
-  transform: none;
-}
+.rp-page .rp-card.reveal.in { opacity: 1; transform: none; }
 .rp-page .rp-card:hover {
   border-color: var(--mint, #17cfb9);
   box-shadow:
-    0 22px 44px -30px rgba(23, 207, 185, 0.45),
-    0 6px 18px -10px rgba(0, 0, 0, 0.08);
+    0 22px 44px -30px rgba(23, 207, 185, .45),
+    0 6px 18px -10px rgba(0, 0, 0, .08);
 }
 
 /* ---------- Card head ---------- */
@@ -249,7 +253,7 @@
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 14px 20px;
-  margin-bottom: 18px;
+  margin-bottom: 16px;
 }
 .rp-page .rp-title-group {
   display: flex;
@@ -263,7 +267,7 @@
   align-self: flex-start;
   font-size: 11px;
   font-weight: 600;
-  letter-spacing: 0.06em;
+  letter-spacing: .06em;
   text-transform: uppercase;
   color: var(--mint-ink, #0a7a6d);
   background: var(--mint-wash, #e6f8f5);
@@ -272,11 +276,11 @@
   line-height: 1.2;
 }
 .rp-page .rp-card .h4 {
-  font-size: clamp(1.3rem, 2.4vw, 1.75rem);
+  font-size: clamp(1.3rem, 2.2vw, 1.75rem);
   font-weight: 600;
   line-height: 1.2;
   margin: 0;
-  letter-spacing: -0.015em;
+  letter-spacing: -.015em;
   color: var(--ink, #171717);
 }
 .rp-page .rp-card .h4 a {
@@ -286,7 +290,7 @@
   background-size: 0% 2px;
   background-repeat: no-repeat;
   background-position: 0 100%;
-  transition: background-size 0.4s var(--ease-out, cubic-bezier(.2,.7,.2,1)), color 0.2s;
+  transition: background-size .4s var(--ease-out, cubic-bezier(.2,.7,.2,1)), color .2s;
   padding-bottom: 2px;
 }
 .rp-page .rp-card .h4 a:hover {
@@ -307,7 +311,7 @@
   justify-content: center;
   gap: 4px;
   padding: 8px 14px;
-  min-height: 36px;                /* comfortable on desktop */
+  min-height: 36px;
   font-size: 13.5px;
   font-weight: 500;
   color: var(--text, #4f4f4f);
@@ -315,7 +319,7 @@
   border: 1px solid var(--rule, #e2e2e1);
   border-radius: 999px;
   text-decoration: none;
-  transition: color 0.2s, border-color 0.2s, background 0.2s, transform 0.2s;
+  transition: color .2s, border-color .2s, background .2s, transform .2s;
   -webkit-tap-highlight-color: transparent;
 }
 .rp-page .rp-links a:hover {
@@ -331,10 +335,10 @@
 
 /* ---------- Description ---------- */
 .rp-page .rp-desc {
-  font-size: clamp(15px, 1.1vw, 16.5px);
+  font-size: clamp(15px, 1.05vw, 16.5px);
   line-height: 1.55;
   color: var(--text, #4f4f4f);
-  margin: 0 0 20px;
+  margin: 0 0 18px;
   max-width: 78ch;
 }
 .rp-page .rp-desc strong { color: var(--ink, #171717); font-weight: 600; }
@@ -342,7 +346,7 @@
 /* ---------- Facts grid ---------- */
 .rp-page .rp-facts {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
   gap: 10px;
   margin: 0 0 22px;
 }
@@ -360,40 +364,110 @@
   display: block;
   font-size: 11px;
   font-weight: 600;
-  letter-spacing: 0.05em;
+  letter-spacing: .05em;
   text-transform: uppercase;
   color: var(--mint-ink, #0a7a6d);
   margin-bottom: 4px;
 }
 
-/* ---------- Dashboard frame ---------- */
+/* ---------- Embed (dashboard container) ---------- */
 .rp-page .rp-embed {
   position: relative;
-  width: 100%;
-  max-width: 100%;
   border: 1px solid var(--rule, #e2e2e1);
   border-radius: var(--radius, 10px);
   overflow: hidden;
   background: var(--paper-2, #ededec);
   opacity: 0;
-  transform: translateY(16px);
-  transition:
-    opacity 0.7s var(--ease-out, cubic-bezier(.2,.7,.2,1)) 0.2s,
-    transform 0.7s var(--ease-out, cubic-bezier(.2,.7,.2,1)) 0.2s;
+  transition: opacity .7s ease;
 }
-/* Dashboard fades in only once BOTH the card is revealed and the iframe loaded */
-.rp-page .rp-card.reveal.in .rp-embed.loaded {
-  opacity: 1;
-  transform: none;
+.rp-page .rp-embed.loaded { opacity: 1; }
+
+.rp-page .rp-embed-frame {
+  position: relative;
+  width: 100%;
+  height: clamp(520px, 60vh, 680px);   /* native/desktop height */
+  overflow: hidden;
 }
-.rp-page .rp-embed iframe {
+.rp-page .rp-embed.is-scaled .rp-embed-frame {
+  height: auto;   /* JS sets inline height from scaled virtual size */
+}
+
+.rp-page .rp-embed-frame iframe {
   display: block;
   width: 100%;
-  max-width: 100%;
+  height: 100%;
   border: 0;
   background: var(--paper-2, #ededec);
-  /* Height scales with viewport: 300px floor → 620px ceiling */
-  height: clamp(300px, 46vw + 140px, 620px);
+  transform-origin: top left;
+  transition: transform .35s var(--ease-out, cubic-bezier(.2,.7,.2,1));
+}
+.rp-page .rp-embed.is-scaled .rp-embed-frame iframe {
+  pointer-events: none;   /* scaled preview is not interactive */
+}
+
+/* Overlay + CTA */
+.rp-page .rp-embed-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px;
+  pointer-events: none;
+}
+.rp-page .rp-embed-cta {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink, #171717);
+  background: var(--card, #fff);
+  border: 1px solid var(--rule, #e2e2e1);
+  border-radius: 999px;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, .15);
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity .25s, transform .2s, border-color .2s;
+  font-family: inherit;
+}
+.rp-page .rp-embed:hover .rp-embed-cta,
+.rp-page .rp-embed:focus-within .rp-embed-cta {
+  opacity: 1;
+}
+.rp-page .rp-embed-cta:hover {
+  border-color: var(--mint, #17cfb9);
+  transform: translateY(-1px);
+}
+.rp-page .rp-embed-cta:focus-visible {
+  outline: 2px solid var(--mint, #17cfb9);
+  outline-offset: 2px;
+}
+
+/* Scaled mode (mobile / narrow) — CTA is centred, always visible */
+.rp-page .rp-embed.is-scaled .rp-embed-overlay {
+  pointer-events: auto;
+  background: linear-gradient(180deg, rgba(0,0,0,0) 0%, rgba(0,0,0,.45) 100%);
+}
+.rp-page .rp-embed.is-scaled .rp-embed-cta {
+  position: static;
+  padding: 14px 26px;
+  font-size: 15px;
+  opacity: 1;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, .35);
+  background: var(--mint, #17cfb9);
+  color: var(--ink, #171717);
+  border-color: var(--mint, #17cfb9);
+}
+.rp-page .rp-embed.is-scaled .rp-embed-cta:hover {
+  background: var(--mint-ink, #0a7a6d);
+  color: #fff;
+  border-color: var(--mint-ink, #0a7a6d);
 }
 
 /* Loading placeholder */
@@ -406,24 +480,9 @@
   font-size: 14px;
   color: var(--muted, #696969);
   background: var(--paper-2, #ededec);
-  z-index: 1;
   pointer-events: none;
 }
 .rp-page .rp-embed.loading .rp-embed-loading { display: flex; }
-
-/* Subtle mint inner ring once loaded */
-.rp-page .rp-embed::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  border-radius: inherit;
-  box-shadow: inset 0 0 0 0 rgba(23, 207, 185, 0);
-  transition: box-shadow 0.6s ease 0.3s;
-}
-.rp-page .rp-embed.loaded::after {
-  box-shadow: inset 0 0 0 1px rgba(23, 207, 185, 0.18);
-}
 
 /* ---------- Footer links ---------- */
 .rp-page .rp-foot {
@@ -436,7 +495,7 @@
 .rp-page .rp-foot a {
   color: var(--mint-ink, #0a7a6d);
   text-underline-offset: 3px;
-  transition: color 0.2s;
+  transition: color .2s;
 }
 .rp-page .rp-foot a:hover { color: var(--mint-deep, #0b3227); }
 .rp-page .rp-foot a:focus-visible {
@@ -445,28 +504,170 @@
 }
 
 /* ============================================================
-   Responsive breakpoints
+   Dialog — native top-layer modal, escapes all layout contexts
    ============================================================ */
+.rp-dialog {
+  border: 0;
+  padding: 0;
+  margin: auto;
+  max-width: none;
+  max-height: none;
+  width: min(1200px, calc(100vw - 32px));
+  height: min(860px, calc(100vh - 32px));
+  border-radius: 16px;
+  background: var(--paper, #f5f5f5);
+  color: var(--ink, #171717);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 30px 70px -20px rgba(0, 0, 0, .45);
+  opacity: 0;
+  transform: translateY(16px) scale(.97);
+  transition: opacity .3s ease, transform .35s var(--ease-out, cubic-bezier(.2,.7,.2,1));
+}
+.rp-dialog.is-open { opacity: 1; transform: none; }
+.rp-dialog::backdrop {
+  background: rgba(20, 20, 20, 0);
+  transition: background .35s ease;
+}
+.rp-dialog.is-open::backdrop { background: rgba(20, 20, 20, .65); }
 
-/* Short landscape phones — cap iframe height so the page stays scrollable */
-@media (max-height: 520px) and (orientation: landscape) {
-  .rp-page .rp-embed iframe { height: min(70vh, 360px); }
+.rp-dialog-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  background: var(--card, #fff);
+  border-bottom: 1px solid var(--rule, #e2e2e1);
+  flex-shrink: 0;
+}
+.rp-dialog-title {
+  font-size: 15px;
+  font-weight: 600;
+  margin: 0;
+  color: var(--ink, #171717);
+  letter-spacing: -.01em;
+}
+.rp-dialog-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.rp-dialog-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 7px 12px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--mint-ink, #0a7a6d);
+  background: var(--mint-wash, #e6f8f5);
+  border: 1px solid var(--mint, #17cfb9);
+  border-radius: 999px;
+  text-decoration: none;
+  transition: background .2s, color .2s;
+}
+.rp-dialog-link:hover {
+  background: var(--mint, #17cfb9);
+  color: var(--ink, #171717);
+}
+.rp-dialog-close {
+  width: 36px;
+  height: 36px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  font-size: 20px;
+  line-height: 1;
+  color: var(--text, #4f4f4f);
+  background: transparent;
+  border: 1px solid var(--rule, #e2e2e1);
+  border-radius: 50%;
+  cursor: pointer;
+  font-family: inherit;
+  transition: color .2s, border-color .2s, background .2s;
+}
+.rp-dialog-close:hover {
+  color: var(--ink, #171717);
+  border-color: var(--ink, #171717);
+  background: var(--paper-2, #ededec);
+}
+.rp-dialog-close:focus-visible {
+  outline: 2px solid var(--mint, #17cfb9);
+  outline-offset: 2px;
 }
 
-/* Small phones — bigger tap targets, stacked footer buttons */
-@media (max-width: 600px) {
-  .rp-page .rp-list > .rp-card { padding: 16px; }
+.rp-dialog-hint {
+  display: none;
+  margin: 0;
+  padding: 8px 16px;
+  font-size: 12.5px;
+  color: var(--muted, #696969);
+  background: var(--paper-2, #ededec);
+  border-bottom: 1px solid var(--rule, #e2e2e1);
+  flex-shrink: 0;
+}
+
+.rp-dialog-body {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--paper-2, #ededec);
+  position: relative;
+}
+.rp-dialog-body iframe {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: var(--paper-2, #ededec);
+}
+
+/* ============================================================
+   Responsive
+   ============================================================ */
+
+/* Mobile: cards go edge-to-edge, embed fills viewport width */
+@media (max-width: 599px) {
+  .rp-page { padding-inline: 0; }
+  .rp-page .rp-card {
+    padding: 0;
+    border-inline: 0;
+    border-radius: 0;
+  }
+  .rp-page .rp-card > :not(.rp-embed) { padding-inline: 16px; }
+  .rp-page .rp-head { padding-top: 18px; }
+  .rp-page .rp-foot { padding-bottom: 18px; }
+
+  .rp-page .rp-embed {
+    border-inline: 0;
+    border-radius: 0;
+  }
+  .rp-page .rp-embed-frame {
+    /* height controlled by JS scale in scaled mode */
+  }
+
+  /* Dialog becomes fullscreen */
+  .rp-dialog {
+    width: 100vw;
+    height: 100dvh;
+    max-width: 100vw;
+    max-height: 100dvh;
+    border-radius: 0;
+  }
+  .rp-dialog-hint { display: block; }
+
   .rp-page .rp-head {
     flex-direction: column;
     align-items: stretch;
     gap: 12px;
   }
-  .rp-page .rp-links {
-    width: 100%;
-  }
+  .rp-page .rp-links { width: 100%; }
   .rp-page .rp-links a {
     flex: 1 1 auto;
-    min-height: 44px;            /* iOS tap-target guideline */
+    min-height: 44px;
     padding: 10px 14px;
     font-size: 14px;
   }
@@ -490,20 +691,27 @@
   }
 }
 
-/* Very narrow phones (≤ 360px) — reduce padding further */
+/* Short landscape phones — cap native-mode height so page stays scrollable */
+@media (max-height: 520px) and (orientation: landscape) {
+  .rp-page .rp-embed-frame { height: min(70vh, 380px); }
+}
+
+/* Dialog hint only on portrait mobile */
+@media (min-width: 600px) {
+  .rp-dialog-hint { display: none; }
+}
+@media (max-width: 720px) and (orientation: landscape) {
+  .rp-dialog-hint { display: none; }
+}
+
+/* Very narrow phones */
 @media (max-width: 360px) {
-  .rp-page .rp-list > .rp-card { padding: 14px; }
-  .rp-page .rp-embed iframe { height: clamp(280px, 46vw + 120px, 620px); }
+  .rp-page .rp-card > :not(.rp-embed) { padding-inline: 14px; }
+  .rp-page .rp-head { padding-top: 14px; }
+  .rp-page .rp-foot { padding-bottom: 14px; }
 }
 
-/* Wide desktops — cap iframe so it doesn't dominate the page */
-@media (min-width: 1200px) {
-  .rp-page .rp-embed iframe { height: 620px; }
-}
-
-/* ============================================================
-   Reduced motion — honour user preference
-   ============================================================ */
+/* ---------- Reduced motion ---------- */
 @media (prefers-reduced-motion: reduce) {
   .rp-page .rp-card.reveal,
   .rp-page .rp-card.reveal.in {
@@ -512,14 +720,18 @@
     transition: none !important;
   }
   .rp-page .rp-card::before { transform: scaleX(1); transition: none; }
-  .rp-page .rp-embed {
+  .rp-page .rp-embed { opacity: 1 !important; transition: none; }
+  .rp-page .rp-embed-frame iframe { transition: none; }
+  .rp-page .rp-card:hover { box-shadow: none; }
+  .rp-page .rp-links a:hover { transform: none; }
+  .rp-dialog,
+  .rp-dialog.is-open {
     opacity: 1 !important;
     transform: none !important;
     transition: none !important;
   }
-  .rp-page .rp-embed::after { transition: none; }
-  .rp-page .rp-card:hover { box-shadow: none; }
-  .rp-page .rp-links a:hover { transform: none; }
+  .rp-dialog::backdrop,
+  .rp-dialog.is-open::backdrop { transition: none; }
 }
 </style>
 
@@ -529,8 +741,8 @@
   <h1 class="rp-h1">Representative projects</h1>
   <p class="rp-intro">
     Three independent prototypes built for the AI Monitoring role at Apollo Research.
-    Each card embeds the live dashboard and links to the source and README.
-    <strong>These are not Apollo's own results.</strong>
+    Each card embeds the live dashboard; on small screens the preview is scaled and
+    opens fullscreen on tap. <strong>These are not Apollo's own results.</strong>
   </p>
 
   <ul class="rp-list">
@@ -564,15 +776,27 @@
         <div class="rp-fact"><strong>Cost &amp; latency</strong>$0.079 / 1k checks · 810 ms / check</div>
       </div>
 
-      <div class="rp-embed loading">
+      <div class="rp-embed loading" data-rp-embed>
         <div class="rp-embed-loading">Loading dashboard…</div>
-        <iframe
-          src="https://monitor-lab-opal.vercel.app/"
-          title="Monitor Lab live dashboard"
-          loading="lazy"
-          referrerpolicy="no-referrer-when-downgrade"
-          onload="this.parentNode.classList.remove('loading');this.parentNode.classList.add('loaded');">
-        </iframe>
+        <div class="rp-embed-frame">
+          <iframe
+            src="https://monitor-lab-opal.vercel.app/"
+            title="Monitor Lab live dashboard"
+            loading="lazy"
+            referrerpolicy="no-referrer-when-downgrade"
+            onload="this.closest('.rp-embed').classList.remove('loading');this.closest('.rp-embed').classList.add('loaded');">
+          </iframe>
+        </div>
+        <div class="rp-embed-overlay">
+          <button type="button" class="rp-embed-cta" data-rp-open="rp-dlg-monitor">
+            Open full dashboard
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M15 3h6v6"/>
+              <path d="M10 14 21 3"/>
+              <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>
+            </svg>
+          </button>
+        </div>
       </div>
 
       <p class="rp-foot">
@@ -609,15 +833,27 @@
         <div class="rp-fact"><strong>Run</strong>Finished after 1 h 56 min</div>
       </div>
 
-      <div class="rp-embed loading">
+      <div class="rp-embed loading" data-rp-embed>
         <div class="rp-embed-loading">Loading dashboard…</div>
-        <iframe
-          src="https://watcher-dashboard-inky.vercel.app/"
-          title="Watcher test bench live dashboard"
-          loading="lazy"
-          referrerpolicy="no-referrer-when-downgrade"
-          onload="this.parentNode.classList.remove('loading');this.parentNode.classList.add('loaded');">
-        </iframe>
+        <div class="rp-embed-frame">
+          <iframe
+            src="https://watcher-dashboard-inky.vercel.app/"
+            title="Watcher test bench live dashboard"
+            loading="lazy"
+            referrerpolicy="no-referrer-when-downgrade"
+            onload="this.closest('.rp-embed').classList.remove('loading');this.closest('.rp-embed').classList.add('loaded');">
+          </iframe>
+        </div>
+        <div class="rp-embed-overlay">
+          <button type="button" class="rp-embed-cta" data-rp-open="rp-dlg-watcher">
+            Open full dashboard
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M15 3h6v6"/>
+              <path d="M10 14 21 3"/>
+              <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>
+            </svg>
+          </button>
+        </div>
       </div>
 
       <p class="rp-foot">
@@ -657,15 +893,27 @@
         <div class="rp-fact"><strong>Caveat</strong>Failure catalog written by Claude, not reviewed by a security expert</div>
       </div>
 
-      <div class="rp-embed loading">
+      <div class="rp-embed loading" data-rp-embed>
         <div class="rp-embed-loading">Loading dashboard…</div>
-        <iframe
-          src="https://security-cascade.vercel.app/"
-          title="Security cascade live dashboard"
-          loading="lazy"
-          referrerpolicy="no-referrer-when-downgrade"
-          onload="this.parentNode.classList.remove('loading');this.parentNode.classList.add('loaded');">
-        </iframe>
+        <div class="rp-embed-frame">
+          <iframe
+            src="https://security-cascade.vercel.app/"
+            title="Security cascade live dashboard"
+            loading="lazy"
+            referrerpolicy="no-referrer-when-downgrade"
+            onload="this.closest('.rp-embed').classList.remove('loading');this.closest('.rp-embed').classList.add('loaded');">
+          </iframe>
+        </div>
+        <div class="rp-embed-overlay">
+          <button type="button" class="rp-embed-cta" data-rp-open="rp-dlg-security">
+            Open full dashboard
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M15 3h6v6"/>
+              <path d="M10 14 21 3"/>
+              <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>
+            </svg>
+          </button>
+        </div>
       </div>
 
       <p class="rp-foot">
@@ -677,30 +925,158 @@
   </ul>
 </div>
 
-<noscript>
-<style>
-  .rp-page .rp-card.reveal { opacity: 1 !important; transform: none !important; }
-  .rp-page .rp-embed { opacity: 1 !important; transform: none !important; }
-  .rp-page .rp-embed-loading { display: none !important; }
-</style>
-</noscript>
-
+<!-- Dialogs (native top-layer, escape all layout constraints) -->
+<p><dialog class="rp-dialog" id="rp-dlg-monitor" aria-labelledby="rp-dlg-monitor-title">
+<br />
+<div class="rp-dialog-head">
+    <h2 class="rp-dialog-title" id="rp-dlg-monitor-title">Monitor Lab — live dashboard</h2>
+    <div class="rp-dialog-actions">
+      <a class="rp-dialog-link" href="https://monitor-lab-opal.vercel.app/" target="_blank" rel="noopener">New tab ↗</a>
+      <button type="button" class="rp-dialog-close" aria-label="Close" data-rp-close>×</button>
+    </div>
+  </div></p>
+<p class="rp-dialog-hint">Rotate your device or use “New tab” for the widest view.</p>
+<div class="rp-dialog-body">
+    <iframe data-src="https://monitor-lab-opal.vercel.app/" title="Monitor Lab dashboard fullscreen" loading="lazy"></iframe>
+  </div>
+<p></dialog></p>
+<p><dialog class="rp-dialog" id="rp-dlg-watcher" aria-labelledby="rp-dlg-watcher-title">
+<br />
+<div class="rp-dialog-head">
+    <h2 class="rp-dialog-title" id="rp-dlg-watcher-title">Watcher test bench — live dashboard</h2>
+    <div class="rp-dialog-actions">
+      <a class="rp-dialog-link" href="https://watcher-dashboard-inky.vercel.app/" target="_blank" rel="noopener">New tab ↗</a>
+      <button type="button" class="rp-dialog-close" aria-label="Close" data-rp-close>×</button>
+    </div>
+  </div></p>
+<p class="rp-dialog-hint">Rotate your device or use “New tab” for the widest view.</p>
+<div class="rp-dialog-body">
+    <iframe data-src="https://watcher-dashboard-inky.vercel.app/" title="Watcher test bench dashboard fullscreen" loading="lazy"></iframe>
+  </div>
+<p></dialog></p>
+<p><dialog class="rp-dialog" id="rp-dlg-security" aria-labelledby="rp-dlg-security-title">
+<br />
+<div class="rp-dialog-head">
+    <h2 class="rp-dialog-title" id="rp-dlg-security-title">Security cascade — live dashboard</h2>
+    <div class="rp-dialog-actions">
+      <a class="rp-dialog-link" href="https://security-cascade.vercel.app/" target="_blank" rel="noopener">New tab ↗</a>
+      <button type="button" class="rp-dialog-close" aria-label="Close" data-rp-close>×</button>
+    </div>
+  </div></p>
+<p class="rp-dialog-hint">Rotate your device or use “New tab” for the widest view.</p>
+<div class="rp-dialog-body">
+    <iframe data-src="https://security-cascade.vercel.app/" title="Security cascade dashboard fullscreen" loading="lazy"></iframe>
+  </div>
+<p></dialog></p>
 <script>
 (function () {
   'use strict';
-  // Safety net: clear the loading overlay even if the iframe's onload never fires
-  // (e.g. blocked content, very slow network, or iframe already cached before attach).
-  var frames = document.querySelectorAll('.rp-page .rp-embed iframe');
-  frames.forEach(function (frame) {
-    var wrap = frame.parentNode;
-    var done = function () {
-      wrap.classList.remove('loading');
-      wrap.classList.add('loaded');
-    };
-    frame.addEventListener('load', done);
-    // 6 s fallback — show whatever is there rather than an endless spinner
-    setTimeout(done, 6000);
+
+  /* ---------- Scale previews for narrow containers ---------- */
+  var SCALE_W = 1280;
+  var SCALE_H = 800;
+  var THRESHOLD = 640;
+
+  function fitEmbed(embed) {
+    var frame = embed.querySelector('.rp-embed-frame');
+    if (!frame) return;
+    var iframe = frame.querySelector('iframe');
+    if (!iframe) return;
+    var w = frame.clientWidth;
+    if (!w) return;
+
+    if (w < THRESHOLD) {
+      embed.classList.add('is-scaled');
+      var scale = w / SCALE_W;
+      iframe.style.width = SCALE_W + 'px';
+      iframe.style.height = SCALE_H + 'px';
+      iframe.style.transform = 'scale(' + scale + ')';
+      frame.style.height = Math.round(SCALE_H * scale) + 'px';
+    } else {
+      embed.classList.remove('is-scaled');
+      iframe.style.width = '';
+      iframe.style.height = '';
+      iframe.style.transform = '';
+      frame.style.height = '';
+    }
+  }
+
+  function fitAll() {
+    document.querySelectorAll('.rp-page .rp-embed[data-rp-embed]').forEach(fitEmbed);
+  }
+
+  fitAll();
+  window.addEventListener('resize', fitAll, { passive: true });
+  window.addEventListener('orientationchange', function () {
+    setTimeout(fitAll, 120);
   });
+
+  /* Re-run when cards become visible (lazy iframes may change layout) */
+  if ('IntersectionObserver' in window) {
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (entry.isIntersecting) fitEmbed(entry.target);
+      });
+    }, { threshold: 0.01 });
+    document.querySelectorAll('.rp-page .rp-embed[data-rp-embed]').forEach(function (el) {
+      io.observe(el);
+    });
+  }
+
+  /* ---------- Dialog handling ---------- */
+  var dialogs = {};
+  document.querySelectorAll('.rp-dialog').forEach(function (dlg) {
+    dialogs[dlg.id] = dlg;
+
+    dlg.addEventListener('click', function (e) {
+      if (e.target === dlg) closeDialog(dlg);
+    });
+    dlg.querySelectorAll('[data-rp-close]').forEach(function (btn) {
+      btn.addEventListener('click', function () { closeDialog(dlg); });
+    });
+    dlg.addEventListener('cancel', function (e) {
+      e.preventDefault();
+      closeDialog(dlg);
+    });
+    dlg.addEventListener('close', function () {
+      document.documentElement.style.overflow = '';
+    });
+  });
+
+  function openDialog(dlg) {
+    dlg.showModal();
+    var iframe = dlg.querySelector('iframe[data-src]');
+    if (iframe && !iframe.getAttribute('src')) {
+      iframe.setAttribute('src', iframe.getAttribute('data-src'));
+    }
+    requestAnimationFrame(function () {
+      dlg.classList.add('is-open');
+    });
+    document.documentElement.style.overflow = 'hidden';
+  }
+
+  function closeDialog(dlg) {
+    dlg.classList.remove('is-open');
+    setTimeout(function () {
+      if (dlg.open) dlg.close();
+    }, 280);
+  }
+
+  document.querySelectorAll('[data-rp-open]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var id = btn.getAttribute('data-rp-open');
+      var dlg = dialogs[id];
+      if (dlg) openDialog(dlg);
+    });
+  });
+
+  /* ---------- Safety: remove loading overlay after 6 s if onload never fires ---------- */
+  setTimeout(function () {
+    document.querySelectorAll('.rp-page .rp-embed.loading').forEach(function (el) {
+      el.classList.remove('loading');
+      el.classList.add('loaded');
+    });
+  }, 6000);
 })();
 </script>
   </main>

@@ -1,6 +1,5 @@
 <section class="page-hero">
   <div class="wrap">
-    <div class="crumbs"><a href="../">Home</a><span>/</span><span>Blog</span></div>
     <p class="eyebrow reveal"><span class="tri"></span>Blog · 29 pieces</p>
     <h1 class="reveal" style="--d:.06s">Things I’m most proud of</h1>
     <p class="lead reveal" style="--d:.12s">Research, notes and essays I’ve written, most of them for Factity, a non‑profit AI safety platform.</p>
