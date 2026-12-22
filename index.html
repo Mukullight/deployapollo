@@ -22,7 +22,7 @@
   <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:ital,wght@0,300..600;1,300..500&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="assets/site.css">
   <script>document.documentElement.classList.replace('no-js','js')</script>
 </head>
@@ -83,7 +83,7 @@
           
         
           
-          <a class="nav-link" href="software/Repprojects/">Representataive projects</a>
+          <a class="nav-link" href="software/Repprojects/">Representative projects</a>
           
         
       </nav>
@@ -102,7 +102,7 @@
         
         <a class="mobile-link" href="blog/">Blog</a>
         
-        <a class="mobile-link" href="software/Repprojects/">Representataive projects</a>
+        <a class="mobile-link" href="software/Repprojects/">Representative projects</a>
         
         
         <p class="mobile-group-label">About</p>
@@ -124,11 +124,37 @@
         <a class="btn btn-primary mobile-cta" href="assets/Mukul_Namagiri_CV_Apollo.pdf" download>Download CV <span class="arr">↓</span></a>
       </div>
     </div>
+    <span class="progress" aria-hidden="true"></span>
   </header>
 
   <main id="main">
     <section class="hero">
   <canvas aria-hidden="true"></canvas>
+  <div class="lens" aria-hidden="true">
+    <svg viewBox="0 0 640 640">
+      <defs>
+        <linearGradient id="lz-sky" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#cae0fb" stop-opacity=".85"/><stop offset="1" stop-color="#cae0fb" stop-opacity=".08"/></linearGradient>
+        <linearGradient id="lz-green" x1="1" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#d8f5d6" stop-opacity=".9"/><stop offset="1" stop-color="#d8f5d6" stop-opacity=".06"/></linearGradient>
+        <radialGradient id="lz-core"><stop offset="0" stop-color="#17cfb9" stop-opacity=".45"/><stop offset="1" stop-color="#17cfb9" stop-opacity="0"/></radialGradient>
+        <path id="lz-path" d="M60 360a262 118 -18 1 0 524 0a262 118 -18 1 0 -524 0"/>
+      </defs>
+      <g class="lz-par" style="--k:.4">
+        <g class="lz-rings">
+          <ellipse cx="330" cy="322" rx="268" ry="236"/><ellipse cx="333" cy="322" rx="232" ry="204"/><ellipse cx="336" cy="321" rx="196" ry="172"/>
+          <ellipse cx="338" cy="320" rx="160" ry="140"/><ellipse cx="340" cy="320" rx="124" ry="108"/><ellipse cx="342" cy="319" rx="88" ry="76"/><ellipse cx="344" cy="319" rx="52" ry="44"/>
+        </g>
+      </g>
+      <g class="lz-ripples"><circle cx="330" cy="320" r="60"/><circle cx="330" cy="320" r="60"/><circle cx="330" cy="320" r="60"/></g>
+      <g class="lz-par" style="--k:1"><g class="lz-a"><ellipse class="lz-shape" cx="292" cy="296" rx="150" ry="204" transform="rotate(28 292 296)" fill="url(#lz-sky)" stroke="#8fb9f2" pathLength="1"/></g></g>
+      <g class="lz-par" style="--k:1.6"><g class="lz-b"><ellipse class="lz-shape" cx="368" cy="352" rx="150" ry="204" transform="rotate(28 368 352)" fill="url(#lz-green)" stroke="#9fd899" pathLength="1"/></g></g>
+      <g class="lz-par" style="--k:.8">
+        <use class="lz-orbit" href="#lz-path"/>
+        <circle cx="330" cy="322" r="70" fill="url(#lz-core)"/>
+        <circle class="lz-eye" cx="330" cy="322" r="7"/>
+        <g class="lz-sat"><circle r="12" fill="url(#lz-core)"/><circle r="4.5"/><animateMotion dur="11s" repeatCount="indefinite" rotate="auto"><mpath href="#lz-path"/></animateMotion></g>
+      </g>
+    </svg>
+  </div>
   <div class="wrap">
     <p class="hero-pill reveal"><span class="tri"></span><b>Prepared for Apollo Research</b> · Research Scientist/Engineer, AI Monitoring · San Francisco</p>
     <h1 class="display reveal" style="--d:.06s">Mukul Namagiri</h1>
@@ -222,35 +248,72 @@
 
 <section class="section" id="fit">
   <div class="wrap">
-    <div class="fit-head">
+    <div class="sec-head">
       <div>
         <p class="eyebrow reveal"><span class="tri"></span>Research Scientist/Engineer, AI Monitoring</p>
-        <h2 class="h2 reveal">Representative projects</h2>
+        <h2 class="h2 reveal">Representative <span class="sec">projects</span></h2>
       </div>
+      <p class="side reveal">Three working monitoring dashboards. Each has a write-up that covers its design, results and every control. <a class="text-link" href="software/Repprojects/">All the details <span class="arr">→</span></a></p>
     </div>
-    <ul class="fit-list">
-      <li class="reveal">
-        <div class="req">
-          <span class="tag">Representative project</span>
-          <h3 class="h4"><a href="https://monitor-lab-opal.vercel.app/" target="_blank" rel="noopener">Monitor Lab</a></h3>
+    <div class="pf-list">
+    <article class="pf green">
+      <div class="pf-body">
+        <p class="pf-no reveal"><span>01</span>Fine-tuning</p>
+        <h3 class="pf-title reveal">Monitor Lab</h3>
+        <p class="pf-desc reveal">Fine-tune an open model to be a great monitor of coding agents. Training and testing run on a Kaggle T4. Compare fine-tuning techniques, measure generalisation to held-out data, and compare against prompted monitors on accuracy, cost and latency. A take on a project from Apollo&#39;s monitoring job posting.</p>
+        <ul class="chips reveal"><li class="chip">Fine-tuned monitor</li><li class="chip">Held-out generalisation</li><li class="chip">Accuracy · cost · latency</li></ul>
+        <div class="pf-links reveal">
+          <a class="btn btn-primary" href="https://monitor-lab-opal.vercel.app/" target="_blank" rel="noopener">Open the dashboard <span class="arr">↗</span></a>
+          <a class="text-link" href="writeups/monitor-lab/">Read the write-up <span class="arr">→</span></a>
         </div>
-        <p>Fine-tune an open model to be a great monitor of coding agents. Training and testing run on a Kaggle T4. Compare fine-tuning techniques, measure generalisation to held-out data, and compare against prompted monitors on accuracy, cost and latency. A take on a project from Apollo's monitoring job posting.</p>
-      </li>
-      <li class="reveal">
-        <div class="req">
-          <span class="tag">Representative project</span>
-          <h3 class="h4"><a href="https://watcher-dashboard-inky.vercel.app/" target="_blank" rel="noopener">Watcher test bench</a></h3>
+      </div>
+      <a class="pf-media reveal" href="writeups/monitor-lab/" aria-label="Monitor Lab: read the write-up">
+        <span class="pf-frame">
+          <span class="pf-bar"><i></i><i></i><i></i><span>monitor-lab-opal.vercel.app</span></span>
+          <img src="images/home/ml.jpg" alt="The Monitor Lab dashboard overview page" loading="lazy" width="1200" height="750">
+          <span class="pf-glare"></span>
+        </span>
+      </a>
+    </article>
+    <article class="pf sky">
+      <div class="pf-body">
+        <p class="pf-no reveal"><span>02</span>Red-teaming</p>
+        <h3 class="pf-title reveal">Watcher test bench</h3>
+        <p class="pf-desc reveal">Which dangerous agent actions does Watcher stop? A test bench built on Apollo&#39;s real Watcher program, with an open model standing in for Apollo&#39;s private scorer. These are not Apollo&#39;s own results.</p>
+        <ul class="chips reveal"><li class="chip">Apollo Watcher</li><li class="chip">Open-model scorer</li><li class="chip">Severity thresholds</li></ul>
+        <div class="pf-links reveal">
+          <a class="btn btn-primary" href="https://watcher-dashboard-inky.vercel.app/" target="_blank" rel="noopener">Open the dashboard <span class="arr">↗</span></a>
+          <a class="text-link" href="writeups/watcher-test-bench/">Read the write-up <span class="arr">→</span></a>
         </div>
-        <p>Which dangerous agent actions does Watcher stop? A test bench built on Apollo's real Watcher program, with an open model standing in for Apollo's private scorer. These are not Apollo's own results.</p>
-      </li>
-      <li class="reveal">
-        <div class="req">
-          <span class="tag">Representative project</span>
-          <h3 class="h4"><a href="https://security-cascade.vercel.app/" target="_blank" rel="noopener">Security cascade</a></h3>
+      </div>
+      <a class="pf-media reveal" href="writeups/watcher-test-bench/" aria-label="Watcher test bench: read the write-up">
+        <span class="pf-frame">
+          <span class="pf-bar"><i></i><i></i><i></i><span>watcher-dashboard-inky.vercel.app</span></span>
+          <img src="images/home/wb.jpg" alt="The Watcher test bench dashboard overview page" loading="lazy" width="1200" height="750">
+          <span class="pf-glare"></span>
+        </span>
+      </a>
+    </article>
+    <article class="pf plum">
+      <div class="pf-body">
+        <p class="pf-no reveal"><span>03</span>Hierarchical monitoring</p>
+        <h3 class="pf-title reveal">Security cascade</h3>
+        <p class="pf-desc reveal">Hierarchical monitors for the security holes coding agents write. Cheap monitors first, expensive ones only where needed: fast pattern monitors look at everything, a small model checks what they flag, and a larger model investigates only what the small one cannot settle. Tier 1 runs here; tiers 2 and 3 run on a Kaggle T4.</p>
+        <ul class="chips reveal"><li class="chip">Three-tier cascade</li><li class="chip">Pattern monitors</li><li class="chip">Escalation policy</li></ul>
+        <div class="pf-links reveal">
+          <a class="btn btn-primary" href="https://security-cascade.vercel.app/" target="_blank" rel="noopener">Open the dashboard <span class="arr">↗</span></a>
+          <a class="text-link" href="writeups/security-cascade/">Read the write-up <span class="arr">→</span></a>
         </div>
-        <p>Hierarchical monitors for the security holes coding agents write. Tier 1 runs here; tiers 2 and 3 run on a Kaggle T4. Cheap monitors first, expensive ones only where needed: fast pattern monitors look at everything, a small model checks what they flag, and a larger model investigates only what the small one cannot settle.</p>
-      </li>
-    </ul>
+      </div>
+      <a class="pf-media reveal" href="writeups/security-cascade/" aria-label="Security cascade: read the write-up">
+        <span class="pf-frame">
+          <span class="pf-bar"><i></i><i></i><i></i><span>security-cascade.vercel.app</span></span>
+          <img src="images/home/sc.jpg" alt="The Security cascade dashboard overview page" loading="lazy" width="1200" height="750">
+          <span class="pf-glare"></span>
+        </span>
+      </a>
+    </article>
+    </div>
   </div>
 </section>
 
@@ -344,6 +407,11 @@
       <a href="#top">Back to top ↑</a>
     </div>
   </footer>
+
+  <a class="to-top" href="#top" aria-label="Back to top">
+    <svg viewBox="0 0 48 48" aria-hidden="true"><circle class="track" cx="24" cy="24" r="21"/><circle class="bar" cx="24" cy="24" r="21" pathLength="100"/></svg>
+    <span aria-hidden="true">↑</span>
+  </a>
 
   <div class="lightbox" id="lightbox" hidden>
     <button class="lightbox-close" type="button" aria-label="Close">✕</button>
