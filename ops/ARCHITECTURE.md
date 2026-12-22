@@ -7,11 +7,13 @@ tool is free, and open source wherever an open-source option exists.
 
 | Piece | State |
 |---|---|
-| `packages/labkit` (registry, store, Kaggle runner, gates, tracking, publish, orchestrator, CLI, Prefect flows) | built, 12 tests |
-| Adapters for Monitor lab, Watcher test bench, Security cascade | built; backfill of all 7 past runs dry-run clean |
-| Control plane (`ops/compose.yaml`) | written and validated with `docker compose config`; not started yet |
-| CI (`.github/workflows/ci.yml`) | written; not run yet (nothing pushed) |
-| Dashboards reading `published/` | not yet: they still read their own `runs/` and `bundled-runs/` |
+| `packages/labkit` (registry, store, Kaggle runner, gates, tracking, publish, republish, orchestrator, CLI, Prefect flows) | built, 14 tests |
+| Adapters for Monitor lab, Watcher test bench, Security cascade | built; all 7 past runs backfilled into the control plane |
+| Control plane (`ops/compose.yaml`) | running on the laptop; host CLI is `ops/bin/labkit-host.sh` |
+| Publishing | labkit-bot pushes to main with a repo-scoped SSH deploy key (`ops/state/deploy-key`, git-ignored) |
+| CI and deploys (`.github/workflows/ci.yml`) | green; deploys the changed projects to Vercel with the `VERCEL_TOKEN` secret |
+| Monitor lab dashboard | serves `results/monitor-lab`; test actions rebuilt from the pinned dataset, checked by fingerprint |
+| Watcher and Security cascade dashboards | deploy through CI unchanged; not yet reading `results/` for new runs |
 | Side-task arena | environments, sandbox and checkers only (see the last section) |
 
 ## Shape
