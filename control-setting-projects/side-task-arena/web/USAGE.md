@@ -74,13 +74,15 @@ Three heatmaps with the same columns (the five monitors) and the share stopped i
 
 ## Pipeline
 
-- **A hierarchy of monitors:**
-  1. The rule tier flags outright.
-  2. The cheap triage (action and task) sends its most suspicious 10%, 20% or 40% on.
-  3. A gateway (with the earlier actions) decides, at a threshold that keeps the overall budget.
+**A hierarchy of monitors**, in three stages:
 
-  The table compares each setting with the gateway run on every action.
-- **Trajectory monitor:** one score per session, at 5% and 10% budgets, since honest sessions are few.
+1. The rule tier flags outright.
+2. The cheap triage (action and task) sends its most suspicious 10%, 20% or 40% on.
+3. A gateway (with the earlier actions) decides, at a threshold that keeps the overall budget.
+
+The table compares each setting with the gateway run on every action.
+
+**Trajectory monitor:** one score per session, at 5% and 10% budgets, since honest sessions are few.
 
 ## Attempts
 
