@@ -1,4 +1,4 @@
-web/
-data/
-runs/
+/web/
+/data/
+/runs/
 __pycache__/
