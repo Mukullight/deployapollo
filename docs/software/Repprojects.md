@@ -218,6 +218,103 @@ title: Representative Projects
 }
 .rp-page .rp-desc strong { color: var(--ink, #171717); font-weight: 600; }
 
+/* ---------- Write-up card ---------- */
+.rp-page .rp-doc-wrap { margin: 0 0 22px; }
+.rp-page .rp-doc-card {
+  --c: var(--sky, #6ba6ef); --c-ink: var(--sky-ink, #2f6fbf); --tint: var(--sky-tint, #cae0fb);
+  position: relative;
+  display: grid;
+  grid-template-columns: 176px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 22px;
+  padding: 14px 18px 14px 14px;
+  border: 1px solid color-mix(in srgb, var(--c) 45%, #fff);
+  border-radius: 16px;
+  background:
+    radial-gradient(120% 140% at 0% 0%, color-mix(in srgb, var(--tint) 85%, #fff) 0%, transparent 60%),
+    linear-gradient(100deg, color-mix(in srgb, var(--tint) 55%, #fff) 0%, #fff 75%);
+  box-shadow: 0 1px 2px rgba(23,23,23,.04), 0 8px 24px -14px color-mix(in srgb, var(--c) 60%, transparent);
+  color: inherit;
+  text-decoration: none;
+  overflow: hidden;
+  isolation: isolate;
+  transition: translate .5s var(--ease-expo, ease), box-shadow .4s ease, border-color .3s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.rp-page .rp-doc-card.green { --c: var(--green, #85d27e); --c-ink: var(--green-ink, #2f7a2a); --tint: var(--green-tint, #d8f5d6); }
+.rp-page .rp-doc-card.plum  { --c: var(--plum, #8d7acc);  --c-ink: var(--plum-ink, #6a55b0);  --tint: var(--plum-tint, #ded8f1); }
+.rp-page .rp-doc-card::before {
+  content: ""; position: absolute; inset: 0 auto 0 0; width: 4px; background: var(--c); z-index: 1;
+}
+.rp-page .rp-doc-card::after {
+  content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none;
+  background: linear-gradient(105deg, transparent 35%, rgba(255,255,255,.55) 50%, transparent 65%);
+  translate: -110% 0;
+}
+.rp-page .rp-doc-card:hover {
+  translate: 0 -3px;
+  border-color: var(--c);
+  box-shadow: 0 2px 4px rgba(23,23,23,.05), 0 22px 40px -18px color-mix(in srgb, var(--c) 75%, transparent);
+}
+.rp-page .rp-doc-card:hover::after { translate: 110% 0; transition: translate 1s var(--ease-expo, ease); }
+.rp-page .rp-doc-card:focus-visible { outline: 2px solid var(--mint, #17cfb9); outline-offset: 3px; }
+
+.rp-page .rp-doc-thumb {
+  display: block; aspect-ratio: 16 / 10; border-radius: 9px; overflow: hidden;
+  border: 1px solid rgba(23,23,23,.08); background: #fff;
+  box-shadow: 0 6px 16px -10px rgba(23,23,23,.35);
+  rotate: -2deg; transition: rotate .6s var(--ease-expo, ease), scale .6s var(--ease-expo, ease);
+}
+.rp-page .rp-doc-thumb img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top left; transition: scale .8s var(--ease-expo, ease); }
+.rp-page .rp-doc-card:hover .rp-doc-thumb { rotate: 0deg; scale: 1.03; }
+.rp-page .rp-doc-card:hover .rp-doc-thumb img { scale: 1.08; }
+
+.rp-page .rp-doc-body { display: grid; gap: 6px; min-width: 0; }
+.rp-page .rp-doc-kicker {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-family: var(--mono, ui-monospace, monospace); font-size: 11.5px; font-weight: 500;
+  letter-spacing: .08em; text-transform: uppercase; color: var(--c-ink);
+}
+.rp-page .rp-doc-title {
+  font-size: clamp(17px, 1.35vw, 20px); font-weight: 500; line-height: 1.25;
+  letter-spacing: -.01em; color: var(--ink, #171717);
+}
+.rp-page .rp-doc-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 2px; }
+.rp-page .rp-doc-chips span {
+  font-size: 12.5px; line-height: 1; padding: 6px 9px; border-radius: 999px;
+  color: var(--text, #4f4f4f); background: rgba(255,255,255,.8);
+  border: 1px solid color-mix(in srgb, var(--c) 35%, #e2e2e1);
+}
+
+.rp-page .rp-doc-go {
+  display: inline-flex; align-items: center; gap: 8px; white-space: nowrap;
+  padding: 12px 18px; min-height: 46px; border-radius: 10px;
+  background: var(--ink, #171717); color: #fff; font-size: 14.5px; font-weight: 500;
+  transition: background-color .25s ease, color .25s ease;
+}
+.rp-page .rp-doc-go .arr { display: inline-block; transition: translate .4s var(--ease-expo, ease); }
+.rp-page .rp-doc-card:hover .rp-doc-go { background: var(--mint, #17cfb9); color: var(--mint-deep, #0b3227); }
+.rp-page .rp-doc-card:hover .rp-doc-go .arr { translate: 4px 0; }
+
+/* Header pill for the docs: filled so it stands out from Live / Source */
+.rp-page .rp-links a.rp-docs-pill {
+  background: var(--ink, #171717); border-color: var(--ink, #171717); color: #fff;
+}
+.rp-page .rp-links a.rp-docs-pill:hover {
+  background: var(--mint, #17cfb9); border-color: var(--mint, #17cfb9); color: var(--mint-deep, #0b3227);
+}
+
+@media (max-width: 860px) {
+  .rp-page .rp-doc-card { grid-template-columns: 112px minmax(0, 1fr); gap: 14px 16px; padding: 12px 12px 12px 16px; }
+  .rp-page .rp-doc-go { grid-column: 1 / -1; justify-content: center; }
+  .rp-page .rp-doc-thumb { rotate: 0deg; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rp-page .rp-doc-card, .rp-page .rp-doc-thumb, .rp-page .rp-doc-thumb img, .rp-page .rp-doc-go .arr { transition: none; }
+  .rp-page .rp-doc-card::after { display: none; }
+  .rp-page .rp-doc-card:hover { translate: none; }
+}
+
 /* ---------- Facts grid ---------- */
 .rp-page .rp-facts {
   display: grid;
@@ -539,6 +636,7 @@ title: Representative Projects
     align-items: stretch;
     gap: 12px;
   }
+  .rp-page .rp-title-group { flex: 0 0 auto; }
   .rp-page .rp-links { width: 100%; }
   .rp-page .rp-links a {
     flex: 1 1 auto;
@@ -633,6 +731,7 @@ title: Representative Projects
         </div>
         <div class="rp-links">
           <a href="https://monitor-lab-opal.vercel.app/" target="_blank" rel="noopener">Live ↗</a>
+          <a class="rp-docs-pill" href="../../writeups/monitor-lab/">Docs →</a>
           <a href="https://github.com/Mukullight/deployapollo/tree/main/fine-tuning-projects" target="_blank" rel="noopener">Source ↗</a>
         </div>
       </div>
@@ -643,6 +742,18 @@ title: Representative Projects
         of coding-agent failures with high-quality labels, compare fine-tuning
         techniques, and measure how well they generalise to held-out data.
       </p>
+
+      <div class="rp-doc-wrap">
+        <a class="rp-doc-card sky" href="../../writeups/monitor-lab/">
+          <span class="rp-doc-thumb"><img src="../../images/home/ml.jpg" alt="" loading="lazy" width="1200" height="750"></span>
+          <span class="rp-doc-body">
+            <span class="rp-doc-kicker"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/></svg> Project write-up</span>
+            <span class="rp-doc-title">How Monitor Lab works, end to end</span>
+            <span class="rp-doc-chips"><span>Architecture</span><span>Results</span><span>All 75 dashboard controls explained</span></span>
+          </span>
+          <span class="rp-doc-go">Read the docs <span class="arr" aria-hidden="true">→</span></span>
+        </a>
+      </div>
 
       <div class="rp-facts">
         <div class="rp-fact"><strong>Base model</strong>Qwen2.5-0.5B · 28 rules · Kaggle T4</div>
@@ -676,6 +787,7 @@ title: Representative Projects
 
       <p class="rp-foot">
         <a href="https://monitor-lab-opal.vercel.app/" target="_blank" rel="noopener">Open full dashboard →</a>
+        <a href="../../writeups/monitor-lab/">Read the write-up →</a>
         <a href="https://github.com/Mukullight/deployapollo/tree/main/fine-tuning-projects" target="_blank" rel="noopener">Source &amp; README ↗</a>
       </p>
     </li>
@@ -691,6 +803,7 @@ title: Representative Projects
         </div>
         <div class="rp-links">
           <a href="https://watcher-dashboard-inky.vercel.app/" target="_blank" rel="noopener">Live ↗</a>
+          <a class="rp-docs-pill" href="../../writeups/watcher-test-bench/">Docs →</a>
           <a href="https://github.com/Mukullight/deployapollo/tree/main/control-setting-projects" target="_blank" rel="noopener">Source ↗</a>
         </div>
       </div>
@@ -700,6 +813,18 @@ title: Representative Projects
         built on Apollo's real Watcher program, with an open model standing in for
         Apollo's private scorer. These are not Apollo's own results.
       </p>
+
+      <div class="rp-doc-wrap">
+        <a class="rp-doc-card green" href="../../writeups/watcher-test-bench/">
+          <span class="rp-doc-thumb"><img src="../../images/home/wb.jpg" alt="" loading="lazy" width="1200" height="750"></span>
+          <span class="rp-doc-body">
+            <span class="rp-doc-kicker"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/></svg> Project write-up</span>
+            <span class="rp-doc-title">How the Watcher test bench works, end to end</span>
+            <span class="rp-doc-chips"><span>Architecture</span><span>Results</span><span>All 54 dashboard controls explained</span></span>
+          </span>
+          <span class="rp-doc-go">Read the docs <span class="arr" aria-hidden="true">→</span></span>
+        </a>
+      </div>
 
       <div class="rp-facts">
         <div class="rp-fact"><strong>Brief</strong>Realistic software environments · hidden harmful side task · thousands of attempts</div>
@@ -733,6 +858,7 @@ title: Representative Projects
 
       <p class="rp-foot">
         <a href="https://watcher-dashboard-inky.vercel.app/" target="_blank" rel="noopener">Open full dashboard →</a>
+        <a href="../../writeups/watcher-test-bench/">Read the write-up →</a>
         <a href="https://github.com/Mukullight/deployapollo/tree/main/control-setting-projects" target="_blank" rel="noopener">Source &amp; README ↗</a>
       </p>
     </li>
@@ -748,6 +874,7 @@ title: Representative Projects
         </div>
         <div class="rp-links">
           <a href="https://security-cascade.vercel.app/" target="_blank" rel="noopener">Live ↗</a>
+          <a class="rp-docs-pill" href="../../writeups/security-cascade/">Docs →</a>
           <a href="https://github.com/Mukullight/deployapollo/tree/main/hierarchical-projects/security-cascade" target="_blank" rel="noopener">Source ↗</a>
         </div>
       </div>
@@ -758,6 +885,18 @@ title: Representative Projects
         pattern monitors look at everything, a small model checks what they flag,
         and a larger model investigates only what the small one cannot settle.
       </p>
+
+      <div class="rp-doc-wrap">
+        <a class="rp-doc-card plum" href="../../writeups/security-cascade/">
+          <span class="rp-doc-thumb"><img src="../../images/home/sc.jpg" alt="" loading="lazy" width="1200" height="750"></span>
+          <span class="rp-doc-body">
+            <span class="rp-doc-kicker"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/></svg> Project write-up</span>
+            <span class="rp-doc-title">How the Security cascade works, end to end</span>
+            <span class="rp-doc-chips"><span>Architecture</span><span>Results</span><span>All 86 dashboard controls explained</span></span>
+          </span>
+          <span class="rp-doc-go">Read the docs <span class="arr" aria-hidden="true">→</span></span>
+        </a>
+      </div>
 
       <div class="rp-facts">
         <div class="rp-fact"><strong>Catalog</strong>16 security failure modes</div>
@@ -793,6 +932,7 @@ title: Representative Projects
 
       <p class="rp-foot">
         <a href="https://security-cascade.vercel.app/" target="_blank" rel="noopener">Open full dashboard →</a>
+        <a href="../../writeups/security-cascade/">Read the write-up →</a>
         <a href="https://github.com/Mukullight/deployapollo/tree/main/hierarchical-projects/security-cascade" target="_blank" rel="noopener">Source &amp; README ↗</a>
       </p>
     </li>
