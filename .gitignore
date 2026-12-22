@@ -1,0 +1,13 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+
+# labkit control plane: local state and secrets
+ops/.env
+ops/state/
+
+# Results vendored into a project at deploy time (the source of truth is results/)
+**/published/

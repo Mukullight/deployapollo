@@ -1,0 +1,135 @@
+# The labkit control plane: run registry, artifact storage, experiment tracking and the scheduler.
+#
+#   ops/bin/bootstrap.sh                         # once: writes ops/.env with generated passwords
+#   docker compose -f ops/compose.yaml up -d     # start everything
+#
+# UIs (bound to this machine only): MLflow http://localhost:5000, Prefect http://localhost:4200
+name: labkit
+
+x-db-env: &db-env
+  POSTGRES_USER: labkit
+  POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?run ops/bin/bootstrap.sh}
+
+x-s3-env: &s3-env
+  AWS_ACCESS_KEY_ID: ${LABKIT_S3_ACCESS_KEY:?run ops/bin/bootstrap.sh}
+  AWS_SECRET_ACCESS_KEY: ${LABKIT_S3_SECRET_KEY:?run ops/bin/bootstrap.sh}
+  MLFLOW_S3_ENDPOINT_URL: http://seaweedfs:8333
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      <<: *db-env
+      POSTGRES_DB: labkit
+    ports:
+      - "127.0.0.1:${LABKIT_PG_PORT:-5433}:5432"  # for the labkit CLI on the host
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./docker/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U labkit -d labkit"]
+      interval: 5s
+      retries: 20
+
+  seaweedfs:
+    image: chrislusf/seaweedfs:${SEAWEEDFS_TAG:-latest}
+    restart: unless-stopped
+    environment:
+      S3_KEY: ${LABKIT_S3_ACCESS_KEY}
+      S3_SECRET: ${LABKIT_S3_SECRET_KEY}
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        printf '{"identities":[{"name":"labkit","credentials":[{"accessKey":"%s","secretKey":"%s"}],"actions":["Admin","Read","Write","List","Tagging"]}]}' "$$S3_KEY" "$$S3_SECRET" > /tmp/s3.json
+        exec weed server -dir=/data -s3 -s3.port=8333 -s3.config=/tmp/s3.json -master.volumeSizeLimitMB=1024
+    volumes:
+      - seaweed:/data
+    ports:
+      - "127.0.0.1:8333:8333"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:9333/cluster/status || exit 1"]
+      interval: 5s
+      retries: 30
+
+  storage-init:
+    build: { context: .., dockerfile: ops/docker/labkit.Dockerfile }
+    environment:
+      <<: *s3-env
+    entrypoint: ["python", "-c"]
+    command:
+      - |
+        import boto3
+        s3 = boto3.client("s3", endpoint_url="http://seaweedfs:8333")
+        have = {b["Name"] for b in s3.list_buckets().get("Buckets", [])}
+        for name in ("labkit-runs", "mlflow-artifacts"):
+            if name not in have:
+                s3.create_bucket(Bucket=name)
+        print("buckets ready")
+    depends_on:
+      seaweedfs: { condition: service_healthy }
+    restart: "no"
+
+  mlflow:
+    build: { context: ., dockerfile: docker/mlflow.Dockerfile }
+    restart: unless-stopped
+    environment:
+      <<: *s3-env
+    command: >
+      mlflow server --host 0.0.0.0 --port 5000
+      --backend-store-uri postgresql+psycopg2://labkit:${POSTGRES_PASSWORD}@postgres:5432/mlflow
+      --artifacts-destination s3://mlflow-artifacts --serve-artifacts
+    ports:
+      - "127.0.0.1:5000:5000"
+    depends_on:
+      postgres: { condition: service_healthy }
+      storage-init: { condition: service_completed_successfully }
+
+  prefect:
+    image: prefecthq/prefect:3-python3.12
+    restart: unless-stopped
+    environment:
+      PREFECT_API_DATABASE_CONNECTION_URL: postgresql+asyncpg://labkit:${POSTGRES_PASSWORD}@postgres:5432/prefect
+      PREFECT_SERVER_API_HOST: 0.0.0.0
+      PREFECT_UI_API_URL: http://localhost:4200/api
+    command: ["prefect", "server", "start"]
+    ports:
+      - "127.0.0.1:4200:4200"
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  labkit:
+    build: { context: .., dockerfile: ops/docker/labkit.Dockerfile }
+    restart: unless-stopped
+    env_file:  # KAGGLE_API_TOKEN, LABKIT_GITHUB_TOKEN and the generated passwords
+      - path: .env
+        required: false
+    environment:
+      <<: *s3-env
+      PREFECT_API_URL: http://prefect:4200/api
+      LABKIT_DATABASE_URL: postgresql+psycopg://labkit:${POSTGRES_PASSWORD}@postgres:5432/labkit
+      LABKIT_STORE_URL: s3://labkit-runs
+      LABKIT_S3_ENDPOINT: http://seaweedfs:8333
+      MLFLOW_TRACKING_URI: http://mlflow:5000
+      LABKIT_PUBLISH_PUSH: ${LABKIT_PUBLISH_PUSH:-false}
+      LABKIT_NTFY_URL: ${LABKIT_NTFY_URL:-}
+    volumes:
+      - labkit-work:/work
+    depends_on:
+      postgres: { condition: service_healthy }
+      storage-init: { condition: service_completed_successfully }
+      mlflow: { condition: service_started }
+      prefect: { condition: service_started }
+
+  ntfy:
+    image: binwiederhier/ntfy:latest
+    profiles: ["alerts"]
+    restart: unless-stopped
+    command: ["serve"]
+    ports:
+      - "127.0.0.1:8090:80"
+
+volumes:
+  pgdata:
+  seaweed:
+  labkit-work:

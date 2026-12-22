@@ -1,0 +1,39 @@
+# pre-commit install   (runs on every commit; CI runs the same checks)
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v5.0.0
+    hooks:
+      - id: check-yaml
+        args: [--unsafe]  # compose files use anchors and merge keys
+      - id: check-toml
+      - id: check-merge-conflict
+      - id: detect-private-key
+        exclude: ^control-setting-projects/side-task-arena/arena/envs/base\.py$  # a fake key used as a canary
+      - id: check-added-large-files
+        args: [--maxkb=2000]
+  - repo: local
+    hooks:
+      - id: ruff-check
+        name: ruff check
+        entry: uv run ruff check --fix
+        language: system
+        types: [python]
+        files: ^(packages/|.*/labkit_adapter\.py$)
+      - id: ruff-format
+        name: ruff format
+        entry: uv run ruff format
+        language: system
+        types: [python]
+        files: ^(packages/|.*/labkit_adapter\.py$)
+      - id: pyright
+        name: pyright
+        entry: uv run pyright
+        language: system
+        pass_filenames: false
+        files: ^(packages/|.*/labkit_adapter\.py$)
+      - id: contracts
+        name: dashboard contracts are current
+        entry: uv run labkit contracts --check
+        language: system
+        pass_filenames: false
+        files: ^(packages/|contracts/|ops/projects\.toml|.*/labkit_adapter\.py)

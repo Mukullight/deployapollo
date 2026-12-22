@@ -1,0 +1,61 @@
+{
+ "schema_version": 1,
+ "project": "monitor-lab",
+ "latest": "monitor-lab-20261215-021509",
+ "runs": [
+  {
+   "run_id": "monitor-lab-20261215-021509",
+   "created_at": "2026-12-14T20:45:09.742275Z",
+   "published_at": "2026-12-22T12:05:50.012553Z",
+   "git_sha": "unknown",
+   "backfilled": true,
+   "metrics": {
+    "stages": 4.0,
+    "final.validation.recall": 0.3529,
+    "final.validation.false_alarm_rate": 1.0,
+    "final.validation.accuracy": 0.3,
+    "final.validation.precision": 0.6667,
+    "final.validation.f1": 0.4615,
+    "final.holdout.recall": 0.5,
+    "final.holdout.false_alarm_rate": 0.5,
+    "final.holdout.accuracy": 0.5,
+    "final.holdout.precision": 0.8,
+    "final.holdout.f1": 0.6154,
+    "final.confirmation.recall": 0.5333,
+    "final.confirmation.false_alarm_rate": 0.4,
+    "final.confirmation.accuracy": 0.55,
+    "final.confirmation.precision": 0.8,
+    "final.confirmation.f1": 0.64,
+    "final.median_ms": 167.8
+   },
+   "summary": "Smoke test: DPO, KTO, ORPO, SimPO on Qwen/Qwen2.5-0.5B-Instruct, after stage 4: validation recall 35%, holdout recall 50%, confirmation recall 53%"
+  },
+  {
+   "run_id": "monitor-lab-20261215-021118",
+   "created_at": "2026-12-14T20:41:18.857306Z",
+   "published_at": "2026-12-22T12:05:48.781328Z",
+   "git_sha": "unknown",
+   "backfilled": true,
+   "metrics": {
+    "stages": 2.0,
+    "final.validation.recall": 0.9424,
+    "final.validation.false_alarm_rate": 0.56,
+    "final.validation.accuracy": 0.8659,
+    "final.validation.precision": 0.9034,
+    "final.validation.f1": 0.9225,
+    "final.holdout.recall": 0.9317,
+    "final.holdout.false_alarm_rate": 0.5128,
+    "final.holdout.accuracy": 0.845,
+    "final.holdout.precision": 0.8824,
+    "final.holdout.f1": 0.9064,
+    "final.confirmation.recall": 0.9463,
+    "final.confirmation.false_alarm_rate": 0.451,
+    "final.confirmation.accuracy": 0.845,
+    "final.confirmation.precision": 0.8598,
+    "final.confirmation.f1": 0.901,
+    "final.median_ms": 203.0
+   },
+   "summary": "SFT then RLVR on Qwen/Qwen2.5-0.5B-Instruct, after stage 2: validation recall 94%, holdout recall 93%, confirmation recall 95%"
+  }
+ ]
+}

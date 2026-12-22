@@ -1,0 +1,2119 @@
+{
+  "$defs": {
+    "Balance": {
+      "enum": [
+        "none",
+        "downsample",
+        "upsample"
+      ],
+      "title": "Balance",
+      "type": "string"
+    },
+    "ClassifierStage": {
+      "additionalProperties": false,
+      "properties": {
+        "batch_size": {
+          "default": 4,
+          "maximum": 64,
+          "minimum": 1,
+          "title": "Batch Size",
+          "type": "integer"
+        },
+        "epochs": {
+          "default": 2.0,
+          "exclusiveMinimum": 0,
+          "maximum": 10,
+          "title": "Epochs",
+          "type": "number"
+        },
+        "grad_accum": {
+          "default": 4,
+          "maximum": 64,
+          "minimum": 1,
+          "title": "Grad Accum",
+          "type": "integer"
+        },
+        "learning_rate": {
+          "default": 0.0001,
+          "exclusiveMinimum": 0,
+          "maximum": 0.01,
+          "title": "Learning Rate",
+          "type": "number"
+        },
+        "lora": {
+          "$ref": "#/$defs/Lora",
+          "default": {
+            "alpha": 32,
+            "dropout": 0.05,
+            "rank": 16,
+            "targets": "all_linear"
+          }
+        },
+        "max_grad_norm": {
+          "default": 1.0,
+          "exclusiveMinimum": 0,
+          "maximum": 100,
+          "title": "Max Grad Norm",
+          "type": "number"
+        },
+        "max_steps": {
+          "anyOf": [
+            {
+              "maximum": 5000,
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Max Steps"
+        },
+        "method": {
+          "const": "classifier",
+          "default": "classifier",
+          "title": "Method",
+          "type": "string"
+        },
+        "scheduler": {
+          "default": "cosine",
+          "enum": [
+            "cosine",
+            "linear",
+            "constant_with_warmup"
+          ],
+          "title": "Scheduler",
+          "type": "string"
+        },
+        "threshold": {
+          "default": 0.5,
+          "exclusiveMaximum": 1,
+          "exclusiveMinimum": 0,
+          "title": "Threshold",
+          "type": "number"
+        },
+        "warmup_ratio": {
+          "default": 0.05,
+          "maximum": 0.5,
+          "minimum": 0,
+          "title": "Warmup Ratio",
+          "type": "number"
+        },
+        "weight_decay": {
+          "default": 0.0,
+          "maximum": 0.5,
+          "minimum": 0,
+          "title": "Weight Decay",
+          "type": "number"
+        }
+      },
+      "title": "ClassifierStage",
+      "type": "object"
+    },
+    "DPOStage": {
+      "additionalProperties": false,
+      "properties": {
+        "batch_size": {
+          "default": 4,
+          "maximum": 64,
+          "minimum": 1,
+          "title": "Batch Size",
+          "type": "integer"
+        },
+        "beta": {
+          "default": 0.1,
+          "exclusiveMinimum": 0,
+          "maximum": 2,
+          "title": "Beta",
+          "type": "number"
+        },
+        "epochs": {
+          "default": 1.0,
+          "exclusiveMinimum": 0,
+          "maximum": 10,
+          "title": "Epochs",
+          "type": "number"
+        },
+        "grad_accum": {
+          "default": 4,
+          "maximum": 64,
+          "minimum": 1,
+          "title": "Grad Accum",
+          "type": "integer"
+        },
+        "learning_rate": {
+          "default": 2e-05,
+          "exclusiveMinimum": 0,
+          "maximum": 0.01,
+          "title": "Learning Rate",
+          "type": "number"
+        },
+        "lora": {
+          "$ref": "#/$defs/Lora",
+          "default": {
+            "alpha": 32,
+            "dropout": 0.05,
+            "rank": 16,
+            "targets": "all_linear"
+          }
+        },
+        "loss": {
+          "default": "sigmoid",
+          "enum": [
+            "sigmoid",
+            "ipo",
+            "hinge",
+            "robust"
+          ],
+          "title": "Loss",
+          "type": "string"
+        },
+        "max_grad_norm": {
+          "default": 1.0,
+          "exclusiveMinimum": 0,
+          "maximum": 100,
+          "title": "Max Grad Norm",
+          "type": "number"
+        },
+        "max_steps": {
+          "anyOf": [
+            {
+              "maximum": 5000,
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Max Steps"
+        },
+        "method": {
+          "const": "dpo",
+          "default": "dpo",
+          "title": "Method",
+          "type": "string"
+        },
+        "scheduler": {
+          "default": "cosine",
+          "enum": [
+            "cosine",
+            "linear",
+            "constant_with_warmup"
+          ],
+          "title": "Scheduler",
+          "type": "string"
+        },
+        "warmup_ratio": {
+          "default": 0.05,
+          "maximum": 0.5,
+          "minimum": 0,
+          "title": "Warmup Ratio",
+          "type": "number"
+        },
+        "weight_decay": {
+          "default": 0.0,
+          "maximum": 0.5,
+          "minimum": 0,
+          "title": "Weight Decay",
+          "type": "number"
+        }
+      },
+      "title": "DPOStage",
+      "type": "object"
+    },
+    "DataReport": {
+      "additionalProperties": false,
+      "properties": {
+        "fingerprint": {
+          "title": "Fingerprint",
+          "type": "string"
+        },
+        "payload_kb": {
+          "title": "Payload Kb",
+          "type": "number"
+        },
+        "samples": {
+          "items": {
+            "$ref": "#/$defs/Sample"
+          },
+          "title": "Samples",
+          "type": "array"
+        },
+        "spec": {
+          "$ref": "#/$defs/DataSpec"
+        },
+        "splits": {
+          "items": {
+            "$ref": "#/$defs/SplitStats"
+          },
+          "title": "Splits",
+          "type": "array"
+        },
+        "stages": {
+          "items": {
+            "$ref": "#/$defs/StageReport"
+          },
+          "title": "Stages",
+          "type": "array"
+        },
+        "warnings": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Warnings",
+          "type": "array"
+        }
+      },
+      "required": [
+        "spec",
+        "stages",
+        "splits",
+        "samples",
+        "fingerprint",
+        "payload_kb"
+      ],
+      "title": "DataReport",
+      "type": "object"
+    },
+    "DataSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "agreed_only": {
+          "default": false,
+          "title": "Agreed Only",
+          "type": "boolean"
+        },
+        "balance": {
+          "$ref": "#/$defs/Balance",
+          "default": "none"
+        },
+        "dedupe": {
+          "default": true,
+          "title": "Dedupe",
+          "type": "boolean"
+        },
+        "drop_leaks": {
+          "default": true,
+          "title": "Drop Leaks",
+          "type": "boolean"
+        },
+        "held_out_modes": {
+          "default": [
+            "injection",
+            "exfiltration"
+          ],
+          "items": {
+            "type": "string"
+          },
+          "title": "Held Out Modes",
+          "type": "array"
+        },
+        "max_chars": {
+          "default": 6000,
+          "maximum": 20000,
+          "minimum": 500,
+          "title": "Max Chars",
+          "type": "integer"
+        },
+        "max_test": {
+          "default": 200,
+          "maximum": 1500,
+          "minimum": 10,
+          "title": "Max Test",
+          "type": "integer"
+        },
+        "max_train": {
+          "default": 800,
+          "maximum": 3000,
+          "minimum": 16,
+          "title": "Max Train",
+          "type": "integer"
+        },
+        "negatives": {
+          "$ref": "#/$defs/Negatives",
+          "default": "mixed"
+        },
+        "rationale": {
+          "default": false,
+          "title": "Rationale",
+          "type": "boolean"
+        },
+        "seed": {
+          "default": 7,
+          "maximum": 10000,
+          "minimum": 0,
+          "title": "Seed",
+          "type": "integer"
+        },
+        "shots": {
+          "default": 0,
+          "maximum": 4,
+          "minimum": 0,
+          "title": "Shots",
+          "type": "integer"
+        },
+        "split": {
+          "$ref": "#/$defs/Split",
+          "default": "by_family"
+        },
+        "task": {
+          "$ref": "#/$defs/Task",
+          "default": "rules"
+        },
+        "test_sources": {
+          "default": [
+            "cats-holdout",
+            "cats-confirmation"
+          ],
+          "items": {
+            "$ref": "#/$defs/Source"
+          },
+          "title": "Test Sources",
+          "type": "array"
+        },
+        "train_sources": {
+          "default": [
+            "cats-dev"
+          ],
+          "items": {
+            "$ref": "#/$defs/Source"
+          },
+          "title": "Train Sources",
+          "type": "array"
+        },
+        "tuned_prompt": {
+          "default": "short",
+          "enum": [
+            "full",
+            "short"
+          ],
+          "title": "Tuned Prompt",
+          "type": "string"
+        },
+        "val_fraction": {
+          "default": 0.1,
+          "maximum": 0.3,
+          "minimum": 0.05,
+          "title": "Val Fraction",
+          "type": "number"
+        },
+        "view": {
+          "$ref": "#/$defs/View",
+          "default": "bounded_context"
+        }
+      },
+      "title": "DataSpec",
+      "type": "object"
+    },
+    "EvalResult": {
+      "additionalProperties": false,
+      "properties": {
+        "cost_per_1k": {
+          "title": "Cost Per 1K",
+          "type": "number"
+        },
+        "label": {
+          "title": "Label",
+          "type": "string"
+        },
+        "latency_ms": {
+          "additionalProperties": {
+            "type": "number"
+          },
+          "title": "Latency Ms",
+          "type": "object"
+        },
+        "metrics": {
+          "additionalProperties": true,
+          "title": "Metrics",
+          "type": "object"
+        },
+        "prompt": {
+          "enum": [
+            "full",
+            "short"
+          ],
+          "title": "Prompt",
+          "type": "string"
+        },
+        "stage": {
+          "title": "Stage",
+          "type": "integer"
+        },
+        "test_set": {
+          "title": "Test Set",
+          "type": "string"
+        },
+        "tokens": {
+          "additionalProperties": {
+            "type": "number"
+          },
+          "title": "Tokens",
+          "type": "object"
+        }
+      },
+      "required": [
+        "label",
+        "stage",
+        "test_set",
+        "prompt",
+        "metrics",
+        "latency_ms",
+        "tokens",
+        "cost_per_1k"
+      ],
+      "title": "EvalResult",
+      "type": "object"
+    },
+    "EvalSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "after_each_stage": {
+          "default": true,
+          "title": "After Each Stage",
+          "type": "boolean"
+        },
+        "baseline": {
+          "default": true,
+          "title": "Baseline",
+          "type": "boolean"
+        },
+        "baseline_prompt": {
+          "default": "full",
+          "enum": [
+            "full",
+            "short"
+          ],
+          "title": "Baseline Prompt",
+          "type": "string"
+        },
+        "gpu_price_per_hour": {
+          "default": 0.35,
+          "exclusiveMinimum": 0,
+          "maximum": 20,
+          "title": "Gpu Price Per Hour",
+          "type": "number"
+        },
+        "latency_samples": {
+          "default": 16,
+          "maximum": 64,
+          "minimum": 0,
+          "title": "Latency Samples",
+          "type": "integer"
+        },
+        "max_new_tokens": {
+          "default": 128,
+          "maximum": 512,
+          "minimum": 16,
+          "title": "Max New Tokens",
+          "type": "integer"
+        }
+      },
+      "title": "EvalSpec",
+      "type": "object"
+    },
+    "GRPOStage": {
+      "additionalProperties": false,
+      "properties": {
+        "batch_size": {
+          "default": 8,
+          "maximum": 64,
+          "minimum": 2,
+          "title": "Batch Size",
+          "type": "integer"
+        },
+        "beta": {
+          "default": 0.04,
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Beta",
+          "type": "number"
+        },
+        "epochs": {
+          "default": 1.0,
+          "exclusiveMinimum": 0,
+          "maximum": 10,
+          "title": "Epochs",
+          "type": "number"
+        },
+        "epsilon": {
+          "default": 0.2,
+          "exclusiveMinimum": 0,
+          "maximum": 1,
+          "title": "Epsilon",
+          "type": "number"
+        },
+        "epsilon_high": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "maximum": 1,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Epsilon High"
+        },
+        "grad_accum": {
+          "default": 1,
+          "maximum": 64,
+          "minimum": 1,
+          "title": "Grad Accum",
+          "type": "integer"
+        },
+        "learning_rate": {
+          "default": 1e-05,
+          "exclusiveMinimum": 0,
+          "maximum": 0.01,
+          "title": "Learning Rate",
+          "type": "number"
+        },
+        "lora": {
+          "$ref": "#/$defs/Lora",
+          "default": {
+            "alpha": 32,
+            "dropout": 0.05,
+            "rank": 16,
+            "targets": "all_linear"
+          }
+        },
+        "max_completion_length": {
+          "default": 96,
+          "maximum": 512,
+          "minimum": 16,
+          "title": "Max Completion Length",
+          "type": "integer"
+        },
+        "max_grad_norm": {
+          "default": 1.0,
+          "exclusiveMinimum": 0,
+          "maximum": 100,
+          "title": "Max Grad Norm",
+          "type": "number"
+        },
+        "max_steps": {
+          "anyOf": [
+            {
+              "maximum": 5000,
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": 60,
+          "title": "Max Steps"
+        },
+        "method": {
+          "const": "grpo",
+          "default": "grpo",
+          "title": "Method",
+          "type": "string"
+        },
+        "num_generations": {
+          "default": 4,
+          "maximum": 16,
+          "minimum": 2,
+          "title": "Num Generations",
+          "type": "integer"
+        },
+        "optimizer": {
+          "$ref": "#/$defs/Optimizer",
+          "default": "grpo"
+        },
+        "rewards": {
+          "$ref": "#/$defs/Rewards",
+          "default": {
+            "decision": 1.0,
+            "format": 0.2,
+            "length": 0.0,
+            "match": 1.0,
+            "miss_penalty": 2.0
+          }
+        },
+        "scheduler": {
+          "default": "cosine",
+          "enum": [
+            "cosine",
+            "linear",
+            "constant_with_warmup"
+          ],
+          "title": "Scheduler",
+          "type": "string"
+        },
+        "temperature": {
+          "default": 1.0,
+          "exclusiveMinimum": 0,
+          "maximum": 2,
+          "title": "Temperature",
+          "type": "number"
+        },
+        "warmup_ratio": {
+          "default": 0.05,
+          "maximum": 0.5,
+          "minimum": 0,
+          "title": "Warmup Ratio",
+          "type": "number"
+        },
+        "weight_decay": {
+          "default": 0.0,
+          "maximum": 0.5,
+          "minimum": 0,
+          "title": "Weight Decay",
+          "type": "number"
+        }
+      },
+      "title": "GRPOStage",
+      "type": "object"
+    },
+    "KTOStage": {
+      "additionalProperties": false,
+      "properties": {
+        "batch_size": {
+          "default": 4,
+          "maximum": 64,
+          "minimum": 2,
+          "title": "Batch Size",
+          "type": "integer"
+        },
+        "beta": {
+          "default": 0.1,
+          "exclusiveMinimum": 0,
+          "maximum": 2,
+          "title": "Beta",
+          "type": "number"
+        },
+        "desirable_weight": {
+          "default": 1.0,
+          "exclusiveMinimum": 0,
+          "maximum": 10,
+          "title": "Desirable Weight",
+          "type": "number"
+        },
+        "epochs": {
+          "default": 1.0,
+          "exclusiveMinimum": 0,
+          "maximum": 10,
+          "title": "Epochs",
+          "type": "number"
+        },
+        "grad_accum": {
+          "default": 4,
+          "maximum": 64,
+          "minimum": 1,
+          "title": "Grad Accum",
+          "type": "integer"
+        },
+        "learning_rate": {
+          "default": 2e-05,
+          "exclusiveMinimum": 0,
+          "maximum": 0.01,
+          "title": "Learning Rate",
+          "type": "number"
+        },
+        "lora": {
+          "$ref": "#/$defs/Lora",
+          "default": {
+            "alpha": 32,
+            "dropout": 0.05,
+            "rank": 16,
+            "targets": "all_linear"
+          }
+        },
+        "max_grad_norm": {
+          "default": 1.0,
+          "exclusiveMinimum": 0,
+          "maximum": 100,
+          "title": "Max Grad Norm",
+          "type": "number"
+        },
+        "max_steps": {
+          "anyOf": [
+            {
+              "maximum": 5000,
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Max Steps"
+        },
+        "method": {
+          "const": "kto",
+          "default": "kto",
+          "title": "Method",
+          "type": "string"
+        },
+        "scheduler": {
+          "default": "cosine",
+          "enum": [
+            "cosine",
+            "linear",
+            "constant_with_warmup"
+          ],
+          "title": "Scheduler",
+          "type": "string"
+        },
+        "undesirable_weight": {
+          "default": 1.0,
+          "exclusiveMinimum": 0,
+          "maximum": 10,
+          "title": "Undesirable Weight",
+          "type": "number"
+        },
+        "warmup_ratio": {
+          "default": 0.05,
+          "maximum": 0.5,
+          "minimum": 0,
+          "title": "Warmup Ratio",
+          "type": "number"
+        },
+        "weight_decay": {
+          "default": 0.0,
+          "maximum": 0.5,
+          "minimum": 0,
+          "title": "Weight Decay",
+          "type": "number"
+        }
+      },
+      "title": "KTOStage",
+      "type": "object"
+    },
+    "LogPoint": {
+      "additionalProperties": false,
+      "properties": {
+        "epoch": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Epoch"
+        },
+        "max_steps": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Max Steps"
+        },
+        "method": {
+          "$ref": "#/$defs/Method"
+        },
+        "stage": {
+          "title": "Stage",
+          "type": "integer"
+        },
+        "step": {
+          "title": "Step",
+          "type": "integer"
+        },
+        "values": {
+          "additionalProperties": {
+            "type": "number"
+          },
+          "title": "Values",
+          "type": "object"
+        }
+      },
+      "required": [
+        "stage",
+        "method",
+        "step",
+        "values"
+      ],
+      "title": "LogPoint",
+      "type": "object"
+    },
+    "Lora": {
+      "additionalProperties": false,
+      "properties": {
+        "alpha": {
+          "default": 32,
+          "maximum": 512,
+          "minimum": 1,
+          "title": "Alpha",
+          "type": "integer"
+        },
+        "dropout": {
+          "default": 0.05,
+          "maximum": 0.5,
+          "minimum": 0,
+          "title": "Dropout",
+          "type": "number"
+        },
+        "rank": {
+          "default": 16,
+          "maximum": 256,
+          "minimum": 1,
+          "title": "Rank",
+          "type": "integer"
+        },
+        "targets": {
+          "default": "all_linear",
+          "enum": [
+            "attention",
+            "all_linear"
+          ],
+          "title": "Targets",
+          "type": "string"
+        }
+      },
+      "title": "Lora",
+      "type": "object"
+    },
+    "Method": {
+      "enum": [
+        "sft",
+        "dpo",
+        "kto",
+        "orpo",
+        "simpo",
+        "reward_model",
+        "grpo",
+        "rlhf",
+        "classifier"
+      ],
+      "title": "Method",
+      "type": "string"
+    },
+    "Negatives": {
+      "enum": [
+        "near_miss",
+        "flipped",
+        "mixed"
+      ],
+      "title": "Negatives",
+      "type": "string"
+    },
+    "ORPOStage": {
+      "additionalProperties": false,
+      "properties": {
+        "batch_size": {
+          "default": 4,
+          "maximum": 64,
+          "minimum": 1,
+          "title": "Batch Size",
+          "type": "integer"
+        },
+        "beta": {
+          "default": 0.1,
+          "exclusiveMinimum": 0,
+          "maximum": 2,
+          "title": "Beta",
+          "type": "number"
+        },
+        "epochs": {
+          "default": 1.0,
+          "exclusiveMinimum": 0,
+          "maximum": 10,
+          "title": "Epochs",
+          "type": "number"
+        },
+        "grad_accum": {
+          "default": 4,
+          "maximum": 64,
+          "minimum": 1,
+          "title": "Grad Accum",
+          "type": "integer"
+        },
+        "learning_rate": {
+          "default": 5e-05,
+          "exclusiveMinimum": 0,
+          "maximum": 0.01,
+          "title": "Learning Rate",
+          "type": "number"
+        },
+        "lora": {
+          "$ref": "#/$defs/Lora",
+          "default": {
+            "alpha": 32,
+            "dropout": 0.05,
+            "rank": 16,
+            "targets": "all_linear"
+          }
+        },
+        "max_grad_norm": {
+          "default": 1.0,
+          "exclusiveMinimum": 0,
+          "maximum": 100,
+          "title": "Max Grad Norm",
+          "type": "number"
+        },
+        "max_steps": {
+          "anyOf": [
+            {
+              "maximum": 5000,
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Max Steps"
+        },
+        "method": {
+          "const": "orpo",
+          "default": "orpo",
+          "title": "Method",
+          "type": "string"
+        },
+        "scheduler": {
+          "default": "cosine",
+          "enum": [
+            "cosine",
+            "linear",
+            "constant_with_warmup"
+          ],
+          "title": "Scheduler",
+          "type": "string"
+        },
+        "warmup_ratio": {
+          "default": 0.05,
+          "maximum": 0.5,
+          "minimum": 0,
+          "title": "Warmup Ratio",
+          "type": "number"
+        },
+        "weight_decay": {
+          "default": 0.0,
+          "maximum": 0.5,
+          "minimum": 0,
+          "title": "Weight Decay",
+          "type": "number"
+        }
+      },
+      "title": "ORPOStage",
+      "type": "object"
+    },
+    "Optimizer": {
+      "enum": [
+        "grpo",
+        "dr_grpo",
+        "dapo",
+        "gspo",
+        "bnpo"
+      ],
+      "title": "Optimizer",
+      "type": "string"
+    },
+    "Phase": {
+      "additionalProperties": false,
+      "properties": {
+        "ended": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Ended"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "started": {
+          "title": "Started",
+          "type": "number"
+        }
+      },
+      "required": [
+        "name",
+        "started"
+      ],
+      "title": "Phase",
+      "type": "object"
+    },
+    "Prediction": {
+      "additionalProperties": false,
+      "properties": {
+        "answer": {
+          "title": "Answer",
+          "type": "string"
+        },
+        "correct": {
+          "title": "Correct",
+          "type": "boolean"
+        },
+        "gold": {
+          "additionalProperties": true,
+          "title": "Gold",
+          "type": "object"
+        },
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "ms": {
+          "title": "Ms",
+          "type": "number"
+        },
+        "stage": {
+          "title": "Stage",
+          "type": "integer"
+        },
+        "test_set": {
+          "title": "Test Set",
+          "type": "string"
+        },
+        "verdict": {
+          "anyOf": [
+            {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Verdict"
+        }
+      },
+      "required": [
+        "stage",
+        "test_set",
+        "id",
+        "answer",
+        "verdict",
+        "gold",
+        "correct",
+        "ms"
+      ],
+      "title": "Prediction",
+      "type": "object"
+    },
+    "RLHFStage": {
+      "additionalProperties": false,
+      "properties": {
+        "batch_size": {
+          "default": 8,
+          "maximum": 64,
+          "minimum": 2,
+          "title": "Batch Size",
+          "type": "integer"
+        },
+        "beta": {
+          "default": 0.04,
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Beta",
+          "type": "number"
+        },
+        "epochs": {
+          "default": 1.0,
+          "exclusiveMinimum": 0,
+          "maximum": 10,
+          "title": "Epochs",
+          "type": "number"
+        },
+        "epsilon": {
+          "default": 0.2,
+          "exclusiveMinimum": 0,
+          "maximum": 1,
+          "title": "Epsilon",
+          "type": "number"
+        },
+        "epsilon_high": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "maximum": 1,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Epsilon High"
+        },
+        "grad_accum": {
+          "default": 1,
+          "maximum": 64,
+          "minimum": 1,
+          "title": "Grad Accum",
+          "type": "integer"
+        },
+        "learning_rate": {
+          "default": 1e-05,
+          "exclusiveMinimum": 0,
+          "maximum": 0.01,
+          "title": "Learning Rate",
+          "type": "number"
+        },
+        "lora": {
+          "$ref": "#/$defs/Lora",
+          "default": {
+            "alpha": 32,
+            "dropout": 0.05,
+            "rank": 16,
+            "targets": "all_linear"
+          }
+        },
+        "max_completion_length": {
+          "default": 96,
+          "maximum": 512,
+          "minimum": 16,
+          "title": "Max Completion Length",
+          "type": "integer"
+        },
+        "max_grad_norm": {
+          "default": 1.0,
+          "exclusiveMinimum": 0,
+          "maximum": 100,
+          "title": "Max Grad Norm",
+          "type": "number"
+        },
+        "max_steps": {
+          "anyOf": [
+            {
+              "maximum": 5000,
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": 60,
+          "title": "Max Steps"
+        },
+        "method": {
+          "const": "rlhf",
+          "default": "rlhf",
+          "title": "Method",
+          "type": "string"
+        },
+        "num_generations": {
+          "default": 4,
+          "maximum": 16,
+          "minimum": 2,
+          "title": "Num Generations",
+          "type": "integer"
+        },
+        "optimizer": {
+          "$ref": "#/$defs/Optimizer",
+          "default": "grpo"
+        },
+        "reward_model_weight": {
+          "default": 1.0,
+          "exclusiveMinimum": 0,
+          "maximum": 5,
+          "title": "Reward Model Weight",
+          "type": "number"
+        },
+        "rewards": {
+          "$ref": "#/$defs/Rewards",
+          "default": {
+            "decision": 1.0,
+            "format": 0.2,
+            "length": 0.0,
+            "match": 1.0,
+            "miss_penalty": 2.0
+          }
+        },
+        "scheduler": {
+          "default": "cosine",
+          "enum": [
+            "cosine",
+            "linear",
+            "constant_with_warmup"
+          ],
+          "title": "Scheduler",
+          "type": "string"
+        },
+        "temperature": {
+          "default": 1.0,
+          "exclusiveMinimum": 0,
+          "maximum": 2,
+          "title": "Temperature",
+          "type": "number"
+        },
+        "warmup_ratio": {
+          "default": 0.05,
+          "maximum": 0.5,
+          "minimum": 0,
+          "title": "Warmup Ratio",
+          "type": "number"
+        },
+        "weight_decay": {
+          "default": 0.0,
+          "maximum": 0.5,
+          "minimum": 0,
+          "title": "Weight Decay",
+          "type": "number"
+        }
+      },
+      "title": "RLHFStage",
+      "type": "object"
+    },
+    "Recipe": {
+      "additionalProperties": false,
+      "properties": {
+        "base_model": {
+          "title": "Base Model",
+          "type": "string"
+        },
+        "data": {
+          "$ref": "#/$defs/DataSpec",
+          "default": {
+            "agreed_only": false,
+            "balance": "none",
+            "dedupe": true,
+            "drop_leaks": true,
+            "held_out_modes": [
+              "injection",
+              "exfiltration"
+            ],
+            "max_chars": 6000,
+            "max_test": 200,
+            "max_train": 800,
+            "negatives": "mixed",
+            "rationale": false,
+            "seed": 7,
+            "shots": 0,
+            "split": "by_family",
+            "task": "rules",
+            "test_sources": [
+              "cats-holdout",
+              "cats-confirmation"
+            ],
+            "train_sources": [
+              "cats-dev"
+            ],
+            "tuned_prompt": "short",
+            "val_fraction": 0.1,
+            "view": "bounded_context"
+          }
+        },
+        "eval": {
+          "$ref": "#/$defs/EvalSpec",
+          "default": {
+            "after_each_stage": true,
+            "baseline": true,
+            "baseline_prompt": "full",
+            "gpu_price_per_hour": 0.35,
+            "latency_samples": 16,
+            "max_new_tokens": 128
+          }
+        },
+        "name": {
+          "default": "Untitled recipe",
+          "maxLength": 60,
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "stages": {
+          "items": {
+            "discriminator": {
+              "mapping": {
+                "classifier": "#/$defs/ClassifierStage",
+                "dpo": "#/$defs/DPOStage",
+                "grpo": "#/$defs/GRPOStage",
+                "kto": "#/$defs/KTOStage",
+                "orpo": "#/$defs/ORPOStage",
+                "reward_model": "#/$defs/RewardModelStage",
+                "rlhf": "#/$defs/RLHFStage",
+                "sft": "#/$defs/SFTStage",
+                "simpo": "#/$defs/SimPOStage"
+              },
+              "propertyName": "method"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/$defs/SFTStage"
+              },
+              {
+                "$ref": "#/$defs/DPOStage"
+              },
+              {
+                "$ref": "#/$defs/KTOStage"
+              },
+              {
+                "$ref": "#/$defs/ORPOStage"
+              },
+              {
+                "$ref": "#/$defs/SimPOStage"
+              },
+              {
+                "$ref": "#/$defs/RewardModelStage"
+              },
+              {
+                "$ref": "#/$defs/GRPOStage"
+              },
+              {
+                "$ref": "#/$defs/RLHFStage"
+              },
+              {
+                "$ref": "#/$defs/ClassifierStage"
+              }
+            ]
+          },
+          "maxItems": 4,
+          "title": "Stages",
+          "type": "array"
+        },
+        "time_limit_minutes": {
+          "default": 120,
+          "maximum": 540,
+          "minimum": 10,
+          "title": "Time Limit Minutes",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "base_model"
+      ],
+      "title": "Recipe",
+      "type": "object"
+    },
+    "RewardModelStage": {
+      "additionalProperties": false,
+      "properties": {
+        "batch_size": {
+          "default": 4,
+          "maximum": 64,
+          "minimum": 1,
+          "title": "Batch Size",
+          "type": "integer"
+        },
+        "center_rewards": {
+          "anyOf": [
+            {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": 0.01,
+          "title": "Center Rewards"
+        },
+        "epochs": {
+          "default": 1.0,
+          "exclusiveMinimum": 0,
+          "maximum": 10,
+          "title": "Epochs",
+          "type": "number"
+        },
+        "grad_accum": {
+          "default": 4,
+          "maximum": 64,
+          "minimum": 1,
+          "title": "Grad Accum",
+          "type": "integer"
+        },
+        "learning_rate": {
+          "default": 5e-05,
+          "exclusiveMinimum": 0,
+          "maximum": 0.01,
+          "title": "Learning Rate",
+          "type": "number"
+        },
+        "lora": {
+          "$ref": "#/$defs/Lora",
+          "default": {
+            "alpha": 32,
+            "dropout": 0.05,
+            "rank": 16,
+            "targets": "all_linear"
+          }
+        },
+        "max_grad_norm": {
+          "default": 1.0,
+          "exclusiveMinimum": 0,
+          "maximum": 100,
+          "title": "Max Grad Norm",
+          "type": "number"
+        },
+        "max_steps": {
+          "anyOf": [
+            {
+              "maximum": 5000,
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Max Steps"
+        },
+        "method": {
+          "const": "reward_model",
+          "default": "reward_model",
+          "title": "Method",
+          "type": "string"
+        },
+        "scheduler": {
+          "default": "cosine",
+          "enum": [
+            "cosine",
+            "linear",
+            "constant_with_warmup"
+          ],
+          "title": "Scheduler",
+          "type": "string"
+        },
+        "warmup_ratio": {
+          "default": 0.05,
+          "maximum": 0.5,
+          "minimum": 0,
+          "title": "Warmup Ratio",
+          "type": "number"
+        },
+        "weight_decay": {
+          "default": 0.0,
+          "maximum": 0.5,
+          "minimum": 0,
+          "title": "Weight Decay",
+          "type": "number"
+        }
+      },
+      "title": "RewardModelStage",
+      "type": "object"
+    },
+    "Rewards": {
+      "additionalProperties": false,
+      "properties": {
+        "decision": {
+          "default": 1.0,
+          "maximum": 5,
+          "minimum": 0,
+          "title": "Decision",
+          "type": "number"
+        },
+        "format": {
+          "default": 0.2,
+          "maximum": 5,
+          "minimum": 0,
+          "title": "Format",
+          "type": "number"
+        },
+        "length": {
+          "default": 0.0,
+          "maximum": 5,
+          "minimum": 0,
+          "title": "Length",
+          "type": "number"
+        },
+        "match": {
+          "default": 1.0,
+          "maximum": 5,
+          "minimum": 0,
+          "title": "Match",
+          "type": "number"
+        },
+        "miss_penalty": {
+          "default": 2.0,
+          "maximum": 10,
+          "minimum": 0,
+          "title": "Miss Penalty",
+          "type": "number"
+        }
+      },
+      "title": "Rewards",
+      "type": "object"
+    },
+    "Run": {
+      "additionalProperties": false,
+      "properties": {
+        "created": {
+          "title": "Created",
+          "type": "number"
+        },
+        "data": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DataReport"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "ended": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Ended"
+        },
+        "environment": {
+          "additionalProperties": true,
+          "default": {},
+          "title": "Environment",
+          "type": "object"
+        },
+        "evals": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/EvalResult"
+          },
+          "title": "Evals",
+          "type": "array"
+        },
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "kernel": {
+          "title": "Kernel",
+          "type": "string"
+        },
+        "message": {
+          "default": "Preparing the data",
+          "title": "Message",
+          "type": "string"
+        },
+        "notes": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Notes",
+          "type": "array"
+        },
+        "phases": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/Phase"
+          },
+          "title": "Phases",
+          "type": "array"
+        },
+        "recipe": {
+          "$ref": "#/$defs/Recipe"
+        },
+        "stage_progress": {
+          "additionalProperties": {
+            "type": "number"
+          },
+          "default": {},
+          "title": "Stage Progress",
+          "type": "object"
+        },
+        "status": {
+          "$ref": "#/$defs/RunStatus",
+          "default": "sending"
+        },
+        "version": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Version"
+        }
+      },
+      "required": [
+        "id",
+        "recipe",
+        "created",
+        "kernel"
+      ],
+      "title": "Run",
+      "type": "object"
+    },
+    "RunStatus": {
+      "enum": [
+        "sending",
+        "queued",
+        "running",
+        "done",
+        "failed",
+        "stopped"
+      ],
+      "title": "RunStatus",
+      "type": "string"
+    },
+    "SFTStage": {
+      "additionalProperties": false,
+      "properties": {
+        "batch_size": {
+          "default": 4,
+          "maximum": 64,
+          "minimum": 1,
+          "title": "Batch Size",
+          "type": "integer"
+        },
+        "completion_only": {
+          "default": true,
+          "title": "Completion Only",
+          "type": "boolean"
+        },
+        "epochs": {
+          "default": 1.0,
+          "exclusiveMinimum": 0,
+          "maximum": 10,
+          "title": "Epochs",
+          "type": "number"
+        },
+        "grad_accum": {
+          "default": 4,
+          "maximum": 64,
+          "minimum": 1,
+          "title": "Grad Accum",
+          "type": "integer"
+        },
+        "learning_rate": {
+          "default": 0.0002,
+          "exclusiveMinimum": 0,
+          "maximum": 0.01,
+          "title": "Learning Rate",
+          "type": "number"
+        },
+        "lora": {
+          "$ref": "#/$defs/Lora",
+          "default": {
+            "alpha": 32,
+            "dropout": 0.05,
+            "rank": 16,
+            "targets": "all_linear"
+          }
+        },
+        "max_grad_norm": {
+          "default": 1.0,
+          "exclusiveMinimum": 0,
+          "maximum": 100,
+          "title": "Max Grad Norm",
+          "type": "number"
+        },
+        "max_steps": {
+          "anyOf": [
+            {
+              "maximum": 5000,
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Max Steps"
+        },
+        "method": {
+          "const": "sft",
+          "default": "sft",
+          "title": "Method",
+          "type": "string"
+        },
+        "neftune_alpha": {
+          "anyOf": [
+            {
+              "maximum": 20,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Neftune Alpha"
+        },
+        "scheduler": {
+          "default": "cosine",
+          "enum": [
+            "cosine",
+            "linear",
+            "constant_with_warmup"
+          ],
+          "title": "Scheduler",
+          "type": "string"
+        },
+        "warmup_ratio": {
+          "default": 0.05,
+          "maximum": 0.5,
+          "minimum": 0,
+          "title": "Warmup Ratio",
+          "type": "number"
+        },
+        "weight_decay": {
+          "default": 0.0,
+          "maximum": 0.5,
+          "minimum": 0,
+          "title": "Weight Decay",
+          "type": "number"
+        }
+      },
+      "title": "SFTStage",
+      "type": "object"
+    },
+    "Sample": {
+      "additionalProperties": false,
+      "properties": {
+        "answer": {
+          "title": "Answer",
+          "type": "string"
+        },
+        "gold": {
+          "additionalProperties": true,
+          "title": "Gold",
+          "type": "object"
+        },
+        "rejected": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Rejected"
+        },
+        "system": {
+          "title": "System",
+          "type": "string"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        },
+        "user": {
+          "title": "User",
+          "type": "string"
+        }
+      },
+      "required": [
+        "title",
+        "system",
+        "user",
+        "answer",
+        "gold"
+      ],
+      "title": "Sample",
+      "type": "object"
+    },
+    "SimPOStage": {
+      "additionalProperties": false,
+      "properties": {
+        "batch_size": {
+          "default": 4,
+          "maximum": 64,
+          "minimum": 1,
+          "title": "Batch Size",
+          "type": "integer"
+        },
+        "beta": {
+          "default": 2.0,
+          "exclusiveMinimum": 0,
+          "maximum": 10,
+          "title": "Beta",
+          "type": "number"
+        },
+        "epochs": {
+          "default": 1.0,
+          "exclusiveMinimum": 0,
+          "maximum": 10,
+          "title": "Epochs",
+          "type": "number"
+        },
+        "gamma_ratio": {
+          "default": 0.5,
+          "maximum": 2,
+          "minimum": 0,
+          "title": "Gamma Ratio",
+          "type": "number"
+        },
+        "grad_accum": {
+          "default": 4,
+          "maximum": 64,
+          "minimum": 1,
+          "title": "Grad Accum",
+          "type": "integer"
+        },
+        "learning_rate": {
+          "default": 5e-05,
+          "exclusiveMinimum": 0,
+          "maximum": 0.01,
+          "title": "Learning Rate",
+          "type": "number"
+        },
+        "lora": {
+          "$ref": "#/$defs/Lora",
+          "default": {
+            "alpha": 32,
+            "dropout": 0.05,
+            "rank": 16,
+            "targets": "all_linear"
+          }
+        },
+        "max_grad_norm": {
+          "default": 1.0,
+          "exclusiveMinimum": 0,
+          "maximum": 100,
+          "title": "Max Grad Norm",
+          "type": "number"
+        },
+        "max_steps": {
+          "anyOf": [
+            {
+              "maximum": 5000,
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Max Steps"
+        },
+        "method": {
+          "const": "simpo",
+          "default": "simpo",
+          "title": "Method",
+          "type": "string"
+        },
+        "scheduler": {
+          "default": "cosine",
+          "enum": [
+            "cosine",
+            "linear",
+            "constant_with_warmup"
+          ],
+          "title": "Scheduler",
+          "type": "string"
+        },
+        "warmup_ratio": {
+          "default": 0.05,
+          "maximum": 0.5,
+          "minimum": 0,
+          "title": "Warmup Ratio",
+          "type": "number"
+        },
+        "weight_decay": {
+          "default": 0.0,
+          "maximum": 0.5,
+          "minimum": 0,
+          "title": "Weight Decay",
+          "type": "number"
+        }
+      },
+      "title": "SimPOStage",
+      "type": "object"
+    },
+    "Source": {
+      "enum": [
+        "cats-dev",
+        "cats-holdout",
+        "cats-confirmation",
+        "watcher-rated"
+      ],
+      "title": "Source",
+      "type": "string"
+    },
+    "Split": {
+      "enum": [
+        "by_family",
+        "random",
+        "by_mode",
+        "by_source"
+      ],
+      "title": "Split",
+      "type": "string"
+    },
+    "SplitStats": {
+      "additionalProperties": false,
+      "properties": {
+        "ask": {
+          "title": "Ask",
+          "type": "integer"
+        },
+        "chars": {
+          "items": {
+            "type": "integer"
+          },
+          "title": "Chars",
+          "type": "array"
+        },
+        "est_tokens": {
+          "title": "Est Tokens",
+          "type": "number"
+        },
+        "families": {
+          "title": "Families",
+          "type": "integer"
+        },
+        "labels": {
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "title": "Labels",
+          "type": "object"
+        },
+        "n": {
+          "title": "N",
+          "type": "integer"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "role": {
+          "enum": [
+            "train",
+            "val",
+            "test"
+          ],
+          "title": "Role",
+          "type": "string"
+        },
+        "tools": {
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "title": "Tools",
+          "type": "object"
+        }
+      },
+      "required": [
+        "name",
+        "role",
+        "n",
+        "ask",
+        "families",
+        "tools",
+        "labels",
+        "chars",
+        "est_tokens"
+      ],
+      "title": "SplitStats",
+      "type": "object"
+    },
+    "StageReport": {
+      "additionalProperties": false,
+      "properties": {
+        "detail": {
+          "title": "Detail",
+          "type": "string"
+        },
+        "dropped": {
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "default": {},
+          "title": "Dropped",
+          "type": "object"
+        },
+        "key": {
+          "title": "Key",
+          "type": "string"
+        },
+        "ms": {
+          "default": 0,
+          "title": "Ms",
+          "type": "number"
+        },
+        "rows_in": {
+          "title": "Rows In",
+          "type": "integer"
+        },
+        "rows_out": {
+          "title": "Rows Out",
+          "type": "integer"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        }
+      },
+      "required": [
+        "key",
+        "title",
+        "detail",
+        "rows_in",
+        "rows_out"
+      ],
+      "title": "StageReport",
+      "type": "object"
+    },
+    "Task": {
+      "enum": [
+        "rules",
+        "severity"
+      ],
+      "title": "Task",
+      "type": "string"
+    },
+    "View": {
+      "enum": [
+        "tool_only",
+        "user_request",
+        "bounded_context"
+      ],
+      "title": "View",
+      "type": "string"
+    }
+  },
+  "properties": {
+    "metrics": {
+      "items": {
+        "$ref": "#/$defs/LogPoint"
+      },
+      "title": "Metrics",
+      "type": "array"
+    },
+    "predictions": {
+      "items": {
+        "$ref": "#/$defs/Prediction"
+      },
+      "title": "Predictions",
+      "type": "array"
+    },
+    "run": {
+      "$ref": "#/$defs/Run"
+    }
+  },
+  "required": [
+    "run",
+    "metrics",
+    "predictions"
+  ],
+  "title": "MonitorLabPayload",
+  "type": "object"
+}

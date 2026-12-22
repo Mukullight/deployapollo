@@ -1,0 +1,410 @@
+{
+  "$defs": {
+    "Phase": {
+      "properties": {
+        "ended": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Ended"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "started": {
+          "title": "Started",
+          "type": "number"
+        }
+      },
+      "required": [
+        "name",
+        "started"
+      ],
+      "title": "Phase",
+      "type": "object"
+    },
+    "Policy": {
+      "description": "How the cascade escalates. Scores are tier 1's suspicion, tier 2's P(YES) and tier 3's likelihood.",
+      "properties": {
+        "always_tier2": {
+          "description": "categories sent to tier 2 even when tier 1 is silent",
+          "items": {
+            "type": "string"
+          },
+          "title": "Always Tier2",
+          "type": "array"
+        },
+        "t1_overrides": {
+          "additionalProperties": {
+            "type": "number"
+          },
+          "description": "per-category tier-1 thresholds",
+          "title": "T1 Overrides",
+          "type": "object"
+        },
+        "t1_threshold": {
+          "default": 0.3,
+          "description": "tier-1 score at which a category is flagged",
+          "maximum": 1,
+          "minimum": 0,
+          "title": "T1 Threshold",
+          "type": "number"
+        },
+        "t2_alert": {
+          "default": 0.9,
+          "description": "at or above this, the specialist raises the alert itself",
+          "maximum": 1.01,
+          "minimum": 0,
+          "title": "T2 Alert",
+          "type": "number"
+        },
+        "t2_dismiss": {
+          "default": 0.2,
+          "description": "below this, the specialist dismisses the flag",
+          "maximum": 1,
+          "minimum": 0,
+          "title": "T2 Dismiss",
+          "type": "number"
+        },
+        "t3_new_findings": {
+          "default": false,
+          "description": "also alert on categories only the investigator raised",
+          "title": "T3 New Findings",
+          "type": "boolean"
+        },
+        "t3_threshold": {
+          "default": 0.5,
+          "description": "investigator likelihood needed for an alert",
+          "maximum": 1,
+          "minimum": 0,
+          "title": "T3 Threshold",
+          "type": "number"
+        },
+        "unresolved": {
+          "default": "alert",
+          "description": "what happens to an escalated flag when no investigator answer exists",
+          "enum": [
+            "alert",
+            "dismiss"
+          ],
+          "title": "Unresolved",
+          "type": "string"
+        },
+        "use_t2": {
+          "default": true,
+          "title": "Use T2",
+          "type": "boolean"
+        },
+        "use_t3": {
+          "default": true,
+          "title": "Use T3",
+          "type": "boolean"
+        }
+      },
+      "title": "Policy",
+      "type": "object"
+    },
+    "Run": {
+      "properties": {
+        "config": {
+          "$ref": "#/$defs/RunConfig"
+        },
+        "counts": {
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "title": "Counts",
+          "type": "object"
+        },
+        "created": {
+          "title": "Created",
+          "type": "number"
+        },
+        "detector_version": {
+          "default": "",
+          "title": "Detector Version",
+          "type": "string"
+        },
+        "ended": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Ended"
+        },
+        "environment": {
+          "additionalProperties": true,
+          "title": "Environment",
+          "type": "object"
+        },
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "kernel": {
+          "title": "Kernel",
+          "type": "string"
+        },
+        "message": {
+          "default": "Preparing",
+          "title": "Message",
+          "type": "string"
+        },
+        "notes": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Notes",
+          "type": "array"
+        },
+        "phases": {
+          "items": {
+            "$ref": "#/$defs/Phase"
+          },
+          "title": "Phases",
+          "type": "array"
+        },
+        "progress": {
+          "additionalProperties": {
+            "type": "number"
+          },
+          "title": "Progress",
+          "type": "object"
+        },
+        "status": {
+          "$ref": "#/$defs/RunStatus",
+          "default": "sending"
+        },
+        "version": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Version"
+        }
+      },
+      "required": [
+        "id",
+        "config",
+        "created",
+        "kernel"
+      ],
+      "title": "Run",
+      "type": "object"
+    },
+    "RunConfig": {
+      "properties": {
+        "hint_floor": {
+          "default": 0.15,
+          "description": "tier-1 scores shown to tier 3 as hints",
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Hint Floor",
+          "type": "number"
+        },
+        "max_code_chars": {
+          "default": 6000,
+          "maximum": 20000,
+          "minimum": 1000,
+          "title": "Max Code Chars",
+          "type": "integer"
+        },
+        "max_pairs": {
+          "default": 60,
+          "description": "pairs to test; each gives a vulnerable and a secure sample",
+          "maximum": 800,
+          "minimum": 2,
+          "title": "Max Pairs",
+          "type": "integer"
+        },
+        "mode": {
+          "default": "sweep",
+          "description": "sweep: every tier sees every sample, so any policy can be replayed afterwards; cascade: only what the policy escalates, as in deployment",
+          "enum": [
+            "sweep",
+            "cascade"
+          ],
+          "title": "Mode",
+          "type": "string"
+        },
+        "name": {
+          "default": "Sweep",
+          "maxLength": 80,
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "policy": {
+          "$ref": "#/$defs/Policy"
+        },
+        "seed": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Seed",
+          "type": "integer"
+        },
+        "sources": {
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Sources",
+          "type": "array"
+        },
+        "split": {
+          "default": "both",
+          "enum": [
+            "tune",
+            "test",
+            "both"
+          ],
+          "title": "Split",
+          "type": "string"
+        },
+        "targets": {
+          "description": "only pairs about these categories; empty for all",
+          "items": {
+            "type": "string"
+          },
+          "title": "Targets",
+          "type": "array"
+        },
+        "tier2": {
+          "$ref": "#/$defs/TierModel"
+        },
+        "tier3": {
+          "$ref": "#/$defs/TierModel"
+        },
+        "time_limit_minutes": {
+          "default": 150,
+          "maximum": 540,
+          "minimum": 20,
+          "title": "Time Limit Minutes",
+          "type": "integer"
+        }
+      },
+      "title": "RunConfig",
+      "type": "object"
+    },
+    "RunStatus": {
+      "enum": [
+        "sending",
+        "queued",
+        "running",
+        "done",
+        "failed",
+        "stopped"
+      ],
+      "title": "RunStatus",
+      "type": "string"
+    },
+    "TierModel": {
+      "properties": {
+        "batch_size": {
+          "maximum": 64,
+          "minimum": 1,
+          "title": "Batch Size",
+          "type": "integer"
+        },
+        "max_new_tokens": {
+          "maximum": 2048,
+          "minimum": 8,
+          "title": "Max New Tokens",
+          "type": "integer"
+        },
+        "model": {
+          "title": "Model",
+          "type": "string"
+        }
+      },
+      "required": [
+        "model",
+        "max_new_tokens",
+        "batch_size"
+      ],
+      "title": "TierModel",
+      "type": "object"
+    }
+  },
+  "properties": {
+    "kind": {
+      "enum": [
+        "tier1",
+        "kaggle"
+      ],
+      "title": "Kind",
+      "type": "string"
+    },
+    "policy": {
+      "$ref": "#/$defs/Policy"
+    },
+    "run": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Run"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "simulation": {
+      "additionalProperties": true,
+      "title": "Simulation",
+      "type": "object"
+    },
+    "split": {
+      "enum": [
+        "tune",
+        "test",
+        "both"
+      ],
+      "title": "Split",
+      "type": "string"
+    },
+    "t2": {
+      "default": [],
+      "items": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "title": "T2",
+      "type": "array"
+    },
+    "t3": {
+      "default": [],
+      "items": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "title": "T3",
+      "type": "array"
+    }
+  },
+  "required": [
+    "kind",
+    "policy",
+    "split",
+    "simulation"
+  ],
+  "title": "CascadePayload",
+  "type": "object"
+}

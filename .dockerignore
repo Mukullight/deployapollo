@@ -1,0 +1,13 @@
+**/node_modules
+**/.next
+**/.venv
+.venv
+**/__pycache__
+**/.pytest_cache
+site
+ops/state
+ops/.env
+**/.env*
+**/.vercel
+**/data
+**/runs

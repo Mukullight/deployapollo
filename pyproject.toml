@@ -1,0 +1,58 @@
+# Workspace root. The shared experiment platform lives in packages/labkit; the four projects keep their own
+# requirements and are wired in through adapters listed in ops/projects.toml.
+[tool.uv]
+package = false
+
+[tool.uv.workspace]
+members = ["packages/labkit"]
+
+[dependency-groups]
+dev = [
+    "labkit[prefect]",
+    "ruff>=0.14",
+    "pyright>=1.1.400",
+    "pytest>=9.0",
+    "pre-commit>=4.0",
+]
+
+[tool.uv.sources]
+labkit = { workspace = true }
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+extend-exclude = ["**/node_modules", "**/.next", "site", "**/.venv"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF", "PTH", "S"]
+ignore = ["S603", "S607", "RUF001", "RUF002", "RUF003"]  # subprocess calls are the point of the Kaggle/git wrappers
+
+[tool.ruff.lint.isort]
+known-first-party = ["labkit"]
+
+[tool.ruff.lint.per-file-ignores]
+"**/tests/**" = ["S101", "S105", "S106", "S108", "RUF012"]
+"packages/labkit/src/labkit/notify.py" = ["S310"]
+"**/labkit_adapter.py" = ["RUF012"]  # adapters are stateless singletons; their settings are class constants  # URLs come from our own settings (ntfy, api.github.com)
+
+[tool.pyright]
+include = [
+    "packages",
+    "fine-tuning-projects/monitor-lab/labkit_adapter.py",
+    "red-teaming-projects/watcher-demo/dashboard/labkit_adapter.py",
+    "hierarchical-projects/security-cascade/labkit_adapter.py",
+]
+executionEnvironments = [
+    { root = "fine-tuning-projects/monitor-lab" },
+    { root = "red-teaming-projects/watcher-demo/dashboard" },
+    { root = "hierarchical-projects/security-cascade" },
+    { root = "packages" },
+]
+pythonVersion = "3.12"
+typeCheckingMode = "standard"
+venvPath = "."
+venv = ".venv"
+
+[tool.pytest.ini_options]
+testpaths = ["packages/labkit/tests"]
+addopts = "-q"

@@ -1,0 +1,163 @@
+# Checks every change, then deploys only the dashboards it touched.
+#   pull request → checks + Vercel preview deploys for the changed projects
+#   push to main → checks + Vercel production deploys for the changed projects
+# A published run is a commit under results/<project>/, so it reaches its dashboard the same way code does.
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  python:
+    name: labkit (lint, types, tests, contracts)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+      - run: uv sync --locked --python 3.12
+      - name: Lint
+        env:
+          ADAPTERS: >-
+            fine-tuning-projects/monitor-lab/labkit_adapter.py
+            red-teaming-projects/watcher-demo/dashboard/labkit_adapter.py
+            hierarchical-projects/security-cascade/labkit_adapter.py
+        run: |
+          uv run ruff check packages $ADAPTERS
+          uv run ruff format --check packages $ADAPTERS
+      - run: uv run pyright
+      - run: uv run pytest
+      - name: Dashboard contracts are current
+        run: uv run labkit contracts --check
+
+  compose:
+    name: control plane config
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose -f ops/compose.yaml config -q
+        env:
+          POSTGRES_PASSWORD: ci
+          LABKIT_S3_ACCESS_KEY: ci
+          LABKIT_S3_SECRET_KEY: ci
+
+  changes:
+    runs-on: ubuntu-24.04
+    outputs:
+      # A manual run deploys every project; otherwise only the ones a change touched.
+      projects: >-
+        ${{ github.event_name == 'workflow_dispatch'
+            && '["monitor-lab","watcher-test-bench","security-cascade"]'
+            || steps.filter.outputs.changes }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dorny/paths-filter@v3
+        id: filter
+        with:
+          filters: |
+            monitor-lab:
+              - 'fine-tuning-projects/monitor-lab/**'
+              - 'results/monitor-lab/**'
+              - 'contracts/**'
+            watcher-test-bench:
+              - 'red-teaming-projects/watcher-demo/dashboard/**'
+              - 'results/watcher-test-bench/**'
+              - 'contracts/**'
+            security-cascade:
+              - 'hierarchical-projects/security-cascade/**'
+              - 'results/security-cascade/**'
+              - 'contracts/**'
+
+  web:
+    name: web build (${{ matrix.project }})
+    needs: changes
+    if: needs.changes.outputs.projects != '[]'
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { project: monitor-lab, dir: fine-tuning-projects/monitor-lab/web }
+          - { project: watcher-test-bench, dir: red-teaming-projects/watcher-demo/dashboard/web }
+          - { project: security-cascade, dir: hierarchical-projects/security-cascade/web }
+    defaults:
+      run:
+        working-directory: ${{ matrix.dir }}
+    steps:
+      - uses: actions/checkout@v4
+        if: contains(fromJSON(needs.changes.outputs.projects), matrix.project)
+      - uses: actions/setup-node@v4
+        if: contains(fromJSON(needs.changes.outputs.projects), matrix.project)
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: ${{ matrix.dir }}/package-lock.json
+      - if: contains(fromJSON(needs.changes.outputs.projects), matrix.project)
+        run: npm ci --no-audit --no-fund
+      - if: contains(fromJSON(needs.changes.outputs.projects), matrix.project)
+        run: npx tsc --noEmit
+      - if: contains(fromJSON(needs.changes.outputs.projects), matrix.project)
+        run: npm run build
+        env:
+          NEXT_TELEMETRY_DISABLED: "1"
+
+  deploy:
+    name: deploy ${{ matrix.target }}
+    needs: [python, compose, changes, web]
+    if: >-
+      needs.changes.outputs.projects != '[]' &&
+      (github.event_name == 'push' || github.event_name == 'workflow_dispatch' ||
+       github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: ubuntu-24.04
+    environment: ${{ github.event_name == 'pull_request' && 'preview' || 'production' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { target: monitor-lab-api, project: monitor-lab, dir: fine-tuning-projects/monitor-lab, vercel: prj_urf64GiizEPVc3Wj9FbzFfc3cHLI }
+          - { target: monitor-lab-web, project: monitor-lab, dir: fine-tuning-projects/monitor-lab/web, vercel: prj_80MpShgsDxLAQDisHj9wUfyQrcWr }
+          - { target: watcher-dashboard-api, project: watcher-test-bench, dir: red-teaming-projects/watcher-demo/dashboard, vercel: prj_SgFcVPV6ZH5DTmd411OKPlQIFIuJ }
+          - { target: watcher-dashboard-web, project: watcher-test-bench, dir: red-teaming-projects/watcher-demo/dashboard/web, vercel: prj_wOn2MwWaLAz82RKhraMJ7Hzp1Lsm }
+          - { target: security-cascade-api, project: security-cascade, dir: hierarchical-projects/security-cascade, vercel: prj_cdyg4DzNIoWXQ4DUz3oif4ZWqrAv }
+          - { target: security-cascade-web, project: security-cascade, dir: hierarchical-projects/security-cascade/web, vercel: prj_UfJ90OdFZWbglO58A7Ptl0wka9CH }
+    env:
+      VERCEL_ORG_ID: team_By0HM2hImxJB1344dyD8EAy6
+      VERCEL_PROJECT_ID: ${{ matrix.vercel }}
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      CHANGED: ${{ contains(fromJSON(needs.changes.outputs.projects), matrix.project) }}
+      PROD: ${{ github.event_name != 'pull_request' }}
+    steps:
+      - uses: actions/checkout@v4
+        if: env.CHANGED == 'true'
+      - uses: actions/setup-node@v4
+        if: env.CHANGED == 'true'
+        with:
+          node-version: 22
+      - name: Vendor published results into the deployment
+        if: env.CHANGED == 'true'
+        run: ops/bin/vendor-results.sh "${{ matrix.project }}" "${{ matrix.dir }}"
+      # Vercel builds remotely, with each project's own settings (FastAPI or Next.js, Node 26), exactly as the
+      # manual `vercel deploy` did; CI has already built and type-checked the web apps above.
+      - name: Deploy
+        if: env.CHANGED == 'true'
+        working-directory: ${{ matrix.dir }}
+        run: |
+          if [ -z "$VERCEL_TOKEN" ]; then
+            echo "::warning::VERCEL_TOKEN is not set; skipping the deploy of ${{ matrix.target }}"
+            exit 0
+          fi
+          npm install --global vercel@50
+          prod_flag=$([ "$PROD" = true ] && echo --prod || true)
+          url=$(vercel deploy --yes $prod_flag --token="$VERCEL_TOKEN" --scope="$VERCEL_ORG_ID")
+          echo "### ${{ matrix.target }}: $url" >> "$GITHUB_STEP_SUMMARY"

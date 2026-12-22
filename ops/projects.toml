@@ -1,0 +1,20 @@
+# The projects the platform runs. Each adapter lives in its project's folder and implements
+# labkit.ExperimentAdapter. Vercel ids are the projects the CI deploy job targets.
+
+[projects.monitor-lab]
+title = "Monitor lab"
+path = "fine-tuning-projects/monitor-lab"
+adapter = "labkit_adapter.py:Adapter"
+vercel = { web = "prj_80MpShgsDxLAQDisHj9wUfyQrcWr", api = "prj_urf64GiizEPVc3Wj9FbzFfc3cHLI" }
+
+[projects.watcher-test-bench]
+title = "Watcher test bench"
+path = "red-teaming-projects/watcher-demo/dashboard"
+adapter = "labkit_adapter.py:Adapter"
+vercel = { web = "prj_wOn2MwWaLAz82RKhraMJ7Hzp1Lsm", api = "prj_SgFcVPV6ZH5DTmd411OKPlQIFIuJ" }
+
+[projects.security-cascade]
+title = "Security cascade"
+path = "hierarchical-projects/security-cascade"
+adapter = "labkit_adapter.py:Adapter"
+vercel = { web = "prj_UfJ90OdFZWbglO58A7Ptl0wka9CH", api = "prj_cdyg4DzNIoWXQ4DUz3oif4ZWqrAv" }
