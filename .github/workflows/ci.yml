@@ -79,6 +79,10 @@ jobs:
               - 'hierarchical-projects/security-cascade/**'
               - 'results/security-cascade/**'
               - 'contracts/**'
+            side-task-arena:
+              - 'control-setting-projects/side-task-arena/**'
+              - 'results/side-task-arena/**'
+              - 'contracts/**'
 
   web:
     name: web build (${{ matrix.project }})
