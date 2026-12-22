@@ -38,6 +38,7 @@ h1{font-size:clamp(32px,4.2vw,48px);line-height:1.08;letter-spacing:-.025em;marg
 .btn{display:inline-flex;align-items:center;min-height:40px;padding:0 16px;border-radius:999px;background:var(--btn);color:var(--onbtn);font:500 14px var(--font);text-decoration:none}
 .btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
 .btn:focus-visible,a:focus-visible{outline:3px solid #12a893;outline-offset:2px}
+.design{margin:64px 0 0}.design h2{font-size:clamp(26px,2.6vw,34px);letter-spacing:-.02em;margin:0 0 8px}.design>p{color:var(--ink2);max-width:760px;margin:0 0 6px}.design figure{margin:26px 0 0}.design figure a{display:block;border-radius:16px;overflow:hidden;box-shadow:0 22px 50px -24px rgba(13,13,13,.45)}.design img{width:100%;height:auto;display:block}.design figcaption{color:var(--ink2);font-size:14px;margin-top:10px;max-width:760px}
 footer{border-top:1px solid var(--line);margin-top:56px;padding-top:24px;color:var(--ink2);font-size:14px;max-width:760px}
 </style>
 </head>
@@ -76,6 +77,12 @@ footer{border-top:1px solid var(--line);margin-top:56px;padding-top:24px;color:v
       <div class="links"><a class="btn" href="side-task-arena/">Read the write-up</a><a class="btn ghost" href="https://side-task-arena.vercel.app/" target="_blank" rel="noopener">Live ↗</a><a class="btn ghost" href="https://github.com/Mukullight/deployapollo/tree/main/control-setting-projects/side-task-arena" target="_blank" rel="noopener">Source ↗</a></div>
     </article>
   </div>
+  <section class="design" aria-labelledby="design">
+    <h2 id="design">How the four are built</h2>
+    <p>One platform runs all four: each run happens on a free Kaggle GPU, is checked before it is published, and reaches its dashboard through a commit. Each write-up adds two diagrams of its own: what happens inside one run, and how that dashboard is served.</p>
+    <figure><a href="../images/diagrams/platform.svg"><img src="../images/diagrams/platform.svg" alt="The platform: a control plane on the laptop, Kaggle, GitHub and Vercel" width="1240" height="742" loading="lazy"></a><figcaption>The platform. A control plane on the laptop launches, follows, gates and publishes every run; GitHub Actions deploys the changed dashboards to Vercel.</figcaption></figure>
+    <figure><a href="../images/diagrams/lifecycle.svg"><img src="../images/diagrams/lifecycle.svg" alt="Lifecycle of a run, and each project's quality gates" width="1240" height="800" loading="lazy"></a><figcaption>The life of a run, and the gates each project's run must pass.</figcaption></figure>
+  </section>
   <footer>
     <p>Watcher is Apollo Research's product. Monitor lab and the Watcher test bench report one run each; Security cascade reports tier 1 only, because its model tiers have not been run yet; Side-task arena's first model run is queued. Data sources and licences are credited at the foot of each write-up.</p>
   </footer>

@@ -33,6 +33,7 @@ known-first-party = ["labkit"]
 [tool.ruff.lint.per-file-ignores]
 "**/tests/**" = ["S101", "S105", "S106", "S108", "RUF012"]
 "packages/labkit/src/labkit/notify.py" = ["S310"]
+"ops/diagrams/build.py" = ["E501"]  # diagram labels are prose; wrapping them hurts reading
 "**/labkit_adapter.py" = ["RUF012"]  # adapters are stateless singletons; their settings are class constants  # URLs come from our own settings (ntfy, api.github.com)
 
 [tool.pyright]

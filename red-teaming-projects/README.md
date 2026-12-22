@@ -17,3 +17,15 @@ Source: a representative project in Apollo Research's [AI Monitoring job posting
 **Guide:** [`docs/index.html`](docs/index.html) has the architecture diagram, setup steps, screenshots of every dashboard page and the method's limits. Open it in a browser after cloning (GitHub shows HTML files as source).
 
 ![Dashboard overview](docs/screenshots/01-overview.png)
+
+### System design
+
+Four diagrams, from the platform all four dashboards share down to the Watcher test bench itself. They are drawn by [ops/diagrams/build.py](../ops/diagrams/build.py) and appear in the write-up too.
+
+![The platform: a control plane on the laptop, Kaggle, GitHub and Vercel](docs/blog/img/platform.svg)
+
+![Lifecycle of a run, and each project's quality gates](docs/blog/img/lifecycle.svg)
+
+![the Watcher test bench: what happens inside one run](docs/blog/img/rt-job.svg)
+
+![the Watcher test bench: how the dashboard is served on the laptop and on Vercel](docs/blog/img/rt-serving.svg)

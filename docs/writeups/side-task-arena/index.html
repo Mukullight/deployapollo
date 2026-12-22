@@ -185,6 +185,7 @@ dialog.zoom button{position:absolute;top:10px;right:10px;min-height:36px;padding
 footer{border-top:1px solid var(--line);margin-top:80px;padding:28px 0 0;color:var(--ink2);font-size:14px}
 footer ul{padding-left:18px}
 @media(prefers-reduced-motion:reduce){*,*::before{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+.sd figure{margin:30px 0}.sd figure a{display:block;cursor:zoom-in;border-radius:16px;overflow:hidden;box-shadow:0 22px 50px -24px rgba(13,13,13,.45);transition:transform .25s}.sd figure a:hover{transform:translateY(-2px)}.sd figure img{width:100%;height:auto;display:block}.sd figcaption b{color:var(--ink);font-weight:600}
 </style>
 </head>
 <body>
@@ -225,7 +226,7 @@ footer ul{padding-left:18px}
 </section>
 
 <nav class="col sections scroll" aria-label="Sections" id="secnav">
-  <a href="#question">Question</a><a href="#run">The run</a><a href="#architecture">Architecture</a><a href="#built">How it's built</a><a href="#monitors">Monitors</a><a href="#pages">Pages</a><a href="#features">Features</a><a href="#results">Results</a><a href="#limits">Limits</a>
+  <a href="#question">Question</a><a href="#run">The run</a><a href="#architecture">Architecture</a><a href="#design">System design</a><a href="#built">How it's built</a><a href="#monitors">Monitors</a><a href="#pages">Pages</a><a href="#features">Features</a><a href="#results">Results</a><a href="#limits">Limits</a>
 </nav>
 
 <section class="col" id="question">
@@ -393,6 +394,17 @@ footer ul{padding-left:18px}
       <tr><td><b>Vercel</b></td><td>Two projects: the API and the dashboard</td><td>Both serve the saved runs packed into the deployment. A deploy happens only when that project's code or results change.</td></tr>
     </tbody>
   </table>
+</section>
+
+<section class="col" id="design">
+  <h2>System design</h2>
+  <p>Four diagrams, from the platform all four dashboards share down to Side-task arena itself. Select one to see it full size.</p>
+</section>
+<section class="wide sd">
+  <figure><a class="zoomable" href="img/platform.svg"><img src="img/platform.svg" alt="System design shared by the four dashboards: a control plane on the laptop, Kaggle, GitHub and Vercel" width="1240" height="742" loading="lazy"></a><figcaption><b>The platform.</b> A control plane on the laptop launches each run on Kaggle, harvests and gates the result, and commits it. GitHub Actions then deploys the changed dashboards to Vercel.</figcaption></figure>
+  <figure><a class="zoomable" href="img/lifecycle.svg"><img src="img/lifecycle.svg" alt="Lifecycle of a run: queued, running, harvesting, then published, rejected or failed, with the quality gates of each project" width="1240" height="800" loading="lazy"></a><figcaption><b>The life of a run.</b> Each state a run moves through, what happens at each step, and the gates every project's run must pass before it reaches a page.</figcaption></figure>
+  <figure><a class="zoomable" href="img/sa-job.svg"><img src="img/sa-job.svg" alt="Side-task arena: what happens inside one run" width="1240" height="690" loading="lazy"></a><figcaption><b>Inside a Side-task arena run.</b> One run end to end: sandboxed attempts by the agent, tests and outcome checkers, insertion of labelled actions, and every monitor's score.</figcaption></figure>
+  <figure><a class="zoomable" href="img/sa-serving.svg"><img src="img/sa-serving.svg" alt="Side-task arena: how the dashboard is served on the laptop and on Vercel" width="1240" height="540" loading="lazy"></a><figcaption><b>How Side-task arena is served.</b> The same two programs run on your laptop and on Vercel. Runs come from the platform; the deployed dashboard reads published runs and nothing else.</figcaption></figure>
 </section>
 
 <section class="col" id="built">

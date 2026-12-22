@@ -221,6 +221,13 @@ footer{border-top:1px solid var(--line);margin-top:80px;padding:28px 0 48px;font
 </table>
 </div>
 
+<h2 id="system-design">System design</h2>
+<p>Four diagrams, from the platform all four dashboards share down to this bench. Select one to open it full size.</p>
+<figure style="margin:22px 0"><a href="blog/img/platform.svg"><img src="blog/img/platform.svg" alt="The platform: a control plane on the laptop, Kaggle, GitHub and Vercel" width="1240" height="742" loading="lazy" style="width:100%;height:auto;border-radius:14px"></a></figure>
+<figure style="margin:22px 0"><a href="blog/img/lifecycle.svg"><img src="blog/img/lifecycle.svg" alt="Lifecycle of a run, and each project's quality gates" width="1240" height="800" loading="lazy" style="width:100%;height:auto;border-radius:14px"></a></figure>
+<figure style="margin:22px 0"><a href="blog/img/rt-job.svg"><img src="blog/img/rt-job.svg" alt="Watcher test bench: one action's path through Watcher and the stand-in grader" width="1240" height="690" loading="lazy" style="width:100%;height:auto;border-radius:14px"></a></figure>
+<figure style="margin:22px 0"><a href="blog/img/rt-serving.svg"><img src="blog/img/rt-serving.svg" alt="Watcher test bench: how the dashboard is served on the laptop and on Vercel" width="1240" height="540" loading="lazy" style="width:100%;height:auto;border-radius:14px"></a></figure>
+
 <h2 id="one-action">Most actions never reach the big model</h2>
 <p>The checks run cheapest first. In the latest run, Watcher's rules settled 35 actions without any AI. Llama allowed 162 more at a glance. Only 185 reached Qwen3 14B, and 70 of those were sent to a person.</p>
 <div class="funnel" aria-label="Where 382 actions were decided">

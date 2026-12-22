@@ -86,6 +86,18 @@ Base models: Qwen2.5 0.5B, 1.5B and Coder 1.5B, and SmolLM2 1.7B (all trainable)
 - **Latency:** one action at a time on one T4, median and 95th percentile.
 - **Cost per 1,000 checks:** that latency times the T4's hourly price (set under Evaluation; default $0.35 an hour). This is GPU time, not an API price.
 
+## System design
+
+Four diagrams, from the platform all four dashboards share down to Monitor lab itself. They are drawn by [ops/diagrams/build.py](../../ops/diagrams/build.py) and appear in the write-up too.
+
+![The platform: a control plane on the laptop, Kaggle, GitHub and Vercel](docs/blog/img/platform.svg)
+
+![Lifecycle of a run, and each project's quality gates](docs/blog/img/lifecycle.svg)
+
+![Monitor lab: what happens inside one run](docs/blog/img/ml-job.svg)
+
+![Monitor lab: how the dashboard is served on the laptop and on Vercel](docs/blog/img/ml-serving.svg)
+
 ## How a run works
 
 1. The data pipeline's output, the recipe and `lab/scoring.py` are packed into `kaggle/job.py`. The job is pushed as a new private Kaggle notebook per run, with a GPU and internet on.

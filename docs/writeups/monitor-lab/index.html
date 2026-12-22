@@ -220,6 +220,8 @@ table.ctrls2 td:first-child{font-weight:600}
 .ty.t-danger{background:light-dark(#fbe3e3,#3a1c1e);color:light-dark(#9c2727,#f0a0a5)}
 @media(max-width:600px){table.ctrls2{table-layout:auto}}
 /* end every control */
+.sd figure{margin:30px 0}.sd figure a{display:block;cursor:zoom-in;border-radius:16px;overflow:hidden;box-shadow:0 22px 50px -24px rgba(13,13,13,.45);transition:transform .25s}.sd figure a:hover{transform:translateY(-2px)}.sd figure img{width:100%;height:auto;display:block}.sd figcaption b{color:var(--ink);font-weight:600}.sd .two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,480px),1fr));gap:0 24px}
+dialog.zoom{border:0;padding:0;background:transparent;max-width:min(1480px,96vw);max-height:94vh}dialog.zoom::backdrop{background:rgba(10,10,10,.8)}dialog.zoom img{max-height:90vh;width:auto;max-width:100%;border-radius:10px}dialog.zoom button{position:absolute;top:10px;right:10px;min-height:36px;padding:0 14px;border-radius:999px;border:0;background:#fff;color:#0d0d0d;font:600 14px var(--font,sans-serif);cursor:pointer}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -247,7 +249,7 @@ table.ctrls2 td:first-child{font-weight:600}
 </section>
 
 <nav class="col sections scroll" aria-label="Sections">
-  <a href="#rating">Rating</a><a href="#tradeoff">Trade-off</a><a href="#architecture">Architecture</a><a href="#training">Training</a><a href="#walkthrough">Walkthrough</a><a href="#pages">Pages</a><a href="#controls">Buttons</a><a href="#features">Features</a><a href="#limits">Limits</a><a href="#next">Next</a>
+  <a href="#rating">Rating</a><a href="#tradeoff">Trade-off</a><a href="#architecture">Architecture</a><a href="#design">System design</a><a href="#training">Training</a><a href="#walkthrough">Walkthrough</a><a href="#pages">Pages</a><a href="#controls">Buttons</a><a href="#features">Features</a><a href="#limits">Limits</a><a href="#next">Next</a>
 </nav>
 
 <section class="col" id="rating">
@@ -390,6 +392,17 @@ table.ctrls2 td:first-child{font-weight:600}
   </div>
   <div class="key" style="margin-top:16px"><span><i style="background:var(--quiet)"></i>Waiting or setup</span><span><i style="background:var(--s0)"></i>Prompted base</span><span><i style="background:var(--s1)"></i>SFT</span><span><i style="background:var(--s2)"></i>RLVR</span><span>Paler segments are testing</span></div>
   <p style="margin-top:18px">Testing costs as much as training here because every model answers all three test sets: 164 validation actions and 200 from each held-out set, plus 16 per set timed one at a time.</p>
+</section>
+
+<section class="col" id="design">
+  <h2>System design</h2>
+  <p>Four diagrams, from the platform all four dashboards share down to Monitor lab itself. Select one to see it full size.</p>
+</section>
+<section class="wide sd">
+  <figure><a class="shot" href="img/platform.svg"><img src="img/platform.svg" alt="System design shared by the four dashboards: a control plane on the laptop, Kaggle, GitHub and Vercel" width="1240" height="742" loading="lazy"></a><figcaption><b>The platform.</b> A control plane on the laptop launches each run on Kaggle, harvests and gates the result, and commits it. GitHub Actions then deploys the changed dashboards to Vercel.</figcaption></figure>
+  <figure><a class="shot" href="img/lifecycle.svg"><img src="img/lifecycle.svg" alt="Lifecycle of a run: queued, running, harvesting, then published, rejected or failed, with the quality gates of each project" width="1240" height="800" loading="lazy"></a><figcaption><b>The life of a run.</b> Each state a run moves through, what happens at each step, and the gates every project's run must pass before it reaches a page.</figcaption></figure>
+  <figure><a class="shot" href="img/ml-job.svg"><img src="img/ml-job.svg" alt="Monitor lab: what happens inside one run" width="1240" height="640" loading="lazy"></a><figcaption><b>Inside a Monitor lab run.</b> What one run does: the data and recipe are prepared first, then one T4 tests the prompted base, trains SFT and RLVR as LoRA adapters, and tests after each stage.</figcaption></figure>
+  <figure><a class="shot" href="img/ml-serving.svg"><img src="img/ml-serving.svg" alt="Monitor lab: how the dashboard is served on the laptop and on Vercel" width="1240" height="540" loading="lazy"></a><figcaption><b>How Monitor lab is served.</b> The same two programs run on your laptop and on Vercel. Only the laptop can start runs; the deployed dashboard reads published runs and nothing else.</figcaption></figure>
 </section>
 
 <section class="col" id="training">
@@ -750,6 +763,15 @@ if (!reduce && "IntersectionObserver" in window) {
   once.observe(walk);
 }
 }
+</script>
+<dialog class="zoom" id="zoom"><img alt="" id="zoomimg"><button type="button" id="zoomx">Close</button></dialog>
+<script>
+const zoom = document.getElementById("zoom"), zimg = document.getElementById("zoomimg");
+document.querySelectorAll("a.shot").forEach(a => a.addEventListener("click", e => {
+  if (!zoom.showModal) return; e.preventDefault(); zimg.src = a.href; zimg.alt = a.querySelector("img").alt; zoom.showModal();
+}));
+document.getElementById("zoomx").addEventListener("click", () => zoom.close());
+zoom.addEventListener("click", e => { if (e.target === zoom) zoom.close(); });
 </script>
 </body>
 </html>

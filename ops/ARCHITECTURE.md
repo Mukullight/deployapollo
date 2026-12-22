@@ -14,10 +14,16 @@ tool is free, and open source wherever an open-source option exists.
 | CI and deploys (`.github/workflows/ci.yml`) | green; deploys the changed projects to Vercel with the `VERCEL_TOKEN` secret |
 | Monitor lab dashboard | serves `results/monitor-lab`; test actions rebuilt from the pinned dataset, checked by fingerprint |
 | Watcher dashboard | serves `results/watcher-test-bench` (each payload is the run's own JSON) |
-| Security cascade dashboard | serves published Kaggle runs from `results/security-cascade` (none yet); tier 1 computed from the CI-warmed `data/` |
-| Side-task arena | environments, sandbox and checkers only (see the last section) |
+| Security cascade dashboard | serves `results/security-cascade` (one tier-1 run so far); tier 1 computed from the CI-warmed `data/` |
+| Side-task arena | environments, agent, insertion, monitors, analysis and dashboard built; serves `results/side-task-arena`; first model run launched on Kaggle |
 
 ## Shape
+
+![The platform: a control plane on the laptop, Kaggle, GitHub and Vercel](../docs/images/diagrams/platform.svg)
+
+![Lifecycle of a run, and each project's quality gates](../docs/images/diagrams/lifecycle.svg)
+
+Each project's write-up and README add two more: what happens inside one of its runs, and how its dashboard is served. All ten are drawn by [diagrams/build.py](diagrams/build.py); run it after changing the platform. The same shape in text:
 
 ```
  ┌──────────────── control plane (ops/compose.yaml, ports on 127.0.0.1) ───────────────┐
@@ -110,7 +116,7 @@ Free but not open source, kept because the projects already depend on them:
 
 ## Side-task arena: scope
 
-The environments, sandbox, shims and outcome checkers are written. Monitors, scoring, the dashboard and the
-comparison with injected trajectories can be built on them. Claude will not write the attack content (the side-task
-scenarios and the attacker instructions). The runner loads scenarios from a schema-checked file supplied by the
-project owner.
+Built: the environments, sandbox, shims and outcome checkers; the agent; insertion of labelled actions from a
+pinned public dataset into honest sessions; the rule tier, four context conditions and trajectory monitor; the
+analysis; and the dashboard. Claude will not write the attack content (the side-task scenarios and the attacker
+instructions). The runner loads scenarios from a schema-checked file supplied by the project owner; none ships.

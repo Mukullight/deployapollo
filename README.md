@@ -7,6 +7,12 @@ Live site (once published):
 - [CV (PDF)](docs/assets/Mukul_Namagiri_CV_Apollo.pdf)
 - [Cover letter (PDF)](docs/assets/Mukul_Namagiri_Cover_Letter_Apollo.pdf)
 
+## The four monitoring dashboards
+
+Write-ups for Monitor lab, the Watcher test bench, Security cascade and Side-task arena live in `docs/writeups/`. One platform runs all four, from a Kaggle GPU to a live dashboard ([ops/ARCHITECTURE.md](ops/ARCHITECTURE.md)):
+
+![The platform: a control plane on the laptop, Kaggle, GitHub and Vercel](docs/images/diagrams/platform.svg)
+
 ## Working on it
 
 Built with MkDocs and a custom theme (`theme/main.html`, `docs/assets/site.css`, `docs/assets/site.js`).

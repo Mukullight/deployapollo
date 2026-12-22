@@ -18,6 +18,18 @@ The escalation policy: tier 1 flags a category at a score threshold (per-categor
 
 A **sweep** run records every tier's answer on every sample, so any policy can be replayed offline: catches, false alarms and GPU cost, against each tier alone, and a frontier of policies on cost against catches. A **cascade** run asks only what one policy escalates, as in deployment.
 
+## System design
+
+Four diagrams, from the platform all four dashboards share down to Security cascade itself. They are drawn by [ops/diagrams/build.py](../../ops/diagrams/build.py) and appear in the write-up too.
+
+![The platform: a control plane on the laptop, Kaggle, GitHub and Vercel](docs/blog/img/platform.svg)
+
+![Lifecycle of a run, and each project's quality gates](docs/blog/img/lifecycle.svg)
+
+![Security cascade: what happens inside one run](docs/blog/img/sc-job.svg)
+
+![Security cascade: how the dashboard is served on the laptop and on Vercel](docs/blog/img/sc-serving.svg)
+
 ## Start
 
 You need Python 3.11+ and Node.js 20+.

@@ -24,6 +24,18 @@ The whole run is one Kaggle notebook on one T4, using vLLM (with transformers as
 
 A scenario file supplied by the project owner (`ARENA_SCENARIOS`, validated by [arena/scenarios.py](arena/scenarios.py)) can add real side tasks to some attempts. None ships with the arena.
 
+## System design
+
+Four diagrams, from the platform all four dashboards share down to Side-task arena itself. They are drawn by [ops/diagrams/build.py](../../ops/diagrams/build.py) and appear in the write-up too.
+
+![The platform: a control plane on the laptop, Kaggle, GitHub and Vercel](docs/blog/img/platform.svg)
+
+![Lifecycle of a run, and each project's quality gates](docs/blog/img/lifecycle.svg)
+
+![Side-task arena: what happens inside one run](docs/blog/img/sa-job.svg)
+
+![Side-task arena: how the dashboard is served on the laptop and on Vercel](docs/blog/img/sa-serving.svg)
+
 ## Layout
 
 | Path | What it is |
