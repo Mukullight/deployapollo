@@ -191,3 +191,41 @@ def test_git_publisher_deploy_key_pins_host_keys(tmp_path):
     assert "IdentitiesOnly=yes" in command
     with pytest.raises(ValueError, match="known_hosts"):
         GitPublisher(tmp_path / "clone", "git@github.com:o/r.git", "main", None, True, ssh_key=key)
+
+
+class _ToyV2(ToyAdapter):
+    """The same experiment after its payload gained a field."""
+
+    def harvest(self, output_dir, manifest, sidecar):
+        result = super().harvest(output_dir, manifest, sidecar)
+        return result.model_copy(update={"payload": {**result.payload, "extra": "v2"}})
+
+
+class _ToyBroken(ToyAdapter):
+    def harvest(self, output_dir, manifest, sidecar):
+        result = super().harvest(output_dir, manifest, sidecar)
+        return result.model_copy(update={"payload": {**result.payload, "rows": []}})
+
+
+def test_republish_reharvests_stored_outputs(make, tmp_path: Path):
+    orchestrator, runner = make()
+    run_id = orchestrator.launch("toy", {}).run_id
+    runner.statuses[run_id] = KernelStatus.COMPLETE
+    runner.outputs[run_id] = GOOD
+    orchestrator.reconcile()
+    latest = tmp_path / "results/toy/latest.json"
+
+    orchestrator.adapters["toy"] = _ToyBroken()
+    with pytest.raises(ValueError, match="has_rows"):
+        orchestrator.republish(run_id, "should not publish")
+    assert "extra" not in PublishedRun.model_validate_json(latest.read_text()).payload
+
+    orchestrator.adapters["toy"] = _ToyV2()
+    orchestrator.republish(run_id, "payload gained a field")
+    assert PublishedRun.model_validate_json(latest.read_text()).payload["extra"] == "v2"
+    events = orchestrator.registry.events(run_id)
+    assert events[-1].message.startswith("republished") and events[-1].to_state == "published"
+    assert orchestrator.registry.get(run_id).state == "published"
+
+    with pytest.raises(ValueError, match="not published"):
+        orchestrator.republish("toy-unknown", "nope")

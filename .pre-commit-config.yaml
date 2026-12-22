@@ -10,7 +10,7 @@ repos:
       - id: detect-private-key
         exclude: ^control-setting-projects/side-task-arena/arena/envs/base\.py$  # a fake key used as a canary
       - id: check-added-large-files
-        args: [--maxkb=2000]
+        args: [--maxkb=4000]  # published result files carry test cases
   - repo: local
     hooks:
       - id: ruff-check

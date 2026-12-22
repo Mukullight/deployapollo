@@ -7,6 +7,7 @@ running reconcile (or harvest) again.
 
 from __future__ import annotations
 
+import hashlib
 import json
 import logging
 import shutil
@@ -163,6 +164,34 @@ class Orchestrator:
         result = RunResult(metrics=row.metrics or {}, payload=payload, summary=f"approved: {reason}")
         self._publish(manifest, result, gates, row.mlflow_run_id)
         self.registry.transition(run_id, RunState.PUBLISHED, f"approved by a person: {reason}")
+
+    def republish(self, run_id: str, reason: str) -> None:
+        """Re-harvest a published run from its stored outputs with the current adapter, e.g. after its payload
+        gained a field. The run must still pass its gates; the original payload stays in the store untouched."""
+        row = self.registry.get(run_id)
+        if row is None or row.state != RunState.PUBLISHED.value:
+            raise ValueError(f"{run_id} is not published")
+        manifest = RunManifest.model_validate(row.manifest)
+        adapter = self.adapters[manifest.project]
+        prefix = run_key(manifest.project, run_id, "output/")
+        folder = self.work_dir / run_id / "republish"
+        shutil.rmtree(folder, ignore_errors=True)
+        for key in self.store.list(prefix):
+            path = folder / key[len(prefix) :]
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(self.store.get(key))
+        result = adapter.harvest(folder, manifest, self._sidecar(manifest))
+        gates = standard(adapter, result, self._previous(manifest))
+        failing = [g for g in gates if not g.passed and g.blocking]
+        if failing:
+            raise ValueError(f"{run_id} no longer passes: " + "; ".join(f"{g.name}: {g.detail}" for g in failing))
+        body = json.dumps(result.payload).encode()
+        version = hashlib.sha256(body).hexdigest()[:12]
+        self.store.put(run_key(manifest.project, run_id, f"republished/{version}/payload.json"), body)
+        self._publish(manifest, result, gates, row.mlflow_run_id)
+        self.registry.update(run_id, metrics=result.metrics, gates=[g.model_dump() for g in gates])
+        self.registry.note(run_id, f"republished ({version}): {reason}")
+        shutil.rmtree(folder, ignore_errors=True)
 
     def backfill(self, project: str) -> dict[str, str]:
         """Import runs made before the platform existed. Runs already imported are skipped."""

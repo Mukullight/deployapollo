@@ -22,6 +22,7 @@ from typing import Any
 
 from .config import Settings
 from .contracts import PublishedRun, ResultsIndex
+from .manifest import RunState
 from .projects import build, load_adapter, load_projects
 
 
@@ -85,6 +86,12 @@ def main(argv: list[str] | None = None) -> int:
     approve.add_argument("--reason", required=True)
     backfill = sub.add_parser("backfill")
     backfill.add_argument("project")
+    republish = sub.add_parser("republish", help="re-harvest published runs with the current adapter")
+    republish.add_argument("project")
+    republish.add_argument(
+        "--run", dest="run_ids", action="append", metavar="RUN_ID", help="default: every published run"
+    )
+    republish.add_argument("--reason", required=True)
     status = sub.add_parser("status")
     status.add_argument("--project")
     contracts = sub.add_parser("contracts")
@@ -132,6 +139,12 @@ def main(argv: list[str] | None = None) -> int:
         for project in targets:
             for run_id, outcome in orchestrator.backfill(project).items():
                 print(f"{project}  {run_id}: {outcome}")
+        return 0
+    if args.command == "republish":
+        published = orchestrator.registry.list(project=args.project, states={RunState.PUBLISHED})
+        for run_id in args.run_ids or [row.run_id for row in published]:
+            orchestrator.republish(run_id, args.reason)
+            print(f"{run_id}: republished")
         return 0
     if args.command == "status":
         for row in orchestrator.registry.list(project=args.project):

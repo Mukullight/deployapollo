@@ -110,6 +110,11 @@ def _checksums() -> dict[str, str]:
     return {name.strip(): digest for digest, name in pairs}
 
 
+def warm() -> list[pathlib.Path]:
+    """Download every file the dashboard reads. A deployment's filesystem is read-only, so CI runs this first."""
+    return [_download(path) for path in (RULE_FILE, *FILES.values())]
+
+
 @cache
 def rule_definitions() -> dict[str, str]:
     selected = json.loads(_download(RULE_FILE).read_text())["selected"]

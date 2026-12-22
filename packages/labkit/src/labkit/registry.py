@@ -119,6 +119,17 @@ class Registry:
             session.add(EventRow(run_id=run_id, at=now, from_state=current.value, to_state=to.value, message=message))
             return True
 
+    def note(self, run_id: str, message: str) -> None:
+        """Record an event that does not change the run's state."""
+        with Session(self.engine) as session, session.begin():
+            row = session.get(RunRow, run_id)
+            if row is None:
+                raise KeyError(run_id)
+            row.updated_at = _now()
+            session.add(
+                EventRow(run_id=run_id, at=row.updated_at, from_state=row.state, to_state=row.state, message=message)
+            )
+
     def update(self, run_id: str, **fields: Any) -> None:
         with Session(self.engine) as session, session.begin():
             session.execute(update(RunRow).where(RunRow.run_id == run_id).values(updated_at=_now(), **fields))

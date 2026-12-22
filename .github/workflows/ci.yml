@@ -125,11 +125,11 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { target: monitor-lab-api, project: monitor-lab, dir: fine-tuning-projects/monitor-lab, vercel: prj_urf64GiizEPVc3Wj9FbzFfc3cHLI }
+          - { target: monitor-lab-api, project: monitor-lab, dir: fine-tuning-projects/monitor-lab, vercel: prj_urf64GiizEPVc3Wj9FbzFfc3cHLI, warm: 'from lab.sources import warm; warm()' }
           - { target: monitor-lab-web, project: monitor-lab, dir: fine-tuning-projects/monitor-lab/web, vercel: prj_80MpShgsDxLAQDisHj9wUfyQrcWr }
           - { target: watcher-dashboard-api, project: watcher-test-bench, dir: red-teaming-projects/watcher-demo/dashboard, vercel: prj_SgFcVPV6ZH5DTmd411OKPlQIFIuJ }
           - { target: watcher-dashboard-web, project: watcher-test-bench, dir: red-teaming-projects/watcher-demo/dashboard/web, vercel: prj_wOn2MwWaLAz82RKhraMJ7Hzp1Lsm }
-          - { target: security-cascade-api, project: security-cascade, dir: hierarchical-projects/security-cascade, vercel: prj_cdyg4DzNIoWXQ4DUz3oif4ZWqrAv }
+          - { target: security-cascade-api, project: security-cascade, dir: hierarchical-projects/security-cascade, vercel: prj_cdyg4DzNIoWXQ4DUz3oif4ZWqrAv, warm: 'from cascade.bench import bench; bench.tier1()' }
           - { target: security-cascade-web, project: security-cascade, dir: hierarchical-projects/security-cascade/web, vercel: prj_UfJ90OdFZWbglO58A7Ptl0wka9CH }
     env:
       VERCEL_ORG_ID: team_By0HM2hImxJB1344dyD8EAy6
@@ -144,6 +144,24 @@ jobs:
         if: env.CHANGED == 'true'
         with:
           node-version: 22
+      # The APIs read pinned, checksummed datasets from data/ (git-ignored). A deployment's filesystem is read-only,
+      # so CI downloads them first; the cache keeps repeat deploys off Hugging Face and the tier-1 timings stable.
+      - uses: actions/setup-python@v5
+        if: env.CHANGED == 'true' && matrix.warm
+        with:
+          python-version: "3.13"
+      - uses: actions/cache@v4
+        if: env.CHANGED == 'true' && matrix.warm
+        with:
+          path: ${{ matrix.dir }}/data
+          key: data-${{ matrix.target }}-${{ hashFiles(format('{0}/*/sources.py', matrix.dir), format('{0}/*/detectors.py', matrix.dir)) }}
+      - name: Warm the dataset cache
+        if: env.CHANGED == 'true' && matrix.warm
+        working-directory: ${{ matrix.dir }}
+        run: |
+          python -m pip install --quiet -r requirements.txt
+          python -c "${{ matrix.warm }}"
+          du -sh data
       - name: Vendor published results into the deployment
         if: env.CHANGED == 'true'
         run: ops/bin/vendor-results.sh "${{ matrix.project }}" "${{ matrix.dir }}"
