@@ -13,7 +13,8 @@ tool is free, and open source wherever an open-source option exists.
 | Publishing | labkit-bot pushes to main with a repo-scoped SSH deploy key (`ops/state/deploy-key`, git-ignored) |
 | CI and deploys (`.github/workflows/ci.yml`) | green; deploys the changed projects to Vercel with the `VERCEL_TOKEN` secret |
 | Monitor lab dashboard | serves `results/monitor-lab`; test actions rebuilt from the pinned dataset, checked by fingerprint |
-| Watcher and Security cascade dashboards | deploy through CI unchanged; not yet reading `results/` for new runs |
+| Watcher dashboard | serves `results/watcher-test-bench` (each payload is the run's own JSON) |
+| Security cascade dashboard | serves published Kaggle runs from `results/security-cascade` (none yet); tier 1 computed from the CI-warmed `data/` |
 | Side-task arena | environments, sandbox and checkers only (see the last section) |
 
 ## Shape
