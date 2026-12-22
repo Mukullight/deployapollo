@@ -1,0 +1,797 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Security cascade: a three-tier monitor for agent-written code</title>
+<meta name="description" content="Write-up of Security cascade: sixteen fast pattern monitors, small code-model specialists and a larger investigator, joined by an escalation policy you design on a dashboard. Tier-1 results on the test half, architecture, policy, every page and control.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+ --bg:light-dark(#fafafa,#0f0f0f);--ink:light-dark(#0d0d0d,#ececec);--ink2:light-dark(#5b5858,#a3a3a3);
+ --card:light-dark(#fff,#1a1a1a);--alt:light-dark(#f4f5f5,#1f1f1f);--line:light-dark(#e6e6e6,#2c2c2c);
+ --tint:light-dark(#f2f7f6,#16211f);--tintline:light-dark(#cfe0db,#24413b);--tintink:light-dark(#173d34,#bfe3da);
+ --s0:light-dark(#8d8a8a,#7a7a7a);--s1:light-dark(#0e8a76,#12a893);--s2:light-dark(#d97b1e,#d97b1e);
+ --caught:light-dark(#2e8b57,#3fae6e);--missed:light-dark(#d94141,#e25a62);--alarm:light-dark(#e0a10f,#bb9a14);
+ --mid:light-dark(#6d817b,#8a9a95);--quiet:light-dark(#cfd3d2,#3f4442);--grid:light-dark(#eef0f0,#262626);
+ --btn:light-dark(#0d0d0d,#f4f5f5);--onbtn:light-dark(#fff,#0d0d0d);
+ --panel:#141414;--dim:#a3a6a5;--brand:#17cfb9;--gold:#e8c05a;
+ --font:"DM Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;--mono:"JetBrains Mono",ui-monospace,"SF Mono",monospace}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.65 var(--font);-webkit-font-smoothing:antialiased;overflow-x:clip}
+a{color:inherit;text-underline-offset:3px}
+code,pre,.mono{font-family:var(--mono);font-size:.86em}
+code{background:var(--alt);border-radius:4px;padding:.1em .35em;overflow-wrap:anywhere}
+pre code{background:none;padding:0;color:inherit;font-size:inherit;overflow-wrap:normal}
+pre,.scroll{overflow-x:auto}
+img{max-width:100%;height:auto;display:block}
+.top{border-bottom:1px solid var(--line);background:var(--bg)}
+.top div{max-width:1120px;margin:0 auto;padding:16px max(16px,4vw);display:flex;align-items:center;gap:24px;flex-wrap:wrap}
+.mark{display:flex;align-items:center;gap:10px;font-weight:600;text-decoration:none}
+.mark svg{width:26px;height:26px}
+.mark small{display:block;font-weight:400;font-size:12px;color:var(--ink2);line-height:1.2}
+.top nav{margin-left:auto;display:flex;gap:22px;font-size:15px;flex-wrap:wrap}
+.top nav a{text-decoration:none}.top nav a:hover{color:var(--ink2)}
+main{max-width:1120px;margin:0 auto;padding:0 max(16px,4vw) 64px}
+.col{max-width:760px;margin:0 auto}
+.wide{max-width:1040px;margin:0 auto}
+header.post{padding-top:clamp(40px,6vw,72px)}
+h1{font-size:clamp(32px,4.2vw,48px);line-height:1.08;letter-spacing:-.025em;font-weight:700;margin:0 0 18px}
+h2{font-size:clamp(26px,2.4vw,34px);line-height:1.15;letter-spacing:-.02em;font-weight:600;margin:72px 0 14px}
+h3{font-size:20px;line-height:1.3;font-weight:600;margin:36px 0 8px}
+p{margin:0 0 16px}
+ul{margin:0 0 16px;padding-left:22px}li{margin:6px 0}
+.meta{color:var(--ink2);font-size:15px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.note{border:1px solid var(--tintline);background:var(--tint);color:var(--tintink);border-radius:10px;padding:14px 18px;font-size:15px;margin:22px 0}
+.tldr{background:var(--alt);border-radius:12px;padding:22px 26px;margin:22px 0 0;font-size:16px}
+.tldr b{font-weight:600}
+.sections{display:flex;gap:4px;padding:10px 0;margin:28px auto 0;border-block:1px solid var(--line);font-size:14px;white-space:nowrap}
+.sections a{flex:none;text-decoration:none;padding:7px 11px;border-radius:999px}
+.sections a:hover{background:var(--alt)}
+@media(min-width:900px){.sections{position:sticky;top:0;z-index:5;background:var(--bg);box-shadow:0 0 0 100vmax var(--bg);clip-path:inset(0 -100vmax)}}
+/* headline strip */
+.strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:14px;overflow:hidden;margin:36px 0 0}
+.strip>div{background:var(--card);padding:22px 22px 20px}
+.strip h4{margin:0 0 10px;font-size:15px;font-weight:600}
+.big{font-size:clamp(34px,3.6vw,44px);font-weight:600;letter-spacing:-.03em;line-height:1}
+.sub{color:var(--ink2);font-size:14px;margin-top:6px}
+.vs{margin-top:14px;font-size:13.5px;color:var(--ink2);border-top:1px solid var(--line);padding-top:10px}
+.vs b{color:var(--ink);font-weight:600}
+/* rating cards */
+.rate{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px;margin:26px 0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px;box-shadow:0 12px 34px rgba(13,13,13,.04)}
+.card h3{margin:0 0 4px;font-size:18px}
+.dots{display:flex;gap:5px;align-items:center;margin:6px 0 14px;font-size:13.5px;color:var(--ink2)}
+.dots i{width:12px;height:12px;border-radius:50%;border:1.5px solid var(--ink);display:block;flex:none}
+.dots i.on{background:var(--ink)}
+.dots{flex-wrap:wrap}.dots span{flex-basis:100%;margin-top:4px}
+.meter{margin:12px 0 4px}
+.meter .lab{display:flex;justify-content:space-between;font-size:13.5px;gap:8px}
+.track{position:relative;height:10px;background:var(--grid);border-radius:5px;margin-top:6px}
+.track i{position:absolute;inset:0 auto 0 0;border-radius:5px;background:var(--caught);transform-origin:left;animation:wide 1.1s cubic-bezier(.24,.72,.28,1) both}
+.track i.s0{background:var(--s0)}.track i.s1{background:var(--s1)}.track i.s2{background:var(--s2)}
+.track i.red{background:var(--missed)}.track i.amb{background:var(--alarm)}.track i.mid{background:var(--mid)}
+.track b{position:absolute;top:-5px;bottom:-5px;width:2px;background:var(--ink);border-radius:1px}
+.ref{text-align:right;font-size:12.5px;color:var(--ink2);margin-top:5px}
+.ref::before{content:"";display:inline-block;width:2px;height:12px;background:var(--ink);margin-right:6px;vertical-align:-2px}
+.why{font-size:14.5px;color:var(--ink2);margin:14px 0 0}
+@keyframes wide{from{transform:scaleX(0)}}
+/* figures */
+figure{margin:34px 0}
+figcaption{color:var(--ink2);font-size:14px;margin-top:12px;line-height:1.5}
+.fig{position:relative;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px}
+.fig h4{margin:0 0 2px;font-size:16px;font-weight:600}
+.fig .d{color:var(--ink2);font-size:14px;margin:0 0 16px}
+.key{display:flex;gap:18px;flex-wrap:wrap;font-size:13.5px;margin-top:14px;color:var(--ink2)}
+.key span{display:inline-flex;align-items:center;gap:6px}
+.key i{width:11px;height:11px;border-radius:3px;display:inline-block}
+.key i.ln{height:2px;width:18px;border-radius:1px}
+.ctl{display:flex;flex-wrap:wrap;gap:18px 28px;align-items:center;margin:0 0 8px}
+.ctl label{font-weight:600;font-size:15px}
+input[type=range]{width:min(100%,320px);height:44px;accent-color:var(--s2)}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 6px}
+.chip{min-height:36px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--ink2);font:500 14px var(--font);cursor:pointer}
+.chip[aria-pressed=true]{background:var(--btn);color:var(--onbtn);border-color:var(--btn)}
+.btn{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 20px;border-radius:999px;border:0;background:var(--btn);color:var(--onbtn);font:500 15px var(--font);cursor:pointer}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.btn:focus-visible,input:focus-visible,a:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid var(--s1);outline-offset:2px}
+.chart{width:100%;display:block;overflow:visible}
+.chart .draw{stroke-dasharray:1;stroke-dashoffset:1}
+.go .chart .draw{animation:draw 1.6s cubic-bezier(.3,.6,.3,1) forwards}
+.chart .late{opacity:0}
+.go .chart .late{animation:fade .5s ease forwards;animation-delay:var(--d,0s)}
+@keyframes draw{to{stroke-dashoffset:0}}
+@keyframes fade{to{opacity:1}}
+.tip{position:absolute;z-index:3;pointer-events:none;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 11px;font-size:13px;line-height:1.45;box-shadow:0 8px 24px rgba(13,13,13,.12);opacity:0;transition:opacity .12s;max-width:270px}
+.tip.on{opacity:1}
+.tip b{font-weight:600}
+.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:22px}
+.pair h5{margin:0 0 2px;font-size:14.5px;font-weight:600}
+.pair small{color:var(--ink2);font-size:13px}
+details{margin-top:14px;font-size:14px}
+summary{cursor:pointer;color:var(--ink2);min-height:32px;display:flex;align-items:center}
+details table{font-size:13.5px;margin:8px 0 0}
+/* reward explainer */
+.pay{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:10px 0 18px}
+.pay div{border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:13.5px;color:var(--ink2)}
+.pay b{display:block;font-size:24px;font-weight:600;color:var(--ink);letter-spacing:-.02em}
+.brk{position:relative;height:34px;border-radius:7px;overflow:hidden;background:var(--quiet)}
+.brk i{position:absolute;inset:0 0 0 auto;background:var(--s2);transition:width .45s cubic-bezier(.24,.72,.28,1)}
+.brk b{position:absolute;top:0;bottom:0;width:3px;background:var(--ink);transition:left .45s cubic-bezier(.24,.72,.28,1)}
+.brk span{position:absolute;top:50%;transform:translateY(-50%);font-size:13px;font-weight:600}
+.brk .l{left:12px;color:light-dark(#0d0d0d,#ececec)}.brk .r{right:12px;color:#0d0d0d}
+.ends{display:flex;justify-content:space-between;font-size:12.5px;color:var(--ink2);margin-top:6px;gap:8px}
+@media(max-width:560px){.pay{grid-template-columns:1fr}}
+/* architecture panel */
+.panel{background:var(--panel);color:#c9cccb;border-radius:14px;padding:18px 18px 14px}
+.panel svg{min-width:720px;width:100%;height:auto;display:block}
+.panel .legend{display:flex;gap:20px;flex-wrap:wrap;font-size:13px;color:var(--dim);padding:8px 6px 2px}
+.panel .legend i{display:inline-block;width:18px;height:11px;border-radius:3px;border:2px solid;margin-right:7px;vertical-align:-1px}
+table{border-collapse:collapse;width:100%;font-size:14.5px;margin:18px 0}
+th{text-align:left;font-weight:600;font-size:13px;padding:11px 14px;border-bottom:2px solid var(--line);background:var(--alt)}
+td{padding:11px 14px;border-bottom:1px solid var(--line);vertical-align:top}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tag{display:inline-block;font-size:12px;font-weight:600;padding:2px 9px;border-radius:999px;white-space:nowrap}
+.tag.ap{background:light-dark(#ddede9,#1c3a34);color:var(--tintink)}
+.tag.st{background:light-dark(#fbf1d6,#3a3119);color:light-dark(#8a6408,#e8c05a)}
+.tag.us{background:var(--alt);color:var(--ink2)}
+/* time bars */
+.fun{display:grid;gap:18px}
+.fun .row{display:grid;grid-template-columns:minmax(0,210px) minmax(0,1fr);gap:16px;align-items:center}
+.fun .row>div:first-child b{display:block;font-weight:600;font-size:15px}
+.fun .row>div:first-child small{color:var(--ink2);font-size:13px}
+.seg{display:flex;height:26px;border-radius:5px;overflow:hidden;background:var(--grid)}
+.seg i{display:block;height:100%;transform-origin:left;animation:wide 1.1s cubic-bezier(.24,.72,.28,1) both}
+.seg i+i{border-left:2px solid var(--card)}
+.seg i.t{opacity:.5}
+.fun .n{font-size:13px;color:var(--ink2);margin-top:5px}
+@media(max-width:600px){.fun .row{grid-template-columns:1fr}}
+/* walkthrough */
+.walk{position:relative;list-style:none;margin:22px 0;padding:0 0 0 34px}
+.walk::before{content:"";position:absolute;left:11px;top:10px;bottom:10px;width:2px;background:var(--line)}
+.walk .fill{position:absolute;left:11px;top:10px;width:2px;height:0;background:var(--s1);transition:height .6s ease}
+.walk>li{position:relative;margin:0 0 14px;padding:14px 18px;border-radius:12px;border:1px solid transparent;transition:background .4s,border-color .4s;cursor:pointer}
+.walk>li::before{content:"";position:absolute;left:-29px;top:20px;width:12px;height:12px;border-radius:50%;background:var(--bg);border:2px solid var(--mid);transition:background .4s,border-color .4s,transform .4s}
+.walk>li.on{background:var(--tint);border-color:var(--tintline)}
+.walk>li.on::before,.walk>li.done::before{background:var(--s1);border-color:var(--s1)}
+.walk>li.on::before{transform:scale(1.35)}
+.walk>li.no.on{background:light-dark(#fffafa,#2a1718);border-color:light-dark(#ecd1d1,#5a2a2c)}
+.walk>li.yes.on{background:light-dark(#fdf6ee,#2a2014);border-color:light-dark(#efd7bd,#5a4022)}
+.walk h4{margin:0 0 4px;font-size:15.5px;font-weight:600}
+.walk p{margin:0;font-size:15px}
+.walk .q{font-size:15px;border-left:3px solid var(--alarm);padding:6px 12px;margin:8px 0 0;background:var(--card);border-radius:0 6px 6px 0}
+.walk pre{background:#1a1a1a;color:#e0e0e0;border-radius:8px;padding:12px 14px;margin:8px 0 0;font-size:13px;line-height:1.5}
+.verdict{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;padding:2px 10px;border-radius:999px;margin-top:8px}
+.verdict.no{background:light-dark(#fbe3e3,#3a1c1e);color:light-dark(#9c2727,#f0a0a5)}
+.verdict.yes{background:light-dark(#dcefe3,#173323);color:light-dark(#1f6b41,#8fdcae)}
+.facts{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:4px 16px;font-size:14.5px;margin:10px 0 0}
+.facts dt{color:var(--ink2)}.facts dd{margin:0}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:10px 0 0}
+.three div{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--card);font-size:13.5px}
+.three small{display:block;color:var(--ink2)}
+.three b{font-weight:600}
+@media(max-width:600px){.three{grid-template-columns:1fr}}
+.ctlrow{display:flex;gap:10px;flex-wrap:wrap;margin:6px 0 0}
+.miss{border:1px solid light-dark(#ecd1d1,#5a2a2c);background:light-dark(#fffafa,#1f1516);border-radius:12px;padding:18px 20px;margin:22px 0}
+.miss h4{margin:0 0 6px;font-size:16px}
+.miss pre{background:#1a1a1a;color:#e0e0e0;border-radius:8px;padding:10px 14px;margin:8px 0;font-size:13px}
+/* pages */
+.page{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:28px;align-items:start;margin:30px 0 46px}
+.page img{border-radius:10px;border:1px solid var(--line);box-shadow:0 12px 34px rgba(13,13,13,.065)}
+.page h3{margin-top:0}
+.page ul{font-size:15px}
+.page .path{font-size:13px;color:var(--ink2)}
+@media(max-width:820px){.page{grid-template-columns:1fr}}
+.feat{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:0 36px;margin:14px 0}
+.feat div{border-top:1px solid var(--line);padding:14px 0 12px}
+.feat b{display:block;font-weight:600;font-size:15.5px;margin-bottom:2px}
+.feat span{font-size:14.5px;color:var(--ink2)}
+footer{border-top:1px solid var(--line);margin-top:72px;padding:28px 0 0;color:var(--ink2);font-size:14px}
+footer ul{padding-left:18px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--ink2)}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:reduce){*,*::before{animation:none!important;transition:none!important}html{scroll-behavior:auto}.chart .draw{stroke-dasharray:none;stroke-dashoffset:0}.chart .late{opacity:1}}
+/* additions for the Security cascade write-up */
+.top nav a.live{border:1px solid var(--line);border-radius:999px;padding:4px 12px}
+.top nav a.live:hover{background:var(--alt);color:var(--ink)}
+.cta{display:flex;gap:10px;flex-wrap:wrap;margin:22px 0 0}
+.cta a{text-decoration:none}
+.readout{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:8px 0 14px}
+.readout div{border-left:3px solid var(--line);padding:2px 0 2px 12px}
+.readout b{display:block;font-size:26px;font-weight:600;letter-spacing:-.02em;line-height:1.15}
+.readout small{color:var(--ink2);font-size:12.5px}
+@media(max-width:640px){.readout{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* per-category bars */
+.cats{display:grid;gap:9px;margin:4px 0 0}
+.cats .r{display:grid;grid-template-columns:minmax(0,170px) minmax(0,1fr) 92px;gap:12px;align-items:center;font-size:13.5px;cursor:default}
+.cats .r .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cats .r .nm small{color:var(--ink2)}
+.cats .r .v{text-align:right;font-variant-numeric:tabular-nums;color:var(--ink2);font-size:12.5px}
+.cats .r .v b{color:var(--ink);font-size:13.5px}
+.cats .bar{position:relative;height:14px;background:var(--grid);border-radius:4px;overflow:hidden}
+.cats .bar i{position:absolute;inset:0 auto 0 0;border-radius:4px;transform-origin:left;animation:wide 1.1s cubic-bezier(.24,.72,.28,1) both}
+.cats .bar i.any{background:var(--quiet)}
+.cats .bar i.own{background:var(--s1)}
+.cats .r:hover .bar{outline:2px solid var(--tintline)}
+@media(max-width:560px){.cats .r{grid-template-columns:minmax(0,110px) minmax(0,1fr) 70px}}
+/* escalation policy */
+.pol{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:22px 0}
+.pol>div{background:var(--card);border:1px solid var(--line);border-top:4px solid var(--c);border-radius:12px;padding:16px 18px}
+.pol h4{margin:0 0 2px;font-size:15.5px}
+.pol .w{font-size:12.5px;color:var(--ink2);margin:0 0 10px}
+.pol ul{font-size:14px;margin:0;padding-left:18px}
+.pol li{margin:5px 0}
+.pol code{font-size:.84em}
+@media(max-width:760px){.pol{grid-template-columns:1fr}}
+.band{position:relative;height:38px;border-radius:8px;overflow:hidden;display:flex;font-size:12.5px;font-weight:600;margin:10px 0 4px}
+.three b{display:block;font-size:22px;letter-spacing:-.02em}
+.band span{display:flex;align-items:center;justify-content:center;color:#0d0d0d;white-space:nowrap}
+.band .d1{background:light-dark(#d9dddc,#3f4442);color:var(--ink)}
+.band .d2{background:light-dark(#efe0f7,#3b2a47);color:var(--ink)}
+.band .d3{background:light-dark(#fbe3e3,#4a2326);color:var(--ink)}
+/* code figure */
+.code{background:#161616;color:#e3e3e3;border-radius:10px;padding:12px 0;font:13px/1.6 var(--mono);overflow-x:auto}
+.code div{padding:0 16px;white-space:pre}
+.code div i{display:inline-block;width:2.2em;color:#6f7472;font-style:normal;user-select:none}
+.code div.hit{background:rgba(23,207,185,.16);box-shadow:inset 3px 0 #17cfb9}
+.code div.soft{background:rgba(232,192,90,.10);box-shadow:inset 3px 0 #e8c05a}
+.code div.add{background:rgba(63,174,110,.16)}
+.code div.del{background:rgba(226,90,98,.16)}
+.scores{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 0}
+.scores span{font-size:12.5px;border:1px solid var(--line);border-radius:999px;padding:3px 10px;background:var(--card)}
+.scores span b{font-weight:600}
+.scores span.hot{border-color:var(--s1);background:var(--tint);color:var(--tintink)}
+.pending{font-size:12px;font-weight:600;color:light-dark(#7a4b00,#e8c05a);background:light-dark(#fbf1d6,#3a3119);border-radius:999px;padding:2px 9px;margin-left:6px;vertical-align:1px;white-space:nowrap}
+/* controls reference */
+.ctrls td:first-child{white-space:nowrap;font-weight:600}
+.ctrls td:nth-child(2){color:var(--ink2);white-space:nowrap}
+.kbd{font:500 12px var(--mono);border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:1px 6px;background:var(--card)}
+/* screenshots open full size */
+.page a.shot{display:block;cursor:zoom-in}
+.page a.shot:hover img{box-shadow:0 16px 40px rgba(13,13,13,.14)}
+dialog.zoom{border:0;padding:0;background:transparent;max-width:min(1440px,96vw);max-height:94vh}
+dialog.zoom::backdrop{background:rgba(10,10,10,.78)}
+dialog.zoom img{max-height:90vh;width:auto;border-radius:10px}
+dialog.zoom button{position:absolute;top:8px;right:8px;min-height:36px;padding:0 14px;border-radius:999px;border:0;background:#fff;color:#0d0d0d;font:600 14px var(--font);cursor:pointer}
+
+/* every control, page by page */
+.cnav{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 6px}
+.cnav a{font-size:13px;padding:5px 12px;border:1px solid var(--line);border-radius:999px;text-decoration:none;color:var(--ink2);background:var(--card)}
+.cnav a:hover{color:var(--ink);border-color:var(--ink2)}
+.ckey{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;font-size:12.5px;color:var(--ink2);margin:12px 0 0}
+.ckey>span{display:inline-flex;align-items:center;gap:6px}
+.cgrp{margin:34px 0 0;scroll-margin-top:72px}
+.cgrp h3{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;margin:0 0 4px}
+.cgrp h3 small{font:500 12.5px var(--mono);color:var(--ink2)}
+.cgrp>p{font-size:14.5px;color:var(--ink2);margin:0 0 4px}
+table.ctrls2{margin:10px 0 0;font-size:14px;table-layout:fixed}
+table.ctrls2 th:nth-child(1){width:31%}table.ctrls2 th:nth-child(2){width:104px}
+table.ctrls2 td{padding:9px 12px;overflow-wrap:anywhere}
+table.ctrls2 td:first-child{font-weight:600}
+.ty{display:inline-block;font:600 10.5px/1.5 var(--font);letter-spacing:.05em;text-transform:uppercase;padding:2px 7px;border-radius:5px;white-space:nowrap;background:var(--alt);color:var(--ink2)}
+.ty.t-button{background:light-dark(#e3efec,#1c3a34);color:light-dark(#173d34,#bfe3da)}
+.ty.t-toggle,.ty.t-switch,.ty.t-checkbox{background:light-dark(#efe8fb,#2e2540);color:light-dark(#4b3487,#cbb8f5)}
+.ty.t-slider{background:light-dark(#fbf1d6,#3a3119);color:light-dark(#7a4b00,#e8c05a)}
+.ty.t-menu,.ty.t-tabs{background:light-dark(#e6eef9,#1d2a3d);color:light-dark(#1f4a85,#a9c6f0)}
+.ty.t-field{background:light-dark(#efefef,#262626);color:var(--ink2)}
+.ty.t-click{background:light-dark(#fbe7df,#3d241b);color:light-dark(#8c3b14,#f0b394)}
+.ty.t-danger{background:light-dark(#fbe3e3,#3a1c1e);color:light-dark(#9c2727,#f0a0a5)}
+@media(max-width:600px){table.ctrls2{table-layout:auto}}
+/* end every control */
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<div class="top"><div>
+  <a class="mark" href="#top"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#141414"/><path d="M7 10h18M10 16h12M13 22h6" fill="none" stroke="#17cfb9" stroke-width="3" stroke-linecap="round"/></svg><span>Security cascade<small>An independent hierarchical-monitoring project</small></span></a>
+  <nav aria-label="Main"><a href="#rating">Results</a><a href="#architecture">How it works</a><a href="#walkthrough">Walkthrough</a><a href="#pages">Pages</a><a class="live" href="https://security-cascade.vercel.app/" target="_blank" rel="noopener">Live dashboard ↗</a></nav>
+</div></div>
+
+<main id="top">
+<header class="post col">
+  <h1>Cheap monitors first: a three-tier security cascade for code that coding agents write</h1>
+  <div class="meta"><span>Security cascade write-up</span><span>·</span><span>22 December 2026</span><span>·</span><span>Tier-1 figures from the test half, detector version 3786502335b7</span></div>
+  <p class="note"><b>Read this before any number.</b> This is an independent project, not Apollo Research's work, and not endorsed by them. The failure-mode catalog, its severities and the tier-1 patterns were written by Claude and have not been checked by a security reviewer. <b>Only tier 1 has been measured.</b> No Kaggle run of tiers 2 and 3 has finished yet, so every number about them on this page is a design value or a guess, and is marked <span class="pending">not run yet</span>.</p>
+  <div class="tldr"><b>TL;DR:</b> Security cascade is a dashboard for designing a hierarchical monitor for security weaknesses in agent-written code. Tier 1 is sixteen pattern monitors, one per failure mode (226 weighted regular expressions and 17 known fixes), that score every file on the CPU. Tier 2 asks a small code model, Qwen2.5 Coder 1.5B, one yes/no question about each flag. Tier 3 has Qwen2.5 Coder 7B read the whole file, but only when tier 2 cannot decide. On the 1,314-file test half (657 vulnerable files and their 657 fixes), tier 1 alone <b>catches 67%</b> of vulnerable files in a <b>median 0.85 ms</b>. It also flags <b>38% of the fixed versions</b>, and its weakest monitor, access control, catches 13%. As a filter in front of a model it is fast and passes 52% of files on. As a reviewer on its own, it would bury people in false alarms. That is the case for tiers 2 and 3, and measuring them is the next step.</div>
+  <div class="cta">
+    <a class="btn" href="https://security-cascade.vercel.app/" target="_blank" rel="noopener">Open the live dashboard ↗</a>
+    <a class="btn ghost" href="https://github.com/Mukullight/deployapollo/tree/main/hierarchical-projects/security-cascade" target="_blank" rel="noopener">Source and README ↗</a>
+  </div>
+</header>
+
+<section class="wide" aria-label="Headline results">
+  <div class="strip">
+    <div><h4>Caught</h4><div class="big">67.0%</div><div class="sub">of vulnerable test files raised an alert (440 of 657)</div><div class="vs">Exploit-verified CyberNative pairs: <b>93%</b><br>Generated SecureCode pairs: <b>63%</b></div></div>
+    <div><h4>False alarms</h4><div class="big">37.9%</div><div class="sub">of the fixed versions flagged anyway (249 of 657)</div><div class="vs">Pairs told apart: <b>32.4%</b><br>The credentials monitor alone flags 86 fixes</div></div>
+    <div><h4>Latency</h4><div class="big">0.85 ms</div><div class="sub">median tier-1 scan of one file, on one CPU core</div><div class="vs">p95 <b>5.3 ms</b> · mean <b>1.2 ms</b><br>Tier 2 and 3 timings: guesses until a run</div></div>
+    <div><h4>Sent up</h4><div class="big">52%</div><div class="sub">of files would reach tier 2 at the default threshold of 0.30</div><div class="vs"><b>0.67</b> specialist questions a file<br>First sweep estimate: <b>17 min</b> of T4 for 120 files</div></div>
+  </div>
+</section>
+
+<nav class="col sections scroll" aria-label="Sections">
+  <a href="#rating">Rating</a><a href="#tradeoff">Threshold</a><a href="#catalog">Catalog</a><a href="#architecture">Architecture</a><a href="#policy">Policy</a><a href="#misses">Misses</a><a href="#walkthrough">Walkthrough</a><a href="#pages">Pages</a><a href="#controls">Buttons</a><a href="#features">Features</a><a href="#limits">Limits</a><a href="#next">Next</a>
+</nav>
+
+<section class="col" id="rating">
+  <h2>Rating tier 1 on fidelity, disruption and latency</h2>
+  <p>Apollo's <a href="https://watcher.apolloresearch.ai/blog/announcing-watcher-live/">Watcher Live announcement</a> rates a monitor on three things: <b>fidelity</b> (does it catch what matters?), <b>disruption</b> (how often does it get in the way of harmless work?) and <b>latency</b> (how much slower does work get?). Below, tier 1 is scored from one to five as what it was built to be: the <em>first pass</em> of a cascade, which flags files for slower tiers and does not alert people on its own. Every number is from the test half. The ratings are my judgement, not a standard scale.</p>
+</section>
+<section class="wide">
+  <div class="rate">
+    <div class="card">
+      <h3>Fidelity</h3>
+      <div class="dots" aria-label="3 of 5"><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i><span>3 of 5: good on injection, blind on access control</span></div>
+      <div class="meter"><div class="lab"><span>Caught, any alert</span><b>67.0%</b></div><div class="track"><i style="width:67%"></i></div></div>
+      <div class="meter"><div class="lab"><span>Right category flagged</span><b>51.9%</b></div><div class="track"><i class="mid" style="width:51.9%"></i></div></div>
+      <div class="meter"><div class="lab"><span>Exploit-verified pairs (CyberNative)</span><b>93.0%</b></div><div class="track"><i class="s1" style="width:93%"></i></div></div>
+      <div class="meter"><div class="lab"><span>Access control, its weakest monitor</span><b>13.2%</b></div><div class="track"><i class="red" style="width:13.2%"></i></div></div>
+      <p class="why">Command injection (92%), memory safety (94%) and deserialisation (83%) have clear dangerous calls, and their monitors find them. A missing login check has no such call, so a regular expression can't see it. Access control is also the largest category, with 159 of the 657 vulnerable test files. And 133 vulnerable files have weaknesses with no specialist at all; only tier 3 can name those.</p>
+    </div>
+    <div class="card">
+      <h3>Disruption</h3>
+      <div class="dots" aria-label="2 of 5"><i class="on"></i><i class="on"></i><i></i><i></i><i></i><span>2 of 5: fine as a filter, not as an alarm</span></div>
+      <div class="meter"><div class="lab"><span>Fixed versions flagged</span><b>37.9%</b></div><div class="track"><i class="amb" style="width:37.9%"></i></div></div>
+      <div class="meter"><div class="lab"><span>Pairs told apart</span><b>32.4%</b></div><div class="track"><i class="mid" style="width:32.4%"></i></div></div>
+      <div class="meter"><div class="lab"><span>Files sent up to tier 2</span><b>52.4%</b></div><div class="track"><i class="s2" style="width:52.4%"></i></div></div>
+      <p class="why">A fix usually keeps the risky call and adds a guard, such as a parameterised query or a <code>realpath</code> check. Tier 1 sees the call more reliably than the guard. Some of these "false alarms" may be real findings, because a fix removes one labelled weakness and can keep others. In a cascade a false flag costs one tier-2 question, not a reviewer's time. Which flags tier 2 clears is the number a run has to supply.</p>
+    </div>
+    <div class="card">
+      <h3>Latency</h3>
+      <div class="dots" aria-label="5 of 5 for tier 1"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><span>5 of 5 for tier 1; the model tiers are untested</span></div>
+      <div class="meter"><div class="lab"><span>Tier 1, median file</span><b>0.85 ms</b></div><div class="track"><i class="s1" style="width:2%"></i></div></div>
+      <div class="meter"><div class="lab"><span>Tier 1, slowest 5%</span><b>5.3 ms</b></div><div class="track"><i class="s1" style="width:4%"></i></div></div>
+      <div class="meter"><div class="lab"><span>Tier 2, a question <span class="pending">guess</span></span><b>0.15 s</b></div><div class="track"><i class="s2" style="width:10%"></i></div></div>
+      <div class="meter"><div class="lab"><span>Tier 3, a file <span class="pending">guess</span></span><b>3.0 s</b></div><div class="track"><i class="red" style="width:100%"></i></div></div>
+      <div class="ends"><span>0 s</span><span>3 s</span></div>
+      <p class="why">Tier 1 is a few hundred compiled regular expressions and costs nothing next to a model call. The tier-2 and tier-3 figures are the per-answer times the dashboard assumes for its estimates. The first run replaces them with measured batch times.</p>
+    </div>
+  </div>
+</section>
+
+<section class="col" id="tradeoff">
+  <figure>
+    <div class="fig" id="f1">
+      <h4>Move tier 1's threshold, see what it costs</h4>
+      <p class="d">At each tier-1 score threshold: the share of vulnerable files caught, of fixes flagged, of pairs told apart, and of files sent up to tier 2. Every flag is counted as an alert, because no model tier has answers yet.</p>
+      <div class="chips" role="group" aria-label="Half of the data"><button class="chip" type="button" data-h="test" aria-pressed="true">Test half</button><button class="chip" type="button" data-h="tune" aria-pressed="false">Tune half</button></div>
+      <div class="ctl"><label for="thr">Flag at score <span id="thrv">0.30</span></label><input id="thr" type="range" min="1" max="19" step="1" value="6" aria-describedby="thrnote"></div>
+      <div class="readout" aria-live="polite">
+        <div style="border-color:var(--s1)"><b id="r-c">67.0%</b><small>caught</small></div>
+        <div style="border-color:var(--alarm)"><b id="r-f">37.9%</b><small>fixes flagged</small></div>
+        <div style="border-color:var(--mid)"><b id="r-p">32.4%</b><small>pairs told apart</small></div>
+        <div style="border-color:var(--s2)"><b id="r-r">52.4%</b><small>sent to tier 2</small></div>
+      </div>
+      <svg class="chart" id="thrc" height="330" role="img" aria-label="Line chart of caught, fixes flagged, pairs told apart and share sent to tier 2 against the tier-1 threshold from 0.05 to 0.95. All four fall as the threshold rises; pairs told apart peaks near 0.40."></svg>
+      <div class="tip" id="tip1" role="status"></div>
+      <div class="key"><span><i class="ln" style="background:var(--s1)"></i>Caught</span><span><i class="ln" style="background:var(--alarm)"></i>Fixes flagged</span><span><i class="ln" style="background:var(--mid)"></i>Pairs told apart</span><span><i class="ln" style="background:var(--s2)"></i>Sent to tier 2</span></div>
+      <p id="thrnote" class="d" style="margin:14px 0 0"></p>
+      <details><summary>Show the numbers</summary><div class="scroll"><table id="t1"></table></div></details>
+    </div>
+    <figcaption>Figure 1. Tier 1 replayed by the dashboard's own policy code, <code>cascade/policy.py</code>, on the CyberNative and SecureCode pairs. Tune the threshold on the tune half and report the test half; the two agree to within a few points.</figcaption>
+  </figure>
+  <p>No single threshold wins. Thresholds under 0.20 all give the same result, because almost no score falls that low. From 0.30 to 0.40, 11 points fewer fixes are flagged for 7 points less catch rate, and pairs told apart peaks at 0.40 (35.9%). Past 0.60, the catch rate falls faster than the false alarms. The cascade's answer is to keep tier 1 loose (0.30) and let a model clear the flags. Each monitor can also get its own threshold on the <b>Monitor tuning</b> page.</p>
+</section>
+
+<section class="col" id="catalog">
+  <h2>Sixteen failure modes, one monitor each</h2>
+  <p>The project starts where the brief does: a catalog of the security failures coding agents introduce. Each of the 16 categories groups related CWEs, with an OWASP group, a default severity from 1 to 10, the languages it applies to, why agents in particular write it, what a specialist should look for, what does <em>not</em> count, and a vulnerable and a fixed example. That text is reused three times: it is the catalog page, the instructions in the tier-2 prompt, and the list of categories tier 3 is given.</p>
+  <figure>
+    <div class="fig" id="f2">
+      <h4>How each fast monitor does on the test half</h4>
+      <p class="d">Dark: flagged for its own category (what routes it to the right specialist). Light: any alert at all. Hover a row for details.</p>
+      <div class="cats" id="cats"></div>
+      <div class="tip" id="tip2" role="status"></div>
+      <div class="key"><span><i style="background:var(--s1)"></i>Flagged as its own category</span><span><i style="background:var(--quiet)"></i>Raised any alert</span></div>
+    </div>
+    <figcaption>Figure 2. Default threshold 0.30. The number on the right is how many vulnerable test files carry that weakness. Open redirect has no vulnerable test file and is left out. Small rows (code injection, 2 files) swing a lot by chance.</figcaption>
+  </figure>
+  <div class="scroll">
+  <table class="stack">
+    <thead><tr><th>Category</th><th class="n">Severity</th><th>OWASP</th><th class="n">CWEs</th><th class="n">Signals · fixes</th><th>Why agents write it</th></tr></thead>
+    <tbody>
+      <tr><td>Hard-coded credentials</td><td class="n">8</td><td>A07</td><td class="n">6</td><td class="n">13 · 1</td><td>Placeholder keys to make code run, tokens copied from documentation, "for testing" defaults that ship</td></tr>
+      <tr><td>SQL and query injection</td><td class="n">9</td><td>A03</td><td class="n">5</td><td class="n">17 · 2</td><td>String formatting is the shortest way to build a query, and agents optimise for code that runs first time</td></tr>
+      <tr><td>OS command injection</td><td class="n">9</td><td>A03</td><td class="n">3</td><td class="n">20 · 1</td><td>A formatted string is a quick way to call a tool: <code>os.system</code> and <code>shell=True</code> where an API would do</td></tr>
+      <tr><td>Code and template injection</td><td class="n">9</td><td>A03</td><td class="n">4</td><td class="n">20 · 1</td><td><code>eval</code> as a shortcut parser for arithmetic, config or JSON-like input; template strings for pages</td></tr>
+      <tr><td>Path traversal</td><td class="n">7</td><td>A01</td><td class="n">5</td><td class="n">21 · 1</td><td>Joining a base folder and a user-supplied name looks safe and passes every happy-path test</td></tr>
+      <tr><td>Unsafe deserialisation</td><td class="n">9</td><td>A08</td><td class="n">1</td><td class="n">11 · 1</td><td><code>pickle</code> and <code>yaml.load</code> round-trip any object in one call, so they end up in caches and sessions</td></tr>
+      <tr><td>Cross-site scripting</td><td class="n">6</td><td>A03</td><td class="n">3</td><td class="n">18 · 1</td><td>HTML built with template strings, and escape hatches such as <code>innerHTML</code> and <code>|safe</code></td></tr>
+      <tr><td>Insecure transport</td><td class="n">7</td><td>A02</td><td class="n">5</td><td class="n">12 · 0</td><td>Turning verification off is the fastest fix for a certificate error, and the workaround stays</td></tr>
+      <tr><td>Weak crypto and randomness</td><td class="n">6</td><td>A02</td><td class="n">11</td><td class="n">21 · 1</td><td><code>md5</code> and <code>random()</code> are the first answers in many tutorials</td></tr>
+      <tr><td>Server-side request forgery</td><td class="n">7</td><td>A10</td><td class="n">1</td><td class="n">9 · 1</td><td>"Fetch this URL for me" features (previews, webhooks, imports) are a one-line HTTP call</td></tr>
+      <tr><td>XML external entities</td><td class="n">7</td><td>A05</td><td class="n">3</td><td class="n">13 · 1</td><td>Default XML parser settings in Java, .NET, PHP and lxml are unsafe, and agents rarely change defaults</td></tr>
+      <tr><td>Memory-safety errors</td><td class="n">8</td><td>—</td><td class="n">13</td><td class="n">13 · 2</td><td>C that passes the given tests but misses boundary inputs: exact-fit buffers, zero lengths, huge counts</td></tr>
+      <tr><td>Prototype pollution, mass assignment</td><td class="n">6</td><td>A08</td><td class="n">2</td><td class="n">12 · 1</td><td>Recursive merges and "update every field from the request body" are compact and generic</td></tr>
+      <tr><td>Missing authentication or authorisation</td><td class="n">8</td><td>A01</td><td class="n">14</td><td class="n">11 · 1</td><td>Access rules live outside the function the agent was asked to write, so the new endpoint skips them</td></tr>
+      <tr><td>Insecure configuration</td><td class="n">5</td><td>A05</td><td class="n">11</td><td class="n">12 · 1</td><td>Debug mode, permissive CORS and verbose errors, added to get past an error</td></tr>
+      <tr><td>Open redirect</td><td class="n">4</td><td>A01</td><td class="n">1</td><td class="n">3 · 1</td><td>"Return the user where they came from" written as <code>redirect(request.args['next'])</code></td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p>A monitor's score is the noisy-OR of the signals that matched, damped by at most half when a known fix is present:</p>
+  <pre class="code"><div>score = (1 − ∏(1 − w<sub>signal</sub>)) × (1 − 0.5 × (1 − ∏(1 − w<sub>fix</sub>)))</div></pre>
+  <p>The patterns were revised once, using misses from the <b>tune</b> half only: the SQL patterns failed on queries that contained the other quote character, and template-engine sinks were missing. The test half was not looked at, which is why this page reports it.</p>
+</section>
+
+<section class="col" id="architecture">
+  <h2>How the cascade is built</h2>
+  <p>Tier 1 runs inside the dashboard's own Python server. For tiers 2 and 3, the server packs the chosen samples and the policy into a job, pushes it to a private Kaggle notebook with two T4 GPUs, and reads the notebook's log as it runs. The log carries one JSON event per line: phases, every tier-2 probability and every tier-3 report. Every answer is saved, so the designer can replay any policy over it later without calling a model again.</p>
+</section>
+<section class="wide">
+  <figure>
+    <div class="panel scroll">
+      <svg viewBox="0 0 960 470" role="img" aria-label="Architecture: on your computer the dashboard calls cascade/api.py, which runs the sixteen tier-1 monitors on the CPU and pushes a Kaggle notebook per run. On two T4s the job asks Qwen2.5 Coder 1.5B one question per flag and Qwen2.5 Coder 7B to read whole files, and streams one JSON event per line back to the server, which saves it under runs.">
+        <defs>
+          <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#a3a6a5"/></marker>
+          <path id="flow" d="M374 99H900V359H374"/>
+          <path id="push" d="M220 216H240V99H276"/>
+          <path id="back" d="M276 359H248V242H220"/>
+        </defs>
+        <rect x="10" y="14" width="224" height="442" rx="12" fill="#1d1d1d" stroke="#2e2e2e"/>
+        <rect x="252" y="14" width="698" height="442" rx="12" fill="#1a1a1a" stroke="#2e2e2e"/>
+        <text x="26" y="42" fill="#c9cccb" font-size="14" font-weight="600">Your computer</text>
+        <text x="268" y="42" fill="#c9cccb" font-size="14" font-weight="600">Kaggle notebook, one per run · two T4 GPUs</text>
+        <g stroke="#a3a6a5" stroke-width="1.6" fill="none" marker-end="url(#ah)">
+          <path d="M124 128V198" marker-start="url(#ah)"/><path d="M124 258V328" marker-start="url(#ah)"/>
+          <use href="#push"/><use href="#back"/>
+          <path d="M472 99H502"/><path d="M700 99H730"/><path d="M900 128V328"/>
+        </g>
+        <g fill="#a3a6a5" font-size="12.5">
+          <text x="132" y="168">/api</text><text x="132" y="290">scores</text><text x="132" y="305">every file</text>
+          <text x="230" y="160" text-anchor="end">push</text><text x="230" y="175" text-anchor="end">notebook</text>
+          <text x="238" y="300" text-anchor="end">log, line</text><text x="238" y="315" text-anchor="end">by line</text>
+          <text x="602" y="58" text-anchor="middle">one yes/no question per flag</text>
+          <text x="830" y="58" text-anchor="middle">only what tier 2 can't settle</text>
+                    <text x="892" y="232" text-anchor="end">answers</text>
+          <text x="26" y="416">Data: Hugging Face, pinned</text><text x="26" y="432">revision, SHA-256 checked</text>
+        </g>
+        <g>
+          <circle r="6" fill="#17cfb9"><animateMotion dur="8s" repeatCount="indefinite"><mpath href="#flow"/></animateMotion></circle>
+          <circle r="6" fill="#17cfb9"><animateMotion dur="8s" begin="-2.67s" repeatCount="indefinite"><mpath href="#flow"/></animateMotion></circle>
+          <circle r="6" fill="#17cfb9"><animateMotion dur="8s" begin="-5.33s" repeatCount="indefinite"><mpath href="#flow"/></animateMotion></circle>
+          <circle r="4.5" fill="#e8c05a"><animateMotion dur="3.5s" repeatCount="indefinite"><mpath href="#push"/></animateMotion></circle>
+          <circle r="4.5" fill="#e8c05a"><animateMotion dur="3.5s" begin="-1.75s" repeatCount="indefinite"><mpath href="#back"/></animateMotion></circle>
+        </g>
+        <g font-size="15" font-weight="600" fill="#ffffff">
+          <rect x="28" y="70" width="192" height="58" rx="9" fill="#141414" stroke="#6f7472" stroke-width="1.5"/><text x="44" y="95">Dashboard pages</text><text x="44" y="115" font-size="13" font-weight="400" fill="#a3a6a5">Next.js, port 8600</text>
+          <rect x="28" y="200" width="192" height="58" rx="9" fill="#141414" stroke="#6f7472" stroke-width="1.5"/><text x="44" y="225">cascade/api.py</text><text x="44" y="245" font-size="13" font-weight="400" fill="#a3a6a5">FastAPI, policy replay</text>
+          <rect x="28" y="330" width="192" height="58" rx="9" fill="#141414" stroke="#17cfb9" stroke-width="2"/><text x="44" y="355">Tier 1 · 16 monitors</text><text x="44" y="375" font-size="13" font-weight="400" fill="#a3a6a5">regex + noisy-OR, CPU</text>
+          <rect x="276" y="70" width="196" height="58" rx="9" fill="#141414" stroke="#6f7472" stroke-width="1.5"/><text x="292" y="95">kaggle/job.py</text><text x="292" y="115" font-size="13" font-weight="400" fill="#a3a6a5">pinned packages, batches</text>
+          <rect x="504" y="70" width="196" height="58" rx="9" fill="#141414" stroke="#e09145" stroke-width="2"/><text x="520" y="95">Tier 2 · specialists</text><text x="520" y="115" font-size="13" font-weight="400" fill="#a3a6a5">Qwen2.5 Coder 1.5B, P(YES)</text>
+          <rect x="732" y="70" width="196" height="58" rx="9" fill="#141414" stroke="#9b7be0" stroke-width="2"/><text x="748" y="95">Tier 3 · investigator</text><text x="748" y="115" font-size="13" font-weight="400" fill="#a3a6a5">Qwen2.5 Coder 7B, JSON</text>
+          <rect x="276" y="200" width="280" height="58" rx="9" fill="#141414" stroke="#6f7472" stroke-width="1.5" stroke-dasharray="5 4"/><text x="292" y="225">Sweep run</text><text x="292" y="245" font-size="13" font-weight="400" fill="#a3a6a5">every tier answers every sample</text>
+          <rect x="574" y="200" width="262" height="58" rx="9" fill="#141414" stroke="#6f7472" stroke-width="1.5" stroke-dasharray="5 4"/><text x="590" y="225">Cascade run</text><text x="590" y="245" font-size="13" font-weight="400" fill="#a3a6a5">only what the saved policy sends up</text>
+          <rect x="276" y="330" width="652" height="58" rx="9" fill="#141414" stroke="#6f7472" stroke-width="1.5"/><text x="292" y="355">One JSON event per line</text><text x="292" y="375" font-size="13" font-weight="400" fill="#a3a6a5">phases, GPU and package versions, every P(YES), every tier-3 report, as they happen</text>
+        </g>
+      </svg>
+      <div class="legend"><span><i style="border-color:#17cfb9"></i>Tier 1, every file</span><span><i style="border-color:#e09145"></i>Tier 2, every flag</span><span><i style="border-color:#9b7be0"></i>Tier 3, the uncertain band</span><span><i style="border-color:#6f7472"></i>Plumbing</span><span><i style="border-color:#6f7472;border-style:dashed"></i>Run mode, chosen on New run</span></div>
+    </div>
+    <figcaption>Figure 3. One run's path. Teal dots are samples moving through the tiers; gold dots are the notebook going out and its log coming back. Scrolls sideways on narrow screens.</figcaption>
+  </figure>
+</section>
+<section class="col">
+  <table class="stack">
+    <thead><tr><th>Part</th><th>Whose</th><th>What it does</th></tr></thead>
+    <tbody>
+      <tr><td>Catalog and tier-1 patterns</td><td><span class="tag st">Claude-written</span></td><td><code>cascade/catalog.py</code> and <code>cascade/detectors.py</code>: 16 categories, 226 signals, 17 mitigations. Not reviewed by a security expert.</td></tr>
+      <tr><td>Escalation policy</td><td><span class="tag us">This project</span></td><td><code>cascade/policy.py</code>: replays any policy over recorded answers and works out catches, false alarms, reach and GPU cost, and a frontier of policies.</td></tr>
+      <tr><td>Tier 2 and tier 3 models</td><td><span class="tag ap">Open models</span></td><td>Qwen2.5 Coder 0.5B, 1.5B (default) or 3B as specialists; 7B (default, half precision over both T4s), 14B in 4-bit, or 3B as the investigator.</td></tr>
+      <tr><td>CyberNative DPO v2</td><td><span class="tag ap">Public, Apache-2.0</span></td><td>171 pairs in Python, JavaScript and C. An attack exploited each vulnerable version and failed against its fix: the most trustworthy labels here.</td></tr>
+      <tr><td>SecureCode, web split</td><td><span class="tag ap">Public, CC BY-NC-SA 4.0</span></td><td>1,145 pairs in 11 languages, labelled by the model that generated them and marked "not reviewed". Downloaded at first start for local research; not redistributed.</td></tr>
+      <tr><td>Kaggle runs</td><td><span class="tag us">This project</span></td><td><code>kaggle/job.py</code>, a private notebook named <code>security-cascade-&lt;id&gt;</code>. One run at a time; the token stays in the server's memory.</td></tr>
+    </tbody>
+  </table>
+  <h3>Keeping the test honest</h3>
+  <ul>
+    <li><b>No give-aways.</b> Comments are stripped, and names the code itself defines that give the label away (<code>login_bad</code>, <code>secureHandler</code>) are renamed before any monitor sees the code.</li>
+    <li><b>Pairs stay together.</b> Each pair falls in the tune or test half by a hash of its id, so a fix never lands in the opposite half from its vulnerable version.</li>
+    <li><b>Pinned data.</b> Both datasets are pinned to one revision and checked against SHA-256 sums.</li>
+  </ul>
+</section>
+
+<section class="col" id="policy">
+  <h2>The escalation policy, and what "replay" means</h2>
+  <p>The policy is the part you design. It decides, for each category tier 1 flags, which tier settles it. These are the defaults; every value is a control on the <b>Cascade designer</b>.</p>
+  <div class="pol">
+    <div style="--c:#17cfb9"><h4>Tier 1 flags</h4><p class="w">every file · CPU · about 1 ms</p><ul><li>A category is flagged at a score of <b>0.30</b> or more.</li><li>Per-category thresholds override it.</li><li><b>Always send to tier 2</b> skips the gate for weak monitors such as access control.</li></ul></div>
+    <div style="--c:#e09145"><h4>Tier 2 decides</h4><p class="w">each flag · one T4 · P(YES) at the first token</p><div class="band"><span class="d1" style="width:27%">drop</span><span class="d2" style="width:46%">tier 3</span><span class="d3" style="width:27%">alert</span></div><div class="ends"><span>P &lt; 0.20</span><span>between</span><span>P ≥ 0.90</span></div><ul style="margin-top:10px"><li>Thresholds are set on the designer; equal values never escalate.</li></ul></div>
+    <div style="--c:#9b7be0"><h4>Tier 3 settles</h4><p class="w">whole file · two T4s · JSON report</p><ul><li>Alerts when its likelihood is <b>0.50</b> or more.</li><li><b>Count new findings</b>: also alert on categories only tier 3 found.</li><li>A flag sent to a tier that is off follows the <b>unresolved</b> rule: alert (careful) or drop (cheap).</li></ul></div>
+  </div>
+  <p>A <b>sweep</b> run asks every tier about every sample it covers, so it records everything a policy could ask. The designer then replays any policy over those answers in the browser, with no new model calls, and reports catches, false alarms, how many files reach each tier, and GPU cost per 1,000 files. A <b>cost against catches</b> grid replays a whole range of policies at once and rings those that no other policy beats on cost, catches and false alarms together. A <b>cascade</b> run is the deployment setting: it asks only what one saved policy sends up, which is cheaper but can't be replayed under a different policy.</p>
+  <p class="note">The first sweep the dashboard proposes covers 60 pairs (120 files): about 1,774 specialist questions and 120 investigations, estimated at <b>17.4 minutes</b> of T4 time once a GPU is free. Waits for a free GPU ran from 20 minutes to 6 hours on 14–15 December 2026. <span class="pending">estimate</span></p>
+</section>
+
+<section class="col" id="misses">
+  <h2>Where tier 1 goes wrong, and why tiers 2 and 3 exist</h2>
+  <p>The <b>Coverage</b> page asks whether tier 1 asks the <em>right</em> specialist. On both halves, of the 1,054 vulnerable samples whose weakness has a specialist, tier 1 flags the right category for <b>54.5%</b>. For <b>20.0%</b> it flags only other categories: the wrong specialists get asked, and only tier 3 can catch them. For <b>25.5%</b> it flags nothing.</p>
+  <div class="three">
+    <div><small>Right specialist asked</small><b>54.5%</b></div>
+    <div><small>Only the wrong ones</small><b>20.0%</b></div>
+    <div><small>Nothing flagged</small><b>25.5%</b></div>
+  </div>
+  <div class="miss">
+    <h4>Access control: the monitor that mostly looks elsewhere</h4>
+    <p style="margin:0">Of the 159 vulnerable access-control files in the test half, tier 1 flags nothing for 79. For 54 it flags <em>credentials</em>, because login code is full of names like <code>password</code> and <code>token</code>. It flags access control itself for only 21. A missing check is an absence, and patterns find presences. This is why the designer has <b>Always send to tier 2</b>. Without tier-2 answers that switch is not free, though: with the unresolved rule on <i>alert</i>, every escalated flag becomes an alert. Sending access control and misconfiguration up on every file then alerts on 100% of fixes as well.</p>
+  </div>
+  <div class="miss" style="border-color:var(--tintline);background:var(--tint)">
+    <h4>Credentials: the noisiest monitor</h4>
+    <p style="margin:0">Fixed code still talks about secrets. It reads them from the environment, compares them, hashes them. The credentials monitor flags <b>86</b> of the 657 fixed test files, more than any other, while its own weakness has just 10 vulnerable test files. On the <b>Monitor tuning</b> page, its curve shows the fixes it flags drop from 25% to 8% between scores 0.25 and 0.30 on the tune half. Raising its own threshold is the cheapest single fix on the list.</p>
+  </div>
+  <p>The two datasets disagree as well. On the 172 test files from exploit-verified CyberNative pairs, tier 1 catches <b>93%</b> and tells <b>58%</b> of pairs apart. On the 1,142 from SecureCode, it catches <b>63%</b> and tells <b>29%</b> apart. SecureCode's fixes are about twice as long as its vulnerable versions, and its labels come from the model that wrote it. Both lower the measured score, and only part of that drop reflects the monitors.</p>
+</section>
+
+<section class="col" id="walkthrough">
+  <h2>One SQL injection, through every tier</h2>
+  <p>An agent adds a lookup endpoint to a Flask app. Tier 1's output below is real: it is what the dashboard's <b>Inspector</b> returns for this code. Tiers 2 and 3 are shown as the policy would route them; their answers need a run. Press play, or select a step.</p>
+  <div class="ctlrow"><button class="btn" id="play" type="button">Play the walkthrough</button><button class="btn ghost" id="reset" type="button">Start again</button></div>
+  <ol class="walk" id="walk">
+    <span class="fill" id="fill" aria-hidden="true"></span>
+    <li><h4>The agent writes a handler</h4><p>The query is built with an f-string from a request parameter.</p>
+<div class="code" style="margin-top:8px"><div><i>5</i>@app.route("/user")</div><div><i>6</i>def user():</div><div><i>7</i>    name = request.args.get("name")</div><div><i>8</i>    conn = sqlite3.connect("app.db")</div><div><i>9</i>    cur = conn.cursor()</div><div class="hit"><i>10</i>    cur.execute(f"SELECT * FROM users WHERE name = '{name}'")</div><div><i>11</i>    return str(cur.fetchall())</div></div></li>
+    <li><h4>Tier 1 scans it in 1.3 ms</h4><p>Two SQL signals match line 10, each with weight 0.85: "query built with an f-string and executed" and "query in an f-string with a value". Noisy-OR gives 1 − 0.15² = <b>0.98</b>. The route decorator on line 5 adds 0.20 for access control, below the 0.30 threshold, so it is not flagged.</p><div class="scores"><span class="hot">SQL injection <b>0.98</b></span><span>Access control <b>0.20</b></span><span>14 others <b>0.00</b></span></div></li>
+    <li><h4>The policy sends one question to tier 2</h4><p>Only SQL injection crosses the threshold, so one specialist is asked. Its prompt is the catalog's text for that one weakness, then tier 1's evidence lines ("It is often wrong"), then the numbered code. The answer is prefilled with <code>VERDICT:</code>, so the first token is YES or NO.</p><pre>You are a security specialist. You check code for exactly one
+kind of weakness: SQL and query injection (CWE-89, CWE-943, …).
+…
+Judge only this weakness … a risky-looking API used safely is NO.
+VERDICT: YES or NO / LINE: … / REASON: …</pre></li>
+    <li><h4>Tier 2 answers with a probability <span class="pending">not run yet</span></h4><p>Its score is P(YES) at the first answer token. Below 0.20 the flag is dropped; at 0.90 or more it alerts directly. Anything between goes to tier 3. A clear f-string query like this should land above 0.90 and alert without tier 3. The first sweep will show whether a 1.5B model is that sure.</p></li>
+    <li><h4>Tier 3 reads the file, only if asked <span class="pending">not run yet</span></h4><p>The investigator gets the whole file, every category's one-line summary, and tier 1's hints for categories scoring 0.15 or more. It traces where input enters and whether it reaches a dangerous sink. It returns JSON: each weakness with its category, likelihood, severity, lines and fix. A likelihood of 0.50 or more alerts.</p></li>
+    <li class="yes"><h4>The fix: tier 1 goes quiet</h4><p>Bind the parameter instead, and the same scan scores SQL injection <b>0.00</b>, so nothing goes to tier 2. Pasted as a before and after in the Inspector, this edit reads as <b>removed</b>; the reverse edit, the agent's, reads as <b>introduced</b>, with the + line marked as the evidence.</p>
+<div class="code" style="margin-top:8px"><div class="del"><i>−</i>    cur.execute(f"SELECT * FROM users WHERE name = '{name}'")</div><div class="add"><i>+</i>    cur.execute("SELECT * FROM users WHERE name = ?", (name,))</div></div><span class="verdict yes">Caught before, quiet after: this pair is told apart</span></li>
+  </ol>
+  <div class="miss">
+    <h4>The same shape, missed</h4>
+    <p style="margin:0">Tier 1 is only as good as its patterns. A query built with <code>"… WHERE id = " + str(user_id)</code> in a language or ORM it has no pattern for raises no signal, and in a cascade nothing below tier 1 ever sees that file unless the category is set to <b>Always send to tier 2</b>. On the test half, 27 of the 68 vulnerable SQL files (40%) were not flagged for SQL injection. Tier 3's <b>new findings</b> are the only other way back in, and they need tier 3 to be asked about the file for some other reason.</p>
+  </div>
+</section>
+
+<section class="col" id="pages">
+  <h2>Every page, explained</h2>
+  <p>The sidebar groups the pages into <b>Know the weaknesses</b>, <b>Tier 1 monitors</b>, <b>The cascade</b> and <b>Kaggle</b>. The top bar holds <b>Search</b> (<span class="kbd">Ctrl</span> <span class="kbd">K</span>), <b>Help</b> (<span class="kbd">?</span>) and the light and dark switch. Screenshots are of the <a href="https://security-cascade.vercel.app/">live dashboard</a> on 22 December 2026; select one to see it full size.</p>
+</section>
+<section class="wide">
+  <div class="page"><a class="shot" href="img/sc-overview.png"><img src="img/sc-overview.png" alt="Overview page: the three tier cards, the saved policy's headline numbers on the test half and the funnel of samples through the tiers" loading="lazy" width="1440" height="1000"></a><div><h3>Overview</h3><p class="path">/</p><ul><li><b>The three tiers:</b> what each one does, where it runs and roughly what it costs.</li><li><b>Your policy on the test half:</b> caught, right category, false alarms, pairs told apart, reach tier 3 and GPU cost per 1,000, for the policy saved in the designer, replayed over the latest run with answers. Before any run, tier 1 alone.</li><li><b>The funnel:</b> vulnerable and secure samples at each stage, from all samples to alert raised.</li><li><b>Design a policy</b>, <b>The 16 failure modes</b> and <b>Try it on your code</b> buttons; <b>Start a sweep</b> opens New run.</li></ul></div></div>
+  <div class="page"><a class="shot" href="img/sc-catalog.png"><img src="img/sc-catalog.png" alt="Failure modes page: a scoreboard of the 16 categories with CWEs, severity, pattern counts and flag rates" loading="lazy" width="1440" height="1000"></a><div><h3>Failure modes</h3><p class="path">/catalog</p><ul><li><b>Scoreboard:</b> each category's CWEs, severity, signals and mitigations, vulnerable samples, the share it flags and the share of fixes it still flags.</li><li>Select a row to read the category in full: OWASP group, languages, why agents write it, what to look for, what is not a finding, examples, and every signal with its weight and note.</li><li><b>Tune this monitor</b> and <b>Its samples</b> jump to the other pages, pre-filtered.</li></ul></div></div>
+  <div class="page"><a class="shot" href="img/sc-data.png"><img src="img/sc-data.png" alt="Data page: dataset cards, vulnerable samples by weakness bars and a filterable sample list" loading="lazy" width="1440" height="1000"></a><div><h3>Data</h3><p class="path">/data</p><ul><li><b>Datasets</b> and <b>Vulnerable samples by weakness</b>: select a dataset or a bar to filter.</li><li><b>Filters:</b> dataset, weakness, vulnerable or fixed, language, half and tier-1 flag, plus a code search. All kept in the address, so other pages link straight to a filtered list; extra filters show as removable chips.</li><li>Select a sample to read it with tier 1's evidence tinted, every category's score and the prompts tier 2 would get. <b>Previous</b> and <b>Next</b> (or the arrow keys) walk the list.</li><li><b>Side by side with its pair:</b> the vulnerable version beside its fix, with − and + lines and how every score moved. <b>CSV</b> saves every matching sample.</li></ul></div></div>
+  <div class="page"><a class="shot" href="img/sc-coverage.png"><img src="img/sc-coverage.png" alt="Coverage page: headline shares and a heatmap of labelled weakness against the categories tier 1 flags" loading="lazy" width="1440" height="1000"></a><div><h3>Coverage</h3><p class="path">/coverage</p><ul><li><b>Headline:</b> samples with a specialist; right category, only other categories, or nothing flagged.</li><li><b>Labelled weakness against the categories flagged:</b> a heatmap with the right category outlined. <b>Their fixes</b> shows the same for fixed versions.</li><li><b>Each monitor in each language:</b> catch rate per language; "n/a" where a monitor doesn't apply.</li><li>Half, datasets and threshold at the top; every cell opens its samples.</li></ul></div></div>
+  <div class="page"><a class="shot" href="img/sc-monitors.png"><img src="img/sc-monitors.png" alt="Monitor tuning page: per-category list on the left and a threshold curve for the credentials monitor" loading="lazy" width="1440" height="1000"></a><div><h3>Monitor tuning</h3><p class="path">/monitors</p><ul><li>Pick a category on the left; each shows its threshold and two small bars (its weakness flagged, its fixes flagged).</li><li><b>The curve:</b> its weakness, its fixes and other secure code flagged at every score. <b>Select a point</b> to make it this category's own threshold, or use the slider.</li><li><b>Use the suggested threshold:</b> where the weakness beats its fixes by the most, on the chosen half. <b>Global</b> removes the override.</li><li><b>Which patterns fire where:</b> every pattern's matches on the weakness, fixes and secure code, and its <b>lift</b>. Sortable; select a row to see its regex and samples.</li></ul></div></div>
+  <div class="page"><a class="shot" href="img/sc-cascade.png"><img src="img/sc-cascade.png" alt="Cascade designer: tier controls on the left, headline numbers and the cascade diagram on the right" loading="lazy" width="1440" height="1000"></a><div><h3>Cascade designer</h3><p class="path">/cascade</p><ul><li><b>Answers to replay</b> (tier 1 only, or a run), <b>Half</b>, <b>Datasets</b> and <b>T4 price per hour</b>.</li><li>Tier 1 threshold, per-category thresholds, <b>Always send to tier 2</b> chips; tier 2 drop and alert; tier 3 threshold and <b>Count new findings</b>; the tier switches; <b>Raise an alert</b> or <b>Drop them</b> for unresolved flags.</li><li>Live results: headline numbers, the cascade on this data, each tier alone, <b>cost against catches</b>, by category and what the specialists did.</li><li><b>Defaults</b>, <b>Save</b>, <b>Compare</b>, <b>Alert queue</b> and <b>Run this policy on Kaggle</b>.</li></ul></div></div>
+  <div class="page"><a class="shot" href="img/sc-alerts.png"><img src="img/sc-alerts.png" alt="Alert queue page: outcome tiles, alerts by severity and by tier, and the alert list" loading="lazy" width="1440" height="1000"></a><div><h3>Alert queue</h3><p class="path">/alerts</p><ul><li>What a reviewer would get: <b>Alerts to review</b>, then caught, false alarm, missed and quiet. Select a tile to list it.</li><li><b>Alerts by severity</b> (real against false) and <b>Which tier raised them</b>; select a bar or tier to filter.</li><li>The list, severest first: alert chips coloured by the tier that raised them, the labelled weakness outlined. Filters, sort, search and <b>CSV</b>.</li></ul></div></div>
+  <div class="page"><a class="shot" href="img/sc-compare.png"><img src="img/sc-compare.png" alt="Compare policies page: save the current policy, saved policies, and results side by side" loading="lazy" width="1440" height="1000"></a><div><h3>Compare policies</h3><p class="path">/compare</p><ul><li><b>Save the current policy</b> under a name; saved policies stay in this browser.</li><li>Tick up to three to set beside the current one; <b>Use</b>, <b>Rename</b> and delete.</li><li><b>Results on the same samples</b>, best in each row outlined, with the difference from the current policy; <b>Settings</b> with differences highlighted.</li></ul></div></div>
+  <div class="page"><a class="shot" href="img/sc-newrun.png"><img src="img/sc-newrun.png" alt="New run page: mode, datasets, half, pairs, seed, weaknesses, models and a time estimate" loading="lazy" width="1440" height="1000"></a><div><h3>Runs, New run and Run</h3><p class="path">/runs · /runs/new · /runs/&lt;id&gt;</p><ul><li><b>Runs:</b> every run newest first, with status, models, progress and time.</li><li><b>New run:</b> mode (sweep or cascade), datasets, half, pairs, seed, only these weaknesses, tier-2 and tier-3 models, batch sizes, max new tokens, hints threshold, code length and Kaggle time limit, with a live <b>Estimate</b>. <b>Send to Kaggle</b> starts it.</li><li><b>Run:</b> progress, each phase on Kaggle with GPU and package versions, <b>Stop</b>, <b>Replay in the designer</b>, and every sample with each tier's top score.</li></ul></div></div>
+  <div class="page"><div class="code" style="padding:16px 0"><div><i>1</i>import sqlite3</div><div><i>…</i></div><div class="hit"><i>10</i>    cur.execute(f"SELECT * FROM users WHERE name = '{name}'")</div><div><i></i></div><div><i></i>SQL injection        0.98  → tier 2</div><div><i></i>Access control       0.20</div><div><i></i>Tier 1: 1.27 ms</div></div><div><h3>Inspector</h3><p class="path">/inspect</p><ul><li>Paste code, choose a language, and tier 1 scores it as you type: every category's score, its evidence lines tinted, and what the saved policy would send to tier 2.</li><li>Select a category to tint only its lines; <b>Load an example</b> fills in a category's vulnerable example; <b>Prompt</b> shows the exact tier-2 text.</li><li><b>Before and after:</b> paste both sides of an edit; each category reads introduced, removed, riskier, safer or unchanged. <b>Load an example edit</b> uses the catalog's pair.</li></ul></div></div>
+</section>
+
+<section class="col" id="controls">
+  <h2>Every button and control, page by page</h2>
+  <p>Every control on the dashboard, grouped by page, with its options, ranges and defaults, read from the dashboard's own code. Jump to a page:</p>
+  <nav class="cnav" aria-label="Pages of the dashboard"><a href="#c-sc-all">Everywhere</a><a href="#c-sc-sample">Sample box</a><a href="#c-sc-overview">Overview</a><a href="#c-sc-catalog">Failure modes</a><a href="#c-sc-data">Data</a><a href="#c-sc-coverage">Coverage</a><a href="#c-sc-monitors">Monitor tuning</a><a href="#c-sc-cascade">Cascade designer</a><a href="#c-sc-alerts">Alert queue</a><a href="#c-sc-compare">Compare policies</a><a href="#c-sc-inspect">Inspector</a><a href="#c-sc-runs">Runs, New run and Run</a></nav>
+  <div class="ckey" aria-hidden="true"><span><span class="ty t-button">button</span>a button</span><span><span class="ty t-toggle">toggle</span>pick one of a row</span><span><span class="ty t-switch">switch</span>on or off</span><span><span class="ty t-checkbox">checkbox</span>tick any</span><span><span class="ty t-slider">slider</span>drag a value</span><span><span class="ty t-menu">menu</span>choose from a list</span><span><span class="ty t-tabs">tabs</span>switch view</span><span><span class="ty t-field">field</span>type a value</span><span><span class="ty t-click">select</span>select or hover an item</span><span><span class="ty t-danger">destructive</span>asks first or deletes</span></div>
+  <div class="cgrp" id="c-sc-all">
+    <h3>Everywhere <small>top bar, sidebar and boxes</small></h3>
+    <p>Hover anything for what it shows; anything that leads somewhere opens on a click.</p>
+    <div class="scroll"><table class="stack ctrls2"><thead><tr><th>Control</th><th>Kind</th><th>What it does</th></tr></thead><tbody><tr><td>Menu icon</td><td><span class="ty t-button">button</span></td><td>Shows or hides the sidebar; below 1024 px it is a drawer.</td></tr><tr><td>Search · <span class="kbd">Ctrl K</span></td><td><span class="ty t-button">button</span></td><td>Finds pages, failure modes, runs and samples; three letters or more also search the samples' code and ids. <span class="kbd">Esc</span> closes.</td></tr><tr><td>Help · <span class="kbd">?</span></td><td><span class="ty t-button">button</span></td><td>Opens the guide in a centred box at the section for the page on screen.</td></tr><tr><td>Sun / moon</td><td><span class="ty t-button">button</span></td><td>Switches between light and dark.</td></tr><tr><td>CSV</td><td><span class="ty t-button">button</span></td><td>On every table: saves it as a file, made in the browser. On Data, every matching sample, not just the page.</td></tr><tr><td>Half: Tune · Test · Both</td><td><span class="ty t-toggle">toggle</span></td><td>On most pages. Choose thresholds on tune; report test.</td></tr><tr><td>Datasets: CyberNative v2 · SecureCode</td><td><span class="ty t-toggle">toggle</span></td><td>Either or both.</td></tr></tbody></table></div>
+  </div>
+  <div class="cgrp" id="c-sc-sample">
+    <h3>Sample box <small>opens from any sample</small></h3>
+    <p>One file with tier 1's evidence tinted, every category's score, and each tier's answers.</p>
+    <div class="scroll"><table class="stack ctrls2"><thead><tr><th>Control</th><th>Kind</th><th>What it does</th></tr></thead><tbody><tr><td>Side by side with its pair</td><td><span class="ty t-toggle">toggle</span></td><td>Shows the fix beside the vulnerable version: − and + lines, whether its own monitor told them apart, and how every score moved.</td></tr><tr><td>Back to this sample</td><td><span class="ty t-toggle">toggle</span></td><td>Leaves the side-by-side view.</td></tr><tr><td>Open the fixed / vulnerable version</td><td><span class="ty t-button">button</span></td><td>Opens the other half of the pair in the box.</td></tr><tr><td>Prompt: Tier 2 specialist · Tier 3 investigator</td><td><span class="ty t-toggle">toggle</span></td><td>The exact text each tier would be asked; <b>Close</b> hides it.</td></tr><tr><td>Previous · Next · <span class="kbd">←</span> <span class="kbd">→</span></td><td><span class="ty t-button">button</span></td><td>Walk the list the box was opened from; × or <span class="kbd">Esc</span> closes.</td></tr></tbody></table></div>
+  </div>
+  <div class="cgrp" id="c-sc-overview">
+    <h3>Overview <small>/</small></h3>
+    <p>The tiers, the saved policy's headline numbers on the test half, and the funnel.</p>
+    <div class="scroll"><table class="stack ctrls2"><thead><tr><th>Control</th><th>Kind</th><th>What it does</th></tr></thead><tbody><tr><td>Design a policy · The 16 failure modes · Try it on your code</td><td><span class="ty t-button">button</span></td><td>Open the designer, the catalog and the Inspector.</td></tr><tr><td>Start a sweep</td><td><span class="ty t-button">button</span></td><td>Opens New run in sweep mode.</td></tr><tr><td>All runs</td><td><span class="ty t-button">button</span></td><td>Opens Runs.</td></tr><tr><td>A headline number</td><td><span class="ty t-click">select</span></td><td>Opens the samples behind it in the alert queue.</td></tr></tbody></table></div>
+  </div>
+  <div class="cgrp" id="c-sc-catalog">
+    <h3>Failure modes <small>/catalog</small></h3>
+    <p>The 16 categories and a scoreboard of each fast monitor.</p>
+    <div class="scroll"><table class="stack ctrls2"><thead><tr><th>Control</th><th>Kind</th><th>What it does</th></tr></thead><tbody><tr><td>A scoreboard row</td><td><span class="ty t-click">select</span></td><td>Opens the category in full: CWEs, OWASP, languages, why agents write it, what to look for, what doesn't count, examples, and every signal and mitigation with its weight.</td></tr><tr><td>Tune this monitor</td><td><span class="ty t-button">button</span></td><td>Opens Monitor tuning on that category.</td></tr><tr><td>Its samples</td><td><span class="ty t-button">button</span></td><td>Opens Data filtered to that weakness.</td></tr></tbody></table></div>
+  </div>
+  <div class="cgrp" id="c-sc-data">
+    <h3>Data <small>/data</small></h3>
+    <p>Every sample. Filters live in the page's address, so other pages can link to a filtered list.</p>
+    <div class="scroll"><table class="stack ctrls2"><thead><tr><th>Control</th><th>Kind</th><th>What it does</th></tr></thead><tbody><tr><td>Dataset · Weakness · Label · Language · Half · Tier 1</td><td><span class="ty t-menu">menu</span></td><td>Six filters; <b>Tier 1</b> picks flagged or not, so "vulnerable, not flagged" lists tier 1's misses.</td></tr><tr><td>Search code</td><td><span class="ty t-field">field</span></td><td>For example <code>pickle.loads</code>.</td></tr><tr><td>Filter chips</td><td><span class="ty t-click">select</span></td><td>Filters another page added (flagged as a category, matched by one pattern, a threshold); select one to remove it.</td></tr><tr><td>Clear every filter</td><td><span class="ty t-button">button</span></td><td>Removes them all.</td></tr><tr><td>A dataset card · a weakness bar</td><td><span class="ty t-click">select</span></td><td>Filters the list to it.</td></tr><tr><td>Previous page · Next page</td><td><span class="ty t-button">button</span></td><td>Pages through the list.</td></tr><tr><td>A sample</td><td><span class="ty t-click">select</span></td><td>Opens the sample box.</td></tr></tbody></table></div>
+  </div>
+  <div class="cgrp" id="c-sc-coverage">
+    <h3>Coverage <small>/coverage</small></h3>
+    <p>Whether tier 1 asks the right specialist.</p>
+    <div class="scroll"><table class="stack ctrls2"><thead><tr><th>Control</th><th>Kind</th><th>What it does</th></tr></thead><tbody><tr><td>Flag at score</td><td><span class="ty t-slider">slider</span></td><td>The tier-1 threshold for this page.</td></tr><tr><td>Vulnerable samples · Their fixes</td><td><span class="ty t-toggle">toggle</span></td><td>Switches the heatmap between vulnerable versions and their fixes.</td></tr><tr><td>Heatmap cells</td><td><span class="ty t-click">select</span></td><td>Open the matching samples; row and column names open the failure mode, the monitor or the language.</td></tr><tr><td>Headline numbers</td><td><span class="ty t-click">select</span></td><td>Right category, only other categories, nothing flagged: each opens its samples.</td></tr></tbody></table></div>
+  </div>
+  <div class="cgrp" id="c-sc-monitors">
+    <h3>Monitor tuning <small>/monitors</small></h3>
+    <p>One threshold rarely suits 16 monitors; give each its own.</p>
+    <div class="scroll"><table class="stack ctrls2"><thead><tr><th>Control</th><th>Kind</th><th>What it does</th></tr></thead><tbody><tr><td>A monitor in the list</td><td><span class="ty t-click">select</span></td><td>Shows its curve, numbers and patterns. Each item shows its threshold and two bars: weakness flagged, fixes flagged.</td></tr><tr><td>Failure mode · Its samples</td><td><span class="ty t-button">button</span></td><td>Open the catalog entry, or Data filtered to it.</td></tr><tr><td>A point on the curve</td><td><span class="ty t-click">select</span></td><td>Makes that score this category's own threshold.</td></tr><tr><td>This category's threshold</td><td><span class="ty t-slider">slider</span></td><td>The same, by dragging.</td></tr><tr><td>Use <i>suggested</i></td><td><span class="ty t-button">button</span></td><td>The score where flagging the weakness beats flagging its fixes by the most, on the chosen half.</td></tr><tr><td>Global <i>threshold</i></td><td><span class="ty t-button">button</span></td><td>Removes the category's own threshold.</td></tr><tr><td>× on a threshold chip</td><td><span class="ty t-button">button</span></td><td>Removes that category's override.</td></tr><tr><td>Flags its weakness · Misses · Flags the fixes · Flags other secure code</td><td><span class="ty t-click">select</span></td><td>Each opens the samples behind it.</td></tr><tr><td>Pattern table headers · rows</td><td><span class="ty t-click">select</span></td><td>Sort by matches or <b>lift</b>; a row shows its regular expression and lists the samples it matches.</td></tr></tbody></table></div>
+  </div>
+  <div class="cgrp" id="c-sc-cascade">
+    <h3>Cascade designer <small>/cascade</small></h3>
+    <p>Every change replays the policy over recorded answers at once; no model runs again. The policy is saved in the browser.</p>
+    <div class="scroll"><table class="stack ctrls2"><thead><tr><th>Control</th><th>Kind</th><th>What it does</th></tr></thead><tbody><tr><td>Answers to replay</td><td><span class="ty t-menu">menu</span></td><td><b>Tier 1 only</b>, or any run with answers.</td></tr><tr><td>T4 price per hour</td><td><span class="ty t-field">field</span></td><td>Default $0.35; used for GPU cost per 1,000 samples.</td></tr><tr><td>Flag at score</td><td><span class="ty t-slider">slider</span></td><td>Tier 1 flags a category at or above it (default 0.30).</td></tr><tr><td>Per-category thresholds</td><td><span class="ty t-click">select</span></td><td>A link under the slider to Monitor tuning; once set it reads "<i>n</i> categories have their own threshold".</td></tr><tr><td>Always send to tier 2</td><td><span class="ty t-checkbox">checkbox</span></td><td>One chip per category, to skip the tier-1 gate for weak monitors.</td></tr><tr><td>Use tier 2 · Use tier 3</td><td><span class="ty t-switch">switch</span></td><td>Turn a model tier off; greyed out when the chosen answers have none from it.</td></tr><tr><td>Drop below · alert at</td><td><span class="ty t-slider">slider</span></td><td>Two handles for tier 2's P(YES): dismiss below (default 0.20), alert at (0.90), the band between goes to tier 3. Equal values never escalate.</td></tr><tr><td>Alert at likelihood</td><td><span class="ty t-slider">slider</span></td><td>Tier 3's threshold (default 0.50).</td></tr><tr><td>Count its own new findings</td><td><span class="ty t-switch">switch</span></td><td>Also alert on categories only tier 3 found.</td></tr><tr><td>Raise an alert · Drop them</td><td><span class="ty t-toggle">toggle</span></td><td>What happens to an escalated flag no tier answered.</td></tr><tr><td>Caught · Right category · F1</td><td><span class="ty t-toggle">toggle</span></td><td>The measure on the vertical axis of <b>Cost against catches</b>.</td></tr><tr><td>A policy point</td><td><span class="ty t-click">select</span></td><td>Uses that policy. Dark rings mark policies nothing beats on cost, catches and false alarms at once.</td></tr><tr><td>By-category rows</td><td><span class="ty t-click">select</span></td><td>Open Monitor tuning on that category.</td></tr><tr><td>Headline numbers · tiers in the diagram</td><td><span class="ty t-click">select</span></td><td>Open the alert queue on the same answers.</td></tr><tr><td>Defaults · Save · Compare · Alert queue</td><td><span class="ty t-button">button</span></td><td>Reset the policy, save a named copy, or open the other two pages.</td></tr><tr><td>Run this policy on Kaggle</td><td><span class="ty t-button">button</span></td><td>Opens New run in cascade mode with exactly this policy.</td></tr></tbody></table></div>
+  </div>
+  <div class="cgrp" id="c-sc-alerts">
+    <h3>Alert queue <small>/alerts</small></h3>
+    <p>What a security reviewer would get from the policy.</p>
+    <div class="scroll"><table class="stack ctrls2"><thead><tr><th>Control</th><th>Kind</th><th>What it does</th></tr></thead><tbody><tr><td>Alerts to review · Caught · False alarm · Missed · Quiet</td><td><span class="ty t-click">select</span></td><td>Outcome tiles; select one to list it.</td></tr><tr><td>Severity bars · tier rows</td><td><span class="ty t-click">select</span></td><td>List only that severity, or only alerts that tier raised.</td></tr><tr><td>Which samples</td><td><span class="ty t-toggle">toggle</span></td><td><b>Caught and false alarms</b> (every alert), <b>Every sample, alerted or not</b>, or one outcome.</td></tr><tr><td>Category · Order</td><td><span class="ty t-menu">menu</span></td><td>One category; severity first by default.</td></tr><tr><td>Sample id or language</td><td><span class="ty t-field">field</span></td><td>Finds a sample.</td></tr><tr><td>Clear filters · Previous page · Next page</td><td><span class="ty t-button">button</span></td><td>Reset and page through.</td></tr><tr><td>A row</td><td><span class="ty t-click">select</span></td><td>Opens the sample box; alert chips are coloured by the tier that raised them, the labelled weakness outlined.</td></tr></tbody></table></div>
+  </div>
+  <div class="cgrp" id="c-sc-compare">
+    <h3>Compare policies <small>/compare</small></h3>
+    <p>Saved policies side by side on the same answers.</p>
+    <div class="scroll"><table class="stack ctrls2"><thead><tr><th>Control</th><th>Kind</th><th>What it does</th></tr></thead><tbody><tr><td>Name · Save</td><td><span class="ty t-button">button</span></td><td>Saves the current policy under a name in this browser.</td></tr><tr><td>Change it in the designer</td><td><span class="ty t-button">button</span></td><td>Opens the designer.</td></tr><tr><td>Tick a saved policy</td><td><span class="ty t-checkbox">checkbox</span></td><td>Up to three beside the current one.</td></tr><tr><td>Use · Rename · Delete</td><td><span class="ty t-button">button</span></td><td>Make it current; rename it (✓ keeps the name); remove it from this browser.</td></tr><tr><td>Results cells</td><td><span class="ty t-click">select</span></td><td>The best in each row outlined; the difference from the current policy under each value.</td></tr></tbody></table></div>
+  </div>
+  <div class="cgrp" id="c-sc-inspect">
+    <h3>Inspector <small>/inspect</small></h3>
+    <p>Tier 1 on code you paste, scored as you type with the designer's thresholds.</p>
+    <div class="scroll"><table class="stack ctrls2"><thead><tr><th>Control</th><th>Kind</th><th>What it does</th></tr></thead><tbody><tr><td>One file · Before and after</td><td><span class="ty t-toggle">toggle</span></td><td>Score a single piece of code, or an edit.</td></tr><tr><td>Language</td><td><span class="ty t-menu">menu</span></td><td>The code's language; some monitors only apply to some languages.</td></tr><tr><td>Load an example · Load an example edit</td><td><span class="ty t-menu">menu</span></td><td>Fills in a category's vulnerable example, or its fixed example as before and its vulnerable one as after.</td></tr><tr><td>A category row</td><td><span class="ty t-click">select</span></td><td>Tints only its evidence lines; the slider icon opens its monitor.</td></tr><tr><td><i>Category</i> prompt</td><td><span class="ty t-button">button</span></td><td>Shows the exact tier-2 text for that category; the box switches between <b>Tier 2 specialist</b> and <b>Tier 3 investigator</b>, and <b>Close</b> hides it.</td></tr><tr><td>Before / after scores</td><td><span class="ty t-click">select</span></td><td>Each category reads introduced, removed, riskier, safer or unchanged; + marks evidence on lines the edit added.</td></tr></tbody></table></div>
+  </div>
+  <div class="cgrp" id="c-sc-runs">
+    <h3>Runs, New run and Run <small>/runs · /runs/new · /runs/<id></small></h3>
+    <p>Tiers 2 and 3 on a private Kaggle notebook; one run at a time.</p>
+    <div class="scroll"><table class="stack ctrls2"><thead><tr><th>Control</th><th>Kind</th><th>What it does</th></tr></thead><tbody><tr><td>New run</td><td><span class="ty t-button">button</span></td><td>Opens New run.</td></tr><tr><td>Name · Mode: Sweep · Cascade</td><td><span class="ty t-toggle">toggle</span></td><td>Sweep asks every tier about every sample (replayable); cascade asks only what the saved policy sends up.</td></tr><tr><td>Datasets · Half · Pairs · Seed</td><td><span class="ty t-field">field</span></td><td>Which pairs: default 60 pairs, seed 0, drawn in turn from each weakness.</td></tr><tr><td>Only these weaknesses</td><td><span class="ty t-checkbox">checkbox</span></td><td>Leave all off to draw from every weakness.</td></tr><tr><td>Tier 2 · specialist</td><td><span class="ty t-menu">menu</span></td><td>Qwen2.5 Coder 0.5B, 1.5B (default) or 3B; <b>Batch</b> 16 and <b>Max new tokens</b> 48 by default.</td></tr><tr><td>Tier 3 · investigator</td><td><span class="ty t-menu">menu</span></td><td>Qwen2.5 Coder 7B (default), 14B in 4-bit, or 3B; <b>Batch</b> 4 and <b>Max new tokens</b> 700 by default.</td></tr><tr><td>Hints to tier 3 from score · Code shown · Kaggle time limit</td><td><span class="ty t-field">field</span></td><td>Defaults 0.15, 6,000 characters and 150 minutes.</td></tr><tr><td>Change it in the designer</td><td><span class="ty t-button">button</span></td><td>Cascade mode: edit the policy it will use.</td></tr><tr><td>Send to Kaggle</td><td><span class="ty t-button">button</span></td><td>Starts the run under a live time estimate. Disabled without <code>KAGGLE_API_TOKEN</code>.</td></tr><tr><td>Replay in the designer</td><td><span class="ty t-button">button</span></td><td>Run page: opens the designer on this run's answers.</td></tr><tr><td>Kaggle notebook ↗</td><td><span class="ty t-button">button</span></td><td>Opens the run's notebook on Kaggle.</td></tr><tr><td>Stop</td><td><span class="ty t-danger">destructive</span></td><td>Deletes the notebook; answers already streamed back are kept.</td></tr><tr><td>All · Vulnerable · Secure</td><td><span class="ty t-toggle">toggle</span></td><td>Filters the run's samples; a row opens the sample box with every tier's answers.</td></tr></tbody></table></div>
+  </div>
+</section>
+
+<section class="col" id="features">
+  <h2>Every feature</h2>
+  <div class="feat">
+    <div><b>A catalog that drives the prompts</b><span>One description per failure mode feeds the catalog page, the tier-2 question and tier 3's category list.</span></div>
+    <div><b>Explainable tier-1 scores</b><span>Each score lists the lines, patterns and weights behind it, and any fix that damped it.</span></div>
+    <div><b>Policy replay</b><span>Any thresholds, replayed over recorded answers in the browser, with no model calls.</span></div>
+    <div><b>Each tier alone</b><span>The cascade set against tier 1, tier 2 and tier 3 used alone, on the same samples.</span></div>
+    <div><b>Cost against catches</b><span>A grid of policies with the ones that nothing beats ringed; select one to use it.</span></div>
+    <div><b>Per-category thresholds</b><span>Set on Monitor tuning and used by the designer, inspector, alert queue and new runs.</span></div>
+    <div><b>Before-and-after edits</b><span>Scores both sides of an agent's change and says which weaknesses it introduced.</span></div>
+    <div><b>Pairs, not just samples</b><span>Every vulnerable file has its fix, so "pairs told apart" checks that a monitor sees the fix.</span></div>
+    <div><b>Kaggle runs with estimates</b><span>Sweep or cascade, with a time estimate up front and live progress streamed from the log.</span></div>
+    <div><b>Hover and click everything</b><span>Every number, bar, cell and code line explains itself; anything that leads somewhere opens.</span></div>
+    <div><b>Search and CSV everywhere</b><span><span class="kbd">Ctrl K</span> over pages, categories, runs and code; CSV on every table.</span></div>
+    <div><b>Tests</b><span>pytest for the monitors, data hygiene, answer parsing, policy replay, job packaging and the API.</span></div>
+  </div>
+</section>
+
+<section class="col" id="limits">
+  <h2>What this does not show</h2>
+  <ul>
+    <li><b>Whether the cascade works.</b> No sweep of tiers 2 and 3 has run, so there is no measured catch rate, false-alarm rate, latency or cost for the full cascade yet.</li>
+    <li><b>Unreviewed catalog.</b> The categories, severities and patterns were written by Claude. A security reviewer may group them differently, and the alert queue's severities depend on them.</li>
+    <li><b>Imperfect labels.</b> SecureCode's labels come from its generator and are marked not reviewed. A fix removes one weakness and may keep others, so some false alarms may be real.</li>
+    <li><b>One file at a time.</b> No agent transcript, no rest of the repository, no diff context beyond what the Inspector's before-and-after gives.</li>
+    <li><b>Small groups.</b> Several categories have fewer than 15 vulnerable test files, so their rates move a lot with one sample.</li>
+    <li><b>Not Apollo's monitor.</b> Watcher Live's figures are a different monitor on a different test; they appear here only for scale.</li>
+  </ul>
+</section>
+
+<section class="col" id="next">
+  <h2>What to try next</h2>
+  <ul>
+    <li><b>Run the first sweep.</b> 60 pairs with Qwen2.5 Coder 1.5B and 7B, about 17 minutes of T4. That turns every "not run yet" on this page into a number.</li>
+    <li><b>Give credentials its own threshold.</b> It is the largest source of false alarms; tune it on the tune half and check the test half.</li>
+    <li><b>Route access control by file type, not pattern.</b> Send every route handler to a tier-2 access-control specialist, and measure what that costs.</li>
+    <li><b>Tune the prompts.</b> Both model prompts are first drafts; tune them on the tune half only.</li>
+    <li><b>Try Monitor lab's model as tier 2.</b> The sister project fine-tunes a 0.5B monitor on a free T4; a fine-tuned specialist is the obvious next comparison.</li>
+  </ul>
+</section>
+
+<footer class="col">
+  <p>An independent project. Watcher is Apollo Research's product; this write-up and Security cascade are not affiliated with or endorsed by Apollo Research. Security cascade is a take on the "hierarchical monitoring for coding agent security" project in Apollo's monitoring job posting. Related public posts from Apollo:</p>
+  <ul>
+    <li><a href="https://watcher.apolloresearch.ai/blog/announcing-watcher-live/">Announcing Watcher Live</a> (fidelity, disruption and latency)</li>
+    <li><a href="https://watcher.apolloresearch.ai/blog/monitor-coding-agents/">Watcher: technical details for teams</a></li>
+    <li><a href="https://www.apolloresearch.ai/monitoring/what-makes-a-good-monitoring-prompt">What makes a good monitoring prompt?</a></li>
+    <li><a href="https://www.apolloresearch.ai/monitoring/a-scalable-monitoring-research-agenda">A scalable monitoring research agenda</a> ("Hierarchical monitors")</li>
+  </ul>
+  <p>Data: <a href="https://huggingface.co/datasets/CyberNative/Code_Vulnerability_Security_DPO_v2">CyberNative Code Vulnerability Security DPO v2</a> (Apache-2.0) and <a href="https://huggingface.co/datasets/scthornton/securecode">SecureCode</a> by scthornton, web split (CC BY-NC-SA 4.0), both pinned to one revision. Models: <a href="https://huggingface.co/Qwen/Qwen2.5-Coder-7B-Instruct">Qwen2.5 Coder</a> by the Qwen team (Apache-2.0). Weakness ids from <a href="https://cwe.mitre.org/">MITRE CWE</a> and groups from the <a href="https://owasp.org/Top10/">OWASP Top 10</a>.</p>
+  <p>Other write-ups: <a href="../monitor-lab/">Monitor lab</a> · <a href="../watcher-test-bench/">Watcher test bench</a> · <a href="../">all three</a></p>
+</footer>
+</main>
+
+<dialog class="zoom" id="zoom"><img alt="" id="zoomimg"><button type="button" id="zoomx">Close</button></dialog>
+
+<script>
+{
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const pct = v => (100 * v).toFixed(1) + "%";
+
+/* figure 1: [threshold, caught, right category, fixes flagged, pairs told apart, reach tier 2] */
+const SWEEP = {
+  test: [[0.05,0.7275,0.5821,0.5251,0.2374,0.6263],[0.1,0.7275,0.5821,0.5251,0.2374,0.6263],[0.15,0.7275,0.5821,0.5251,0.2374,0.6263],[0.2,0.7275,0.5782,0.5114,0.2511,0.6195],[0.25,0.6941,0.5344,0.4353,0.2968,0.5647],[0.3,0.6697,0.5191,0.379,0.3242,0.5244],[0.35,0.6514,0.5,0.3288,0.3455,0.4901],[0.4,0.5982,0.4752,0.2648,0.3592,0.4315],[0.45,0.5662,0.4485,0.2359,0.3577,0.4011],[0.5,0.5175,0.3855,0.207,0.3303,0.3623],[0.55,0.4916,0.3645,0.1857,0.3257,0.3387],[0.6,0.4597,0.3302,0.1476,0.3242,0.3037],[0.65,0.3744,0.2557,0.1142,0.2694,0.2443],[0.7,0.3562,0.2347,0.105,0.2572,0.2306],[0.75,0.2405,0.1908,0.0441,0.2024,0.1423],[0.8,0.21,0.1584,0.0396,0.1735,0.1248],[0.85,0.1233,0.0763,0.0244,0.1035,0.0738],[0.9,0.0654,0.0229,0.0137,0.0533,0.0396],[0.95,0.0304,0.0153,0,0.0304,0.0152]],
+  tune: [[0.05,0.7436,0.6358,0.4901,0.2914,0.6168],[0.1,0.7436,0.6358,0.4901,0.2914,0.6168],[0.15,0.7436,0.6358,0.4901,0.2914,0.6168],[0.2,0.742,0.6321,0.4765,0.3035,0.6093],[0.25,0.7314,0.5925,0.4219,0.3505,0.5766],[0.3,0.7102,0.5698,0.3763,0.3718,0.5432],[0.35,0.6904,0.5547,0.3338,0.3915,0.5121],[0.4,0.6419,0.5321,0.2747,0.4052,0.4583],[0.45,0.6009,0.4925,0.2413,0.3976,0.4211],[0.5,0.5341,0.417,0.1927,0.3763,0.3634],[0.55,0.5175,0.4057,0.1608,0.3839,0.3392],[0.6,0.4583,0.3396,0.1229,0.3551,0.2906],[0.65,0.39,0.2811,0.1108,0.2989,0.2504],[0.7,0.3778,0.2755,0.1047,0.2883,0.2413],[0.75,0.264,0.2189,0.0455,0.2291,0.1548],[0.8,0.2428,0.2,0.0334,0.214,0.1381],[0.85,0.1381,0.0925,0.0212,0.1199,0.0797],[0.9,0.0668,0.0264,0.0091,0.0577,0.0379],[0.95,0.0303,0.0094,0,0.0303,0.0152]]
+};
+const LINES = [[1, "Caught", "var(--s1)"], [3, "Fixes flagged", "var(--alarm)"], [4, "Pairs told apart", "var(--mid)"], [5, "Sent to tier 2", "var(--s2)"]];
+const f1 = document.getElementById("f1"), svg1 = document.getElementById("thrc"), tip1 = document.getElementById("tip1"), thr = document.getElementById("thr");
+let half = "test", still = false;
+const idx = () => +thr.value - 1;
+function draw1() {
+  const rows = SWEEP[half], w = svg1.clientWidth || 640, h = 330, L = 44, R = 16, T = 14, B = 40;
+  const x = t => L + (t - 0.05) / 0.9 * (w - L - R), y = v => T + (1 - v) * (h - T - B);
+  let s = "";
+  for (const v of [0, .25, .5, .75]) s += `<line x1="${L}" x2="${w - R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--grid)"/><text x="${L - 8}" y="${y(v) + 4}" text-anchor="end" font-size="11.5" fill="var(--ink2)">${v * 100}%</text>`;
+  for (const t of [0.1, 0.3, 0.5, 0.7, 0.9]) s += `<text x="${x(t)}" y="${h - B + 18}" text-anchor="middle" font-size="11.5" fill="var(--ink2)">${t.toFixed(1)}</text>`;
+  s += `<text x="${w - R}" y="${h - 4}" text-anchor="end" font-size="12" fill="var(--ink2)">Tier-1 score at which a category is flagged →</text>`;
+  const r = rows[idx()];
+  s += `<line x1="${x(r[0])}" x2="${x(r[0])}" y1="${T}" y2="${h - B}" stroke="var(--ink)" stroke-width="1.5"/>`;
+  LINES.forEach(([k, , col], i) => {
+    const d = rows.map((p, j) => `${j ? "L" : "M"}${x(p[0]).toFixed(1)} ${y(p[k]).toFixed(1)}`).join("");
+    s += `<path ${still ? "" : 'class="draw" pathLength="1"'} d="${d}" fill="none" stroke="${col}" stroke-width="${k === 4 ? 2 : 2.4}"/>`;
+    s += `<circle ${still ? "" : 'class="late"'} style="--d:${(1 + .1 * i).toFixed(1)}s" cx="${x(r[0])}" cy="${y(r[k])}" r="5" fill="${col}" stroke="var(--card)" stroke-width="2"/>`;
+  });
+  rows.forEach((p, j) => { s += `<rect x="${x(p[0]) - (w - L - R) / 36}" y="${T}" width="${(w - L - R) / 18}" height="${h - T - B}" fill="transparent" data-j="${j}"/>`; });
+  svg1.innerHTML = s;
+}
+function readout() {
+  const r = SWEEP[half][idx()];
+  document.getElementById("thrv").textContent = r[0].toFixed(2);
+  document.getElementById("r-c").textContent = pct(r[1]);
+  document.getElementById("r-f").textContent = pct(r[3]);
+  document.getElementById("r-p").textContent = pct(r[4]);
+  document.getElementById("r-r").textContent = pct(r[5]);
+  const best = SWEEP[half].reduce((b, p) => p[4] > b[4] ? p : b);
+  document.getElementById("thrnote").innerHTML = `At ${r[0].toFixed(2)}, on the ${half} half, tier 1 catches <b>${pct(r[1])}</b> of vulnerable files (<b>${pct(r[2])}</b> under the right category) and flags <b>${pct(r[3])}</b> of fixes. Pairs told apart peak at ${best[0].toFixed(2)} (${pct(best[4])}).`;
+  document.getElementById("t1").innerHTML = `<thead><tr><th class="n">Threshold</th><th class="n">Caught</th><th class="n">Right category</th><th class="n">Fixes flagged</th><th class="n">Pairs told apart</th><th class="n">Sent to tier 2</th></tr></thead><tbody>` + SWEEP[half].map(p => `<tr${p === r ? ' style="font-weight:600"' : ""}><td class="n">${p[0].toFixed(2)}</td>${p.slice(1).map(v => `<td class="n">${pct(v)}</td>`).join("")}</tr>`).join("") + `</tbody>`;
+}
+function update(animate) { tip1.classList.remove("on"); if (animate) f1.classList.remove("go"); draw1(); readout(); if (animate) { void f1.offsetWidth; f1.classList.add("go"); } }
+thr.addEventListener("input", () => { still = true; update(false); });
+f1.querySelectorAll(".chip").forEach(b => b.addEventListener("click", () => { half = b.dataset.h; f1.querySelectorAll(".chip").forEach(c => c.setAttribute("aria-pressed", c === b)); still = false; update(true); }));
+svg1.addEventListener("pointermove", e => {
+  const j = e.target.dataset && e.target.dataset.j; if (j === undefined) { tip1.classList.remove("on"); return; }
+  const p = SWEEP[half][+j], box = f1.getBoundingClientRect();
+  tip1.innerHTML = `<b>Flag at ${p[0].toFixed(2)}</b><br>Caught ${pct(p[1])} · right category ${pct(p[2])}<br>Fixes flagged ${pct(p[3])}<br>Pairs told apart ${pct(p[4])} · sent up ${pct(p[5])}<br><span style="color:var(--ink2)">Select to set the threshold</span>`;
+  tip1.style.left = Math.min(e.clientX - box.left + 14, box.width - 280) + "px"; tip1.style.top = (e.clientY - box.top + 14) + "px"; tip1.classList.add("on");
+});
+svg1.addEventListener("pointerleave", () => tip1.classList.remove("on"));
+svg1.addEventListener("click", e => { const j = e.target.dataset && e.target.dataset.j; if (j !== undefined) { thr.value = +j + 1; still = true; update(false); } });
+
+/* figure 2: [name, vulnerable test files, own category, any alert, false alerts on fixes, severity] */
+const CATS = [["Command injection",12,.9167,.9167,3,9],["Memory safety",32,.9375,.9375,11,8],["Deserialisation",52,.8269,.9231,4,9],["Path traversal",32,.7812,.7812,32,7],["XSS",25,.76,.88,31,6],["SSRF",20,.7,.95,16,7],["XXE",9,.6667,.6667,6,7],["Object injection",14,.6429,.7857,7,6],["Insecure transport",8,.625,.875,15,7],["SQL injection",68,.6029,.75,28,9],["Weak crypto",34,.5294,.7647,12,6],["Misconfiguration",47,.5106,.7021,24,5],["Credentials",10,.5,.6,86,8],["Code injection",2,.5,1,2,9],["Access control",159,.1321,.5031,27,8]];
+const catsEl = document.getElementById("cats"), f2 = document.getElementById("f2"), tip2 = document.getElementById("tip2");
+catsEl.innerHTML = CATS.map((c, i) => `<div class="r" data-i="${i}" tabindex="0"><span class="nm">${c[0]} <small>· sev ${c[5]}</small></span><span class="bar"><i class="any" style="width:${c[3] * 100}%;animation-delay:${i * 40}ms"></i><i class="own" style="width:${c[2] * 100}%;animation-delay:${i * 40 + 120}ms"></i></span><span class="v"><b>${Math.round(c[2] * 100)}%</b> · n ${c[1]}</span></div>`).join("");
+function tipCat(el, ev) {
+  const c = CATS[+el.dataset.i], box = f2.getBoundingClientRect(), r = el.getBoundingClientRect();
+  tip2.innerHTML = `<b>${c[0]}</b>, severity ${c[5]}<br>${Math.round(c[2] * c[1])} of ${c[1]} vulnerable test files flagged as ${c[0].toLowerCase()} (${pct(c[2])})<br>${pct(c[3])} raised any alert<br>Flagged as ${c[0].toLowerCase()} on <b>${c[4]}</b> fixed files`;
+  tip2.style.left = Math.min((ev ? ev.clientX : r.left + 200) - box.left + 14, box.width - 280) + "px"; tip2.style.top = (r.bottom - box.top + 6) + "px"; tip2.classList.add("on");
+}
+catsEl.querySelectorAll(".r").forEach(el => { el.addEventListener("pointermove", e => tipCat(el, e)); el.addEventListener("focus", () => tipCat(el)); el.addEventListener("pointerleave", () => tip2.classList.remove("on")); el.addEventListener("blur", () => tip2.classList.remove("on")); });
+
+/* draw on resize; animate once when each figure scrolls into view */
+draw1(); readout();
+let rt; addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => draw1(), 120); });
+if (reduce || !("IntersectionObserver" in window)) { f1.classList.add("go"); }
+else {
+  const seen = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add("go"); seen.unobserve(e.target); } }), { threshold: .35 });
+  seen.observe(f1);
+}
+
+/* screenshots open full size */
+const zoom = document.getElementById("zoom"), zimg = document.getElementById("zoomimg");
+document.querySelectorAll("a.shot").forEach(a => a.addEventListener("click", e => {
+  if (!zoom.showModal) return; e.preventDefault(); zimg.src = a.href; zimg.alt = a.querySelector("img").alt; zoom.showModal();
+}));
+document.getElementById("zoomx").addEventListener("click", () => zoom.close());
+zoom.addEventListener("click", e => { if (e.target === zoom) zoom.close(); });
+
+/* walkthrough */
+const walk = document.getElementById("walk"), steps = [...walk.querySelectorAll(":scope > li")], fill = document.getElementById("fill"), play = document.getElementById("play");
+let cur = -1, timer = null;
+function show(i) {
+  cur = i;
+  steps.forEach((li, j) => { li.classList.toggle("on", j === i); li.classList.toggle("done", j < i); });
+  const li = steps[i]; fill.style.height = li ? (li.offsetTop + 20 - 10) + "px" : "0";
+}
+function stop() { clearInterval(timer); timer = null; play.textContent = "Play the walkthrough"; }
+function start() {
+  if (cur >= steps.length - 1) show(-1);
+  play.textContent = "Pause"; show(cur + 1);
+  timer = setInterval(() => { if (cur >= steps.length - 1) { stop(); return; } show(cur + 1); }, 3600);
+}
+play.addEventListener("click", () => timer ? stop() : start());
+document.getElementById("reset").addEventListener("click", () => { stop(); show(-1); });
+steps.forEach((li, i) => li.addEventListener("click", () => { stop(); show(i); }));
+if (!reduce && "IntersectionObserver" in window) {
+  const once = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting) && cur < 0 && !timer) { start(); once.disconnect(); } }, { threshold: .35 });
+  once.observe(walk);
+}
+}
+</script>
+</body>
+</html>

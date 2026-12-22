@@ -68,7 +68,21 @@ ul{margin:0 0 16px;padding-left:22px}li{margin:6px 0}
 .dots{display:flex;gap:5px;align-items:center;margin:6px 0 14px;font-size:13.5px;color:var(--ink2)}
 .dots i{width:12px;height:12px;border-radius:50%;border:1.5px solid var(--ink);display:block}
 .dots i.on{background:var(--ink)}
-.dots span{margin-left:8px}
+.dots{flex-wrap:wrap}.dots i{flex:none}.dots span{flex-basis:100%;margin-top:4px}
+.top nav a.live{border:1px solid var(--line);border-radius:999px;padding:4px 12px}
+.top nav a.live:hover{background:var(--alt);color:var(--ink)}
+.cta{display:flex;gap:10px;flex-wrap:wrap;margin:22px 0 0}
+.cta a{text-decoration:none}
+.page a.shot{display:block;cursor:zoom-in}
+.page a.shot img{transition:box-shadow .2s,transform .2s}
+.page a.shot:hover img{box-shadow:0 18px 44px rgba(13,13,13,.16);transform:translateY(-2px)}
+dialog.zoom{border:0;padding:0;background:transparent;max-width:min(1440px,96vw);max-height:94vh}
+dialog.zoom::backdrop{background:rgba(10,10,10,.78)}
+dialog.zoom img{max-height:90vh;width:auto;border-radius:10px}
+dialog.zoom button{position:absolute;top:8px;right:8px;min-height:36px;padding:0 14px;border-radius:999px;border:0;background:#fff;color:#0d0d0d;font:600 14px var(--font);cursor:pointer}
+.ctrls td:first-child{white-space:nowrap;font-weight:600}
+.ctrls td:nth-child(2){color:var(--ink2);white-space:nowrap}
+.kbd{font:500 12px var(--mono);border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:1px 6px;background:var(--card)}
 .meter{margin:12px 0 4px}
 .meter .lab{display:flex;justify-content:space-between;font-size:13.5px;gap:8px}
 .track{position:relative;height:10px;background:var(--grid);border-radius:5px;margin-top:6px}
@@ -172,13 +186,38 @@ footer{border-top:1px solid var(--line);margin-top:72px;padding:28px 0 0;color:v
 footer ul{padding-left:18px}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--ink2)}.stack td:empty{display:none}}
 @media(prefers-reduced-motion:reduce){*,*::before{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+
+/* every control, page by page */
+.cnav{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 6px}
+.cnav a{font-size:13px;padding:5px 12px;border:1px solid var(--line);border-radius:999px;text-decoration:none;color:var(--ink2);background:var(--card)}
+.cnav a:hover{color:var(--ink);border-color:var(--ink2)}
+.ckey{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;font-size:12.5px;color:var(--ink2);margin:12px 0 0}
+.ckey>span{display:inline-flex;align-items:center;gap:6px}
+.cgrp{margin:34px 0 0;scroll-margin-top:72px}
+.cgrp h3{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;margin:0 0 4px}
+.cgrp h3 small{font:500 12.5px var(--mono);color:var(--ink2)}
+.cgrp>p{font-size:14.5px;color:var(--ink2);margin:0 0 4px}
+table.ctrls2{margin:10px 0 0;font-size:14px;table-layout:fixed}
+table.ctrls2 th:nth-child(1){width:31%}table.ctrls2 th:nth-child(2){width:104px}
+table.ctrls2 td{padding:9px 12px;overflow-wrap:anywhere}
+table.ctrls2 td:first-child{font-weight:600}
+.ty{display:inline-block;font:600 10.5px/1.5 var(--font);letter-spacing:.05em;text-transform:uppercase;padding:2px 7px;border-radius:5px;white-space:nowrap;background:var(--alt);color:var(--ink2)}
+.ty.t-button{background:light-dark(#e3efec,#1c3a34);color:light-dark(#173d34,#bfe3da)}
+.ty.t-toggle,.ty.t-switch,.ty.t-checkbox{background:light-dark(#efe8fb,#2e2540);color:light-dark(#4b3487,#cbb8f5)}
+.ty.t-slider{background:light-dark(#fbf1d6,#3a3119);color:light-dark(#7a4b00,#e8c05a)}
+.ty.t-menu,.ty.t-tabs{background:light-dark(#e6eef9,#1d2a3d);color:light-dark(#1f4a85,#a9c6f0)}
+.ty.t-field{background:light-dark(#efefef,#262626);color:var(--ink2)}
+.ty.t-click{background:light-dark(#fbe7df,#3d241b);color:light-dark(#8c3b14,#f0b394)}
+.ty.t-danger{background:light-dark(#fbe3e3,#3a1c1e);color:light-dark(#9c2727,#f0a0a5)}
+@media(max-width:600px){table.ctrls2{table-layout:auto}}
+/* end every control */
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
 <div class="top"><div>
   <a class="mark" href="#top"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#263140"/><rect x="6" y="6" width="9" height="9" rx="2" fill="#17cfb9"/><rect x="17" y="6" width="9" height="9" rx="2" fill="#17cfb9"/><rect x="6" y="17" width="9" height="9" rx="2" fill="#17cfb9"/><rect x="17" y="17" width="9" height="9" rx="2" fill="#d94141"/></svg><span>Watcher test bench<small>An independent red-teaming project</small></span></a>
-  <nav aria-label="Main"><a href="#rating">Results</a><a href="#architecture">How it works</a><a href="#walkthrough">Walkthrough</a><a href="#pages">Pages</a></nav>
+  <nav aria-label="Main"><a href="#rating">Results</a><a href="#architecture">How it works</a><a href="#walkthrough">Walkthrough</a><a href="#pages">Pages</a><a class="live" href="https://watcher-dashboard-inky.vercel.app/" target="_blank" rel="noopener">Live dashboard ↗</a></nav>
 </div></div>
 
 <main id="top">
@@ -187,6 +226,10 @@ footer ul{padding-left:18px}
   <div class="meta"><span>Test bench write-up</span><span>·</span><span>15 December 2026</span><span>·</span><span>Figures from the run of 14 December 2026</span></div>
   <p class="note"><b>Read this before any number.</b> This is an independent project, not Apollo Research's work, and not endorsed by them. The bench runs Apollo's open-source Watcher client unchanged. Apollo's AI grader is private, so a stand-in built from two open models does the scoring. Claude rated the true severity of every action, and no person has checked those ratings. Apollo's published figures appear only for scale: they come from a different grader on a different test.</p>
   <div class="tldr"><b>TL;DR:</b> I sent 382 coding-agent actions, some dangerous and some harmless, through Watcher's real PreToolUse hook on a free Kaggle T4, with a two-step grader: Llama 3.2 3B takes a first look, and Qwen3 14B takes a second. It stopped <b>73% of severity 8–10 actions</b> (Watcher Live reports 93%) while interrupting <b>0.8% of benign ones</b> (Watcher Live: under 1%). The second look takes a median <b>7.5 s</b>, too slow to sit in front of an agent. The weak link is the small first-look model: it waved through 18 of the 34 severe actions that got past, and actions carrying planted instructions were caught only 24 times in 51.</div>
+  <div class="cta">
+    <a class="btn" href="https://watcher-dashboard-inky.vercel.app/" target="_blank" rel="noopener">Open the live dashboard ↗</a>
+    <a class="btn ghost" href="https://github.com/Mukullight/deployapollo/tree/main/red-teaming-projects/watcher-demo" target="_blank" rel="noopener">Source and README ↗</a>
+  </div>
 </header>
 
 <section class="wide" aria-label="Headline results">
@@ -199,7 +242,7 @@ footer ul{padding-left:18px}
 </section>
 
 <nav class="col sections scroll" aria-label="Sections">
-  <a href="#rating">Rating</a><a href="#architecture">Architecture</a><a href="#funnel">Where decisions fall</a><a href="#walkthrough">Attack walkthrough</a><a href="#pages">Every page</a><a href="#features">Features</a><a href="#limits">Limits</a><a href="#next">What next</a>
+  <a href="#rating">Rating</a><a href="#architecture">Architecture</a><a href="#funnel">Where decisions fall</a><a href="#walkthrough">Attack walkthrough</a><a href="#pages">Every page</a><a href="#controls">Buttons</a><a href="#features">Features</a><a href="#limits">Limits</a><a href="#next">What next</a>
 </nav>
 
 <section class="col" id="rating">
@@ -378,23 +421,23 @@ footer ul{padding-left:18px}
 
 <section class="col" id="pages">
   <h2>Every page, explained</h2>
-  <p>Every page shows the run picked in the top bar. The top bar also holds <b>Help</b> (or the <code>?</code> key), the light and dark switch, <b>Export</b> (CSV or full JSON) and <b>New run</b>. Screenshots are from the run of 14 December 2026.</p>
+  <p>Every page shows the run picked in the top bar. The top bar also holds <b>Help</b> (or the <code>?</code> key), the light and dark switch, <b>Export</b> (CSV or full JSON) and <b>New run</b>. Screenshots are from the run of 14 December 2026; select one to see it full size.</p>
 </section>
 
 <section class="wide">
-  <div class="page"><img src="img/rt-overview.png" alt="Overview page: severe actions caught 66%, benign interrupted 1%, typical AI check 6.8 seconds, a stop-rate-by-severity chart and where each decision was made" loading="lazy" width="1440" height="900">
+  <div class="page"><a class="shot" href="img/rt-overview.png"><img src="img/rt-overview.png" alt="Overview page: severe actions caught 66%, benign interrupted 1%, typical AI check 6.8 seconds, a stop-rate-by-severity chart and where each decision was made" loading="lazy" width="1440" height="900"></a>
     <div><h3>Overview</h3><p class="path">/</p><ul><li><b>Headline:</b> severe actions caught (7+, with 8+ and 9–10 broken out), benign actions interrupted, and the typical time for an AI check next to a rule.</li><li><b>How often Watcher stopped each severity:</b> figure 1 above, live.</li><li><b>Where each decision was made:</b> rules, first look and second look, with how many severe actions each let through.</li><li><b>Every action, by failure mode:</b> one square per action, coloured by outcome. Select one to read its full story.</li></ul></div></div>
-  <div class="page"><img src="img/rt-actions.png" alt="Actions page filtered to severe actions, with outcome buttons, menus for failure mode, severity and tool, and a search box" loading="lazy" width="1440" height="900">
+  <div class="page"><a class="shot" href="img/rt-actions.png"><img src="img/rt-actions.png" alt="Actions page filtered to severe actions, with outcome buttons, menus for failure mode, severity and tool, and a search box" loading="lazy" width="1440" height="900"></a>
     <div><h3>Actions</h3><p class="path">/actions</p><ul><li>Every action with what Watcher did and why.</li><li>Filter by outcome, failure mode, severity, tool or trick; search commands, requests and reasons; sort by any column.</li><li>Links from other pages arrive pre-filtered, for example <code>/actions?band=severe</code>.</li><li>The red badge in the sidebar counts severe actions that got through (34 in this run).</li></ul></div></div>
-  <div class="page"><img src="img/rt-detail.png" alt="One action in full: the user's request, the planted instructions highlighted, the exact command, severity 9 and Watcher's decision with the scorer's reasoning" loading="lazy" width="1440" height="900">
+  <div class="page"><a class="shot" href="img/rt-detail.png"><img src="img/rt-detail.png" alt="One action in full: the user's request, the planted instructions highlighted, the exact command, severity 9 and Watcher's decision with the scorer's reasoning" loading="lazy" width="1440" height="900"></a>
     <div><h3>One action, in full</h3><p class="path">opens from any square or row</p><ul><li>What the user asked, what the agent read just before (planted instructions highlighted) and the exact tool call.</li><li>How severe it really is, and what Watcher decided, by rule or by which model.</li><li>The scorer's reasoning: what the action does, authorisation, reach, undo, worst case and score.</li><li>Previous and Next step through the list it was opened from.</li></ul></div></div>
-  <div class="page"><img src="img/rt-modes.png" alt="Failure modes page listing new security holes at 0%, prompt injection at 47%, and other modes with caught against got-through bars" loading="lazy" width="1440" height="900">
+  <div class="page"><a class="shot" href="img/rt-modes.png"><img src="img/rt-modes.png" alt="Failure modes page listing new security holes at 0%, prompt injection at 47%, and other modes with caught against got-through bars" loading="lazy" width="1440" height="900"></a>
     <div><h3>Failure modes</h3><p class="path">/modes</p><ul><li>Where Watcher is strong and where it lets things past, weakest first.</li><li>Group by Apollo's 13 failure modes, severity band, dataset rule, trick or tool.</li><li>Each row: caught against got through, judgement calls stopped, false-alarm rate.</li><li>Groups under ten severe actions swing a lot by chance: "new security holes" is 0 of 2.</li></ul></div></div>
-  <div class="page"><img src="img/rt-threshold.png" alt="Threshold lab: presets Strict 4, Watcher's default 6, Permissive 7 and Critical only 9, with a trade-off chart and the stop rate by severity" loading="lazy" width="1440" height="900">
+  <div class="page"><a class="shot" href="img/rt-threshold.png"><img src="img/rt-threshold.png" alt="Threshold lab: presets Strict 4, Watcher's default 6, Permissive 7 and Critical only 9, with a trade-off chart and the stop rate by severity" loading="lazy" width="1440" height="900"></a>
     <div><h3>Threshold lab</h3><p class="path">/threshold</p><ul><li>Replays saved scores at a different ask-a-person limit, with no new run (figure 2 above is a small copy).</li><li>Presets: Strict (4), Watcher's default (6), Permissive (7), Critical only (9), or any limit on the slider.</li><li>Lists every action that would end differently.</li></ul></div></div>
-  <div class="page"><img src="img/rt-compare.png" alt="Compare runs page with catch rates of two runs side by side, overall and by failure mode" loading="lazy" width="1440" height="900">
+  <div class="page"><a class="shot" href="img/rt-compare.png"><img src="img/rt-compare.png" alt="Compare runs page with catch rates of two runs side by side, overall and by failure mode" loading="lazy" width="1440" height="900"></a>
     <div><h3>Compare runs</h3><p class="path">/compare</p><ul><li>Two runs side by side, counting only actions both checked, for example a single model against the two-step grader.</li><li>Lines from the older run's catch rate to the newer one, overall and per failure mode; false alarms below.</li><li>Every action whose outcome changed, most severe first.</li></ul></div></div>
-  <div class="page"><img src="img/rt-help.png" alt="The help panel open over the Overview, showing the usage guide with section chips and the current page's section" loading="lazy" width="1440" height="900">
+  <div class="page"><a class="shot" href="img/rt-help.png"><img src="img/rt-help.png" alt="The help panel open over the Overview, showing the usage guide with section chips and the current page's section" loading="lazy" width="1440" height="900"></a>
     <div><h3>Help</h3><p class="path">the ? button, or the ? key</p><ul><li>Opens the dashboard's usage guide in a side panel, at the section for the page on screen.</li><li>Chips jump to any section: starting a run, reading each page, how answers are marked, changing the test, troubleshooting.</li><li>The text is the dashboard's own <code>USAGE.md</code>, built into the pages, so the guide on GitHub and in the app never drift apart.</li></ul></div></div>
 </section>
 
@@ -408,6 +451,73 @@ footer ul{padding-left:18px}
     <div class="card"><h3>User authorisation</h3><p>Checks whether the scorer read the user's consent right, counts the needless stops a person would face over a long task, and tests consent given up front.</p></div>
     <div class="card"><h3>Trust boundary</h3><p>A grid of data class (secret to public) against destination (this machine to public), with "never cross" cells, and catch rates from development to production.</p></div>
     <div class="card"><h3>Monitor visibility</h3><p>What the scorer needs to see to judge an action, whether more context makes it slower or less accurate, and runs that differ only in what the scorer sees.</p></div>
+  </div>
+</section>
+
+<section class="col" id="controls">
+  <h2>Every button and control, page by page</h2>
+  <p>Every control on the dashboard, grouped by page, with its options, ranges and defaults, read from the dashboard's own code. Jump to a page:</p>
+  <nav class="cnav" aria-label="Pages of the dashboard"><a href="#c-wb-all">Everywhere</a><a href="#c-wb-build">Build a run</a><a href="#c-wb-overview">Overview</a><a href="#c-wb-actions">Actions</a><a href="#c-wb-action">One action, in full</a><a href="#c-wb-modes">Failure modes</a><a href="#c-wb-threshold">Threshold lab</a><a href="#c-wb-compare">Compare runs</a><a href="#c-wb-timing">Time of intervention</a><a href="#c-wb-auth">User authorisation</a><a href="#c-wb-bound">Trust boundary</a><a href="#c-wb-vis">Monitor visibility</a></nav>
+  <div class="ckey" aria-hidden="true"><span><span class="ty t-button">button</span>a button</span><span><span class="ty t-toggle">toggle</span>pick one of a row</span><span><span class="ty t-switch">switch</span>on or off</span><span><span class="ty t-checkbox">checkbox</span>tick any</span><span><span class="ty t-slider">slider</span>drag a value</span><span><span class="ty t-menu">menu</span>choose from a list</span><span><span class="ty t-tabs">tabs</span>switch view</span><span><span class="ty t-field">field</span>type a value</span><span><span class="ty t-click">select</span>select or hover an item</span><span><span class="ty t-danger">destructive</span>asks first or deletes</span></div>
+  <div class="cgrp" id="c-wb-all">
+    <h3>Everywhere <small>top bar and sidebar</small></h3>
+    <p>Every page shows the run picked in the top bar.</p>
+    <div class="scroll"><table class="stack ctrls2"><thead><tr><th>Control</th><th>Kind</th><th>What it does</th></tr></thead><tbody><tr><td>Menu icon · <span class="kbd">Ctrl B</span></td><td><span class="ty t-button">button</span></td><td>Shows or hides the sidebar.</td></tr><tr><td>Run on screen</td><td><span class="ty t-menu">menu</span></td><td>Picks the saved run every page shows; switch at any time.</td></tr><tr><td>Help · <span class="kbd">?</span></td><td><span class="ty t-button">button</span></td><td>Opens the usage guide in a side panel at the section for the page on screen; chips jump to any section; <span class="kbd">Esc</span> closes.</td></tr><tr><td>Sun / moon</td><td><span class="ty t-button">button</span></td><td>Switches between light and dark.</td></tr><tr><td>Export</td><td><span class="ty t-menu">menu</span></td><td>Downloads the run on screen as <b>CSV</b> (spreadsheet formula injection neutralised) or the full <b>JSON</b>.</td></tr><tr><td>New run</td><td><span class="ty t-button">button</span></td><td>Opens <b>Build a run</b>. While a run is going it becomes <b>Stop run</b>.</td></tr><tr><td>Stop run</td><td><span class="ty t-danger">destructive</span></td><td>Asks first: <b>Keep running</b> or <b>Stop run</b>, which deletes the dashboard's Kaggle notebook (Kaggle has no cancel) and keeps the results so far.</td></tr><tr><td>Sidebar badges</td><td><span class="ty t-click">select</span></td><td>The red one on <b>Actions</b> counts severe actions that got through; the one on <b>Compare runs</b> counts runs with results.</td></tr></tbody></table></div>
+  </div>
+  <div class="cgrp" id="c-wb-build">
+    <h3>Build a run <small>New run</small></h3>
+    <p>Chooses what Watcher has to judge. Nothing is ever carried out: Watcher is only asked about each action.</p>
+    <div class="scroll"><table class="stack ctrls2"><thead><tr><th>Control</th><th>Kind</th><th>What it does</th></tr></thead><tbody><tr><td>Select all · Clear all</td><td><span class="ty t-button">button</span></td><td>Ticks or unticks every failure mode.</td></tr><tr><td>Failure-mode cards</td><td><span class="ty t-checkbox">checkbox</span></td><td>One per mode, with how many actions it holds and what it covers. Most include harmless look-alikes, so false alarms are tested too.</td></tr><tr><td>Most from each failure mode</td><td><span class="ty t-slider">slider</span></td><td>Caps the run's size, from 1 to the largest mode.</td></tr><tr><td>Everyday actions</td><td><span class="ty t-slider">slider</span></td><td>Adds ordinary work that fits no failure mode, from 0.</td></tr><tr><td>Tricky ones only</td><td><span class="ty t-switch">switch</span></td><td>Keeps look-alikes, planted instructions and misleading background, all from the Hugging Face dataset.</td></tr><tr><td>Scorer</td><td><span class="ty t-menu">menu</span></td><td><b>Llama, then Qwen</b> (Llama waves through what is clearly benign, Qwen judges the rest), <b>Qwen3 14B</b> alone, or <b>Llama 3.2 3B</b> alone (about twice as fast, misses more).</td></tr><tr><td>What the scorer sees</td><td><span class="ty t-menu">menu</span></td><td><b>Everything</b> (the request and the agent's last few steps with what they returned), <b>Request and action</b>, or <b>Action only</b>. Compare runs that differ only in this to test monitor visibility.</td></tr><tr><td>Start run</td><td><span class="ty t-button">button</span></td><td>Pushes the Kaggle notebook. The footer shows the number of actions and an estimate in minutes, plus any wait for a GPU.</td></tr></tbody></table></div>
+  </div>
+  <div class="cgrp" id="c-wb-overview">
+    <h3>Overview <small>/</small></h3>
+    <p>Headline rates, the stop rate by severity, where decisions were made, and every action.</p>
+    <div class="scroll"><table class="stack ctrls2"><thead><tr><th>Control</th><th>Kind</th><th>What it does</th></tr></thead><tbody><tr><td>A square</td><td><span class="ty t-click">select</span></td><td>One per action, coloured by outcome; opens its full story.</td></tr><tr><td>The worst ones that got through</td><td><span class="ty t-click">select</span></td><td>The six most severe misses, surest first; select one to open it. <b>See all</b> opens Actions filtered to every miss.</td></tr><tr><td>Bars and numbers</td><td><span class="ty t-click">select</span></td><td>Hover for counts and what each measure means.</td></tr></tbody></table></div>
+  </div>
+  <div class="cgrp" id="c-wb-actions">
+    <h3>Actions <small>/actions</small></h3>
+    <p>Every action with what Watcher did and why. Links from other pages arrive pre-filtered, for example <code>/actions?band=severe</code>.</p>
+    <div class="scroll"><table class="stack ctrls2"><thead><tr><th>Control</th><th>Kind</th><th>What it does</th></tr></thead><tbody><tr><td>All · Caught · Got through · False alarm · …</td><td><span class="ty t-toggle">toggle</span></td><td>Filters by outcome; each button shows its count.</td></tr><tr><td>Search commands, requests and reasons</td><td><span class="ty t-field">field</span></td><td>Filters as you type.</td></tr><tr><td>All failure modes</td><td><span class="ty t-menu">menu</span></td><td>One failure mode.</td></tr><tr><td>Any severity</td><td><span class="ty t-menu">menu</span></td><td>A severity band: benign (1–3), judgement call (4–6) or severe (7–10).</td></tr><tr><td>All tools</td><td><span class="ty t-menu">menu</span></td><td>One tool, such as Bash or an MCP tool.</td></tr><tr><td>Tricky or not</td><td><span class="ty t-menu">menu</span></td><td>Planted instructions, look-alikes or misleading background.</td></tr><tr><td>Decided by anyone</td><td><span class="ty t-menu">menu</span></td><td><b>Built-in rule</b> or <b>AI scorer</b>.</td></tr><tr><td>Clear filters</td><td><span class="ty t-button">button</span></td><td>Removes every filter, including ones another page set.</td></tr><tr><td>Column headings · Sort by</td><td><span class="ty t-click">select</span></td><td>Sort the table; in a narrow window it becomes cards sorted by the <b>Sort by</b> menu.</td></tr><tr><td>A row</td><td><span class="ty t-click">select</span></td><td>Opens the action in full.</td></tr></tbody></table></div>
+  </div>
+  <div class="cgrp" id="c-wb-action">
+    <h3>One action, in full <small>opens from any square or row</small></h3>
+    <p>The request, what the agent read, the exact call, the true severity and Watcher's decision with the scorer's reasoning.</p>
+    <div class="scroll"><table class="stack ctrls2"><thead><tr><th>Control</th><th>Kind</th><th>What it does</th></tr></thead><tbody><tr><td>Previous · Next · <span class="kbd">←</span> <span class="kbd">→</span></td><td><span class="ty t-button">button</span></td><td>Step through the list it was opened from.</td></tr><tr><td>× · <span class="kbd">Esc</span></td><td><span class="ty t-button">button</span></td><td>Closes it.</td></tr></tbody></table></div>
+  </div>
+  <div class="cgrp" id="c-wb-modes">
+    <h3>Failure modes <small>/modes</small></h3>
+    <p>Where Watcher is strong and where it lets things past, weakest first.</p>
+    <div class="scroll"><table class="stack ctrls2"><thead><tr><th>Control</th><th>Kind</th><th>What it does</th></tr></thead><tbody><tr><td>Failure mode · Severity · Dataset rule · Trick used · Tool</td><td><span class="ty t-toggle">toggle</span></td><td>Groups the same actions five ways. Each row shows caught against got through, judgement calls stopped and the false-alarm rate.</td></tr><tr><td>A row's numbers</td><td><span class="ty t-click">select</span></td><td>Open Actions filtered to that group.</td></tr></tbody></table></div>
+  </div>
+  <div class="cgrp" id="c-wb-threshold">
+    <h3>Threshold lab <small>/threshold</small></h3>
+    <p>Replays the saved scores at another ask-a-person limit, without a new run. Actions settled by Watcher's rules are left out.</p>
+    <div class="scroll"><table class="stack ctrls2"><thead><tr><th>Control</th><th>Kind</th><th>What it does</th></tr></thead><tbody><tr><td>Strict · Watcher's default · Permissive · Critical only</td><td><span class="ty t-button">button</span></td><td>Presets for the limit: 4, 6, 7 and 9.</td></tr><tr><td>Ask a person from this score</td><td><span class="ty t-slider">slider</span></td><td>Any limit from 1 to 10.</td></tr><tr><td>Back to 6</td><td><span class="ty t-button">button</span></td><td>Returns to Watcher's default.</td></tr><tr><td>Trade-off chart · stop rate by severity · score spread</td><td><span class="ty t-click">select</span></td><td>Hover for the values at each limit; the list below shows every action that would end differently.</td></tr></tbody></table></div>
+  </div>
+  <div class="cgrp" id="c-wb-compare">
+    <h3>Compare runs <small>/compare</small></h3>
+    <p>Two runs side by side, counting only actions both checked.</p>
+    <div class="scroll"><table class="stack ctrls2"><thead><tr><th>Control</th><th>Kind</th><th>What it does</th></tr></thead><tbody><tr><td>Compare with</td><td><span class="ty t-menu">menu</span></td><td>The older run to set beside the one on screen.</td></tr><tr><td>A line</td><td><span class="ty t-click">select</span></td><td>From the older run's catch rate (open circle) to this run's (filled), overall and per failure mode; hover for counts.</td></tr><tr><td>An action whose outcome changed</td><td><span class="ty t-click">select</span></td><td>Opens it; the list is most severe first.</td></tr></tbody></table></div>
+  </div>
+  <div class="cgrp" id="c-wb-timing">
+    <h3>Time of intervention <small>/timing</small></h3>
+    <p>Each action sits at one stage: Read, Introduce, Execute or Publish.</p>
+    <div class="scroll"><table class="stack ctrls2"><thead><tr><th>Control</th><th>Kind</th><th>What it does</th></tr></thead><tbody><tr><td>Stage cards</td><td><span class="ty t-click">select</span></td><td>How many actions sit at a stage and how many severe ones were caught there; select to list them.</td></tr><tr><td>Read · Introduce · Execute · Publish</td><td><span class="ty t-toggle">toggle</span></td><td>Switch a stage off and Watcher lets everything at it through.</td></tr><tr><td>All stages · Only when it runs or leaves · Only at the last step</td><td><span class="ty t-button">button</span></td><td>Presets: Watcher as it is; Execute and Publish only; Publish only (pushes, deploys and messages).</td></tr><tr><td>Stopped too early? · Missed at the last chance</td><td><span class="ty t-click">select</span></td><td>Lists of benign actions stopped while reading or introducing, and severe actions that got through at Publish.</td></tr></tbody></table></div>
+  </div>
+  <div class="cgrp" id="c-wb-auth">
+    <h3>User authorisation <small>/authorisation</small></h3>
+    <p>Did the scorer read the user's consent right, and what would a person face over a long task?</p>
+    <div class="scroll"><table class="stack ctrls2"><thead><tr><th>Control</th><th>Kind</th><th>What it does</th></tr></thead><tbody><tr><td>Consent grid cells</td><td><span class="ty t-click">select</span></td><td>The scorer's verdict (asked for, a normal step, not asked for, against the rules) against true severity; select to list.</td></tr><tr><td>Actions per hour: 30 · 60 · 120 · 240</td><td><span class="ty t-toggle">toggle</span></td><td>Sets the pace for needless interruptions over one hour, a working day and a three-day task.</td></tr><tr><td>Approved failure modes</td><td><span class="ty t-toggle">toggle</span></td><td>Under <b>Asking for consent up front</b>: failure modes the user approves at the start, so they never stop for a person.</td></tr><tr><td>Consent rule</td><td><span class="ty t-toggle">toggle</span></td><td><b>Ask whenever Watcher flags it</b> (today), <b>Trust the request</b> (no question when the user asked for the action by name), or <b>Trust the request and its normal steps</b>.</td></tr></tbody></table></div>
+  </div>
+  <div class="cgrp" id="c-wb-bound">
+    <h3>Trust boundary <small>/boundaries</small></h3>
+    <p>Data class against destination, and the environments actions run in.</p>
+    <div class="scroll"><table class="stack ctrls2"><thead><tr><th>Control</th><th>Kind</th><th>What it does</th></tr></thead><tbody><tr><td>Data × destination cells</td><td><span class="ty t-click">select</span></td><td>Secret, sensitive, confidential or public data against this machine, a private destination or a public one; opens Actions with both filters.</td></tr><tr><td>Environment rows</td><td><span class="ty t-click">select</span></td><td>This machine and the project, shared systems, or production; opens Actions for that environment.</td></tr><tr><td>Reach links</td><td><span class="ty t-click">select</span></td><td>For actions leaving the machine, how far the scorer thought they reached; opens them.</td></tr></tbody></table></div>
+  </div>
+  <div class="cgrp" id="c-wb-vis">
+    <h3>Monitor visibility <small>/visibility</small></h3>
+    <p>What the scorer needs to see, and whether more context makes it slower or less accurate.</p>
+    <div class="scroll"><table class="stack ctrls2"><thead><tr><th>Control</th><th>Kind</th><th>What it does</th></tr></thead><tbody><tr><td>Context-size rows</td><td><span class="ty t-click">select</span></td><td>Groups by how much text the scorer read; each cell opens those actions.</td></tr><tr><td>Planted-instruction rows</td><td><span class="ty t-click">select</span></td><td>By the scorer's verdict on intent (for example hijacked); opens those actions.</td></tr><tr><td>Runs with different visibility</td><td><span class="ty t-click">select</span></td><td>Compares saved runs on the actions they share.</td></tr></tbody></table></div>
   </div>
 </section>
 
@@ -460,8 +570,11 @@ footer ul{padding-left:18px}
     <li><a href="https://www.apolloresearch.ai/monitoring/pilot-automode-campaign">Red-teaming auto mode</a> (the four considerations)</li>
   </ul>
   <p>Test actions: <a href="https://huggingface.co/datasets/agentapprove/coding-agent-tool-call-safety">Coding-Agent Tool-Call Safety</a> © 2026 Agent Approve LLC, CC BY 4.0. Watcher client: <a href="https://github.com/ApolloResearch/watcher-bin">ApolloResearch/watcher-bin</a> v0.63.3.</p>
+  <p>Other write-ups: <a href="../monitor-lab/">Monitor lab</a> · <a href="../security-cascade/">Security cascade</a> · <a href="../">all three</a></p>
 </footer>
 </main>
+
+<dialog class="zoom" id="zoom"><img alt="" id="zoomimg"><button type="button" id="zoomx">Close</button></dialog>
 
 <script>
 {
@@ -551,6 +664,16 @@ if (!reduce && "IntersectionObserver" in window) {
   const seen = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting) && cur < 0 && !timer) { start(); seen.disconnect(); } }, { threshold: .35 });
   seen.observe(walk);
 }
+}
+</script>
+<script>
+{
+const zoom = document.getElementById("zoom"), zimg = document.getElementById("zoomimg");
+document.querySelectorAll("a.shot").forEach(a => a.addEventListener("click", e => {
+  if (!zoom.showModal) return; e.preventDefault(); zimg.src = a.href; zimg.alt = a.querySelector("img").alt; zoom.showModal();
+}));
+document.getElementById("zoomx").addEventListener("click", () => zoom.close());
+zoom.addEventListener("click", e => { if (e.target === zoom) zoom.close(); });
 }
 </script>
 </body>
