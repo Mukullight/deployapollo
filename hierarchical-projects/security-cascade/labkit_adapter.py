@@ -38,6 +38,7 @@ class CascadePayload(BaseModel):
     split: Literal["tune", "test", "both"]
     simulation: dict[str, Any]
     run: Run | None = None
+    plan: dict[str, Any] | None = None  # the run's plan.json: which samples it sent to each tier
     t2: list[dict[str, Any]] = []
     t3: list[dict[str, Any]] = []
 
@@ -138,7 +139,14 @@ class Adapter:
         simulation = policy.simulate(records, run_config.policy, settings.gpu_price_per_hour)
         metrics = _metrics(simulation)
         payload = CascadePayload(
-            kind="kaggle", policy=run_config.policy, split="test", simulation=simulation, run=run, t2=t2, t3=t3
+            kind="kaggle",
+            policy=run_config.policy,
+            split="test",
+            simulation=simulation,
+            run=run,
+            plan=json.loads(sidecar["plan.json"]),
+            t2=t2,
+            t3=t3,
         )
         return RunResult(
             metrics=metrics,

@@ -1,12 +1,24 @@
 import json
 import os
+import pathlib
+import tempfile
 import time
 
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
-import dashboard as dash
-import dataset
+import published_runs
+
+# A deployment made by CI carries the runs labkit validated and published; they replace the bundled ones.
+# dashboard reads RUNS_DIR once, at import, so this has to come first.
+PUBLISHED = pathlib.Path(__file__).resolve().parent / "published"
+if (PUBLISHED / "runs").is_dir():
+    _runs = pathlib.Path(tempfile.gettempdir()) / "watcher-published-runs"
+    published_runs.materialize(PUBLISHED, _runs)
+    os.environ["RUNS_DIR"] = str(_runs)
+
+import dashboard as dash  # noqa: E402
+import dataset  # noqa: E402
 
 app = FastAPI()
 

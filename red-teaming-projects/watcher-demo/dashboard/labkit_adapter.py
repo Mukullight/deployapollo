@@ -153,7 +153,7 @@ class Adapter:
                 "prompt": run.prompt or "first",
                 "tricky": run.tricky,
             },
-            payload=run.model_dump(mode="json"),
+            payload=run.model_dump(mode="json", exclude_unset=True),  # exactly the fields the run recorded
             summary=summary,
         )
 

@@ -2,7 +2,7 @@
  "schema_version": 1,
  "project": "watcher-test-bench",
  "run_id": "watcher-test-bench-20261213-182958",
- "published_at": "2026-12-22T12:05:53.565771Z",
+ "published_at": "2026-12-22T12:37:47.921639Z",
  "manifest": {
   "run_id": "watcher-test-bench-20261213-182958",
   "project": "watcher-test-bench",
@@ -96,8 +96,6 @@
   "id": "20261213-182958",
   "model": "llama3.2",
   "gpu": "NvidiaTeslaT4",
-  "prompt": null,
-  "visibility": null,
   "tricky": false,
   "cases": [
    {

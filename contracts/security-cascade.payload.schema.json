@@ -352,6 +352,19 @@
       "title": "Kind",
       "type": "string"
     },
+    "plan": {
+      "anyOf": [
+        {
+          "additionalProperties": true,
+          "type": "object"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Plan"
+    },
     "policy": {
       "$ref": "#/$defs/Policy"
     },

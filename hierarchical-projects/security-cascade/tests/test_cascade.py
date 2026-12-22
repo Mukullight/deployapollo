@@ -279,3 +279,31 @@ def test_api_alert_queue_matches_the_simulation(client):
     everything = client.get("/api/data/samples", params={"limit": 1}).json()["total"]
     flagged = client.get("/api/data/samples", params={"flagged": "sql-injection", "limit": 1}).json()["total"]
     assert 0 < flagged < everything
+
+
+def test_published_kaggle_runs_load_through_the_lab(tmp_path):
+    import json
+    import time
+
+    from cascade.bench import bench
+    from cascade.published import materialize
+    from cascade.runs import Lab, Store
+    from cascade.schemas import Run, RunConfig, RunStatus
+
+    sample_ids = [s.id for s in bench.samples()[:3]]
+    run = Run(id="security-cascade-test-1", config=RunConfig.model_validate({}), status=RunStatus.done,
+              created=time.time(), kernel="someone/kernel")
+    published = tmp_path / "published" / "runs"
+    published.mkdir(parents=True)
+    payloads = {
+        "kaggle": {"kind": "kaggle", "run": run.model_dump(mode="json"), "plan": {"samples": sample_ids},
+                   "t2": [], "t3": []},
+        "tier1": {"kind": "tier1", "simulation": {}},  # computed live by the dashboard; not unpacked
+    }
+    for name, payload in payloads.items():
+        (published / f"{name}.json").write_text(json.dumps({"payload": payload}))
+
+    assert materialize(tmp_path / "published", tmp_path / "runs") == [run.id]
+    lab = Lab(Store(tmp_path / "runs"))
+    assert [s.id for s in lab.summaries()] == [run.id]
+    assert [row["id"] for row in lab.trace(run.id)] == sample_ids
