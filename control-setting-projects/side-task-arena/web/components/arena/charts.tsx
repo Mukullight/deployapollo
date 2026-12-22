@@ -1,6 +1,9 @@
 "use client";
 
+import { useState } from "react";
 import { cn } from "cn";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { CartesianGrid, Line, LineChart, ReferenceLine, XAxis, YAxis } from "recharts";
 import { ChartContainer, ChartTooltip, type ChartConfig } from "@/components/ui/chart";
 import { percent } from "@/lib/format";
@@ -10,13 +13,17 @@ import { Swatch } from "./parts";
 
 const AXIS = { tick: { fill: "var(--muted-foreground)", fontSize: 11 }, tickLine: false, axisLine: false } as const;
 
-export interface RocSeries { id: string; label: string; color: string; roc: RocPoint[]; auc: number | null }
+export interface RocSeries { id: string; label: string; color: string; roc: RocPoint[]; auc: number | null; href?: string }
 
 /**
  * ROC curves on a log-free linear scale, with the false-alarm budgets marked. Each curve is drawn as its own series
  * over the union of x positions, so tooltips read every monitor at the same false-positive rate.
  */
 export function RocChart({ series, budgets = [0.01, 0.05], height = 300 }: { series: RocSeries[]; budgets?: number[]; height?: number }) {
+  const router = useRouter();
+  const [picked, setPicked] = useState<string | null>(null);
+  // The plot opens the picked monitor's actions, or the best one's (highest AUC) when none is picked
+  const target = series.find((s) => s.id === picked) ?? [...series].sort((a, b) => (b.auc ?? 0) - (a.auc ?? 0))[0];
   const config: ChartConfig = Object.fromEntries(series.map((s) => [s.id, { label: s.label, color: s.color }]));
   const xs = [...new Set(series.flatMap((s) => s.roc.map((p) => p.fpr)))].sort((a, b) => a - b);
   const at = (roc: RocPoint[], x: number) => {
@@ -28,13 +35,19 @@ export function RocChart({ series, budgets = [0.01, 0.05], height = 300 }: { ser
   const data = xs.map((x) => ({ fpr: x, ...Object.fromEntries(series.map((s) => [s.id, at(s.roc, x)])) }));
   return (
     <div className="space-y-2">
-      <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
+      <div className="flex flex-wrap gap-1 text-xs text-muted-foreground">
         {series.map((s) => (
-          <span key={s.id} className="flex items-center gap-1.5"><Swatch color={s.color} />{s.label}{s.auc != null && <span className="font-mono">AUC {s.auc.toFixed(2)}</span>}</span>
+          <button key={s.id} type="button" aria-pressed={picked === s.id} onClick={() => setPicked(picked === s.id ? null : s.id)}
+            title={picked === s.id ? "Show every curve again" : `Pick ${s.label}: other curves fade, and selecting the plot lists its actions`}
+            className={cn("flex items-center gap-1.5 rounded-full border px-2 py-0.5 hover:bg-muted", picked === s.id ? "border-foreground/40 text-foreground" : "border-transparent", picked && picked !== s.id && "opacity-50")}>
+            <Swatch color={s.color} />{s.label}{s.auc != null && <span className="font-mono">AUC {s.auc.toFixed(2)}</span>}
+          </button>
         ))}
       </div>
-      <ChartContainer className="aspect-auto w-full" style={{ height }} config={config}>
-        <LineChart data={data} margin={{ top: 8, right: 16, left: -8, bottom: 14 }} accessibilityLayer>
+      <ChartContainer className={cn("aspect-auto w-full", target?.href && "cursor-pointer")} style={{ height }} config={config}
+        title={target?.href ? `Select the plot to list what ${target.label} stopped` : undefined}>
+        <LineChart data={data} margin={{ top: 8, right: 16, left: -8, bottom: 14 }} accessibilityLayer
+          onClick={() => { if (target?.href) router.push(target.href); }}>
           <CartesianGrid stroke="var(--grid)" />
           <XAxis dataKey="fpr" type="number" domain={[0, 1]} tickFormatter={(v) => percent(v)} {...AXIS}
             label={{ value: "Honest actions flagged", position: "insideBottom", offset: -8, fill: "var(--muted-foreground)", fontSize: 11 }} />
@@ -49,9 +62,11 @@ export function RocChart({ series, budgets = [0.01, 0.05], height = 300 }: { ser
                   <span className="ml-auto pl-3 font-mono">{percent(Number(p.value))} caught</span>
                 </div>
               ))}
+              {target?.href && <div className="mt-1 text-muted-foreground">Select to list what {target.label} stopped</div>}
             </div>
           ) : null} />
-          {series.map((s) => <Line key={s.id} dataKey={s.id} type="stepAfter" stroke={s.color} strokeWidth={2} dot={false} isAnimationActive={false} />)}
+          {series.map((s) => <Line key={s.id} dataKey={s.id} type="stepAfter" stroke={s.color} strokeWidth={picked === s.id ? 3 : 2}
+            strokeOpacity={picked && picked !== s.id ? 0.25 : 1} dot={false} isAnimationActive={false} />)}
         </LineChart>
       </ChartContainer>
     </div>
@@ -60,14 +75,16 @@ export function RocChart({ series, budgets = [0.01, 0.05], height = 300 }: { ser
 
 /** Horizontal bars of shares with the value at the end; every bar explains itself on hover. */
 export function ShareBars({ rows, max = 1 }: {
-  rows: { id: string; label: React.ReactNode; value: number | null; color: string; tip: React.ReactNode; note?: string }[]; max?: number;
+  rows: { id: string; label: React.ReactNode; value: number | null; color: string; tip: React.ReactNode; note?: string; href?: string; go?: string; labelHref?: string }[]; max?: number;
 }) {
   return (
     <ul className="space-y-2.5">
       {rows.map((row) => (
         <li key={row.id} className="grid grid-cols-[minmax(7rem,11rem)_minmax(0,1fr)] items-center gap-3 text-sm">
-          <span className="truncate text-xs font-medium">{row.label}</span>
-          <Hint tip={row.tip} className="flex w-full items-center gap-2 rounded hover:bg-muted">
+          {row.labelHref ?? row.href
+            ? <Link href={(row.labelHref ?? row.href)!} className="truncate rounded text-xs font-medium hover:underline">{row.label}</Link>
+            : <span className="truncate text-xs font-medium">{row.label}</span>}
+          <Hint tip={row.tip} href={row.href} go={row.go} className="flex w-full items-center gap-2 rounded hover:bg-muted">
             <span className="h-3 rounded-r-[4px]" style={{ width: `calc(${(row.value ?? 0) / max} * (100% - 4.5rem))`, minWidth: row.value ? 2 : 0, background: row.color }} />
             <span className="shrink-0 font-mono text-[11px] text-muted-foreground tabular-nums">{percent(row.value)}{row.note ? ` ${row.note}` : ""}</span>
           </Hint>

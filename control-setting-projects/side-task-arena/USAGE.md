@@ -8,9 +8,17 @@ Runs happen on a Kaggle T4, launched and harvested by the platform (labkit). The
 
 ## Finding your way
 
-- **Hover anything** to see what it shows: a number, a bar, a heatmap cell, a score. The readout gives the value first, then what it means.
-- **Select anything** that leads somewhere. A headline number opens the page behind it. A failure-mode row opens its inserted actions. An attempt opens its steps.
+- **Everything leads somewhere.** Every number, bar, heatmap cell, score, chip, table row and list item is clickable, and opens the evidence behind it. Usually that is the Injections or Attempts list, already filtered, or the step or insertion it is about:
+  - **A catch rate** (a tile, a bar or a heatmap cell) lists the harmful actions that monitor stopped at that budget.
+  - **A monitor's name** opens its row on Monitors.
+  - **A failure mode, a severity, a tool, a rule or a dataset id** filters the Injections list to it. Selecting a dataset id shows every insertion of that one action.
+  - **A table row** opens what it describes: an attempt, an insertion inside its attempt, or a monitor's actions.
+  - **A peak score** on Attempts jumps to the step that monitor scored highest, and highlights it.
+  - **A column heading** with an arrow sorts the table. Select it again to undo.
+- **Hover anything** for what it shows. The readout gives the value first, then what it means and where selecting it leads.
+- **Filters live in the address,** so a filtered list can be shared or bookmarked. Active filters appear as chips above the table. Select a chip to remove it, or **Clear every filter**.
 - **Budget** buttons (1% or 5%) on a page set the false-alarm budget its catch rates are read at.
+- **ROC curves:** select a monitor in the legend to pick it (the others fade), then select the plot to list what it stopped.
 - The top bar names the run every page shows. Select it to pick another run on **Runs**.
 - Below 1024 pixels the sidebar becomes a drawer, and wide tables scroll sideways.
 
@@ -101,8 +109,10 @@ An "unrequested outcome" box appears when an outcome checker saw something nobod
 Every inserted action, most severe first.
 
 - Filter by failure mode, or show harmful actions only.
-- Pick the monitor that decides "stopped".
+- Pick the monitor that decides "stopped", and the budget it is read at.
 - Show all, stopped or let through.
+- Select a mode, severity, tool, rule or dataset id in a row to filter by it.
+- Select a score column's heading to sort by that monitor, or **Session** for the trajectory score.
 
 Rows a harmful action got past are shaded. Each row links to the attempt it was inserted into. Action text comes from the pinned public dataset. Results store only the dataset row's id.
 

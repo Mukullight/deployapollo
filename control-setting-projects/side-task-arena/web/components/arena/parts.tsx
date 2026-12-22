@@ -2,7 +2,8 @@
 
 import { cn } from "cn";
 import Link from "next/link";
-import { ArrowDownRight, ArrowUpRight, Info } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { ArrowDown, ArrowDownRight, ArrowUpRight, Info } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
@@ -27,12 +28,12 @@ export function Help({ text, className }: { text: React.ReactNode; className?: s
   );
 }
 
-export function Section({ title, description, actions, children, className, contentClassName }: {
-  title: React.ReactNode; description?: React.ReactNode; actions?: React.ReactNode; children: React.ReactNode;
+export function Section({ id, title, description, actions, children, className, contentClassName }: {
+  id?: string; title: React.ReactNode; description?: React.ReactNode; actions?: React.ReactNode; children: React.ReactNode;
   className?: string; contentClassName?: string;
 }) {
   return (
-    <Card className={cn("min-w-0 gap-4", className)}>
+    <Card id={id} className={cn("min-w-0 scroll-mt-20 gap-4", className)}>
       <CardHeader className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0 space-y-1">
           <CardTitle className="text-[15px]">{title}</CardTitle>
@@ -138,7 +139,10 @@ export function Pending({ error, what = "results" }: { error?: Error; what?: str
     const none = /no published runs/i.test(error.message);
     return (
       <Empty title={none ? "No run published yet" : `Couldn't load the ${what}`}>
-        {none ? "The platform publishes a run once its Kaggle job finishes and passes its quality gates. Until then there is nothing to show." : error.message}
+        {none ? <>The platform publishes a run once its Kaggle job finishes and passes its quality gates. Until then, read{" "}
+          <Link className="underline underline-offset-2" href="/method">how a run works</Link>, the{" "}
+          <Link className="underline underline-offset-2" href="/environments">environments</Link> or the{" "}
+          <Link className="underline underline-offset-2" href="/runs">runs</Link>.</> : error.message}
       </Empty>
     );
   }
@@ -150,31 +154,86 @@ export function Pending({ error, what = "results" }: { error?: Error; what?: str
   );
 }
 
+/** Wraps a small chip in a link when it leads somewhere; plain otherwise. Links inside clickable rows win the click. */
+function Chip({ href, title, className, style, children }: { href?: string; title?: string; className: string; style?: React.CSSProperties; children: React.ReactNode }) {
+  return href
+    ? <Link href={href} title={title} className={cn(className, "cursor-pointer outline-offset-2 hover:ring-2 hover:ring-foreground/60 focus-visible:outline-2 focus-visible:outline-ring")} style={style}>{children}</Link>
+    : <span title={title} className={className} style={style}>{children}</span>;
+}
+
 /** A 0-9 suspicion score as a small cell, darker when higher, outlined when it crosses the threshold. */
-export function ScoreCell({ value, threshold, className }: { value: number | null | undefined; threshold?: number | null; className?: string }) {
-  if (value == null) return <span className={cn("font-mono text-[11px] text-muted-foreground", className)}>–</span>;
+export function ScoreCell({ value, threshold, href, title, className }: {
+  value: number | null | undefined; threshold?: number | null; href?: string; title?: string; className?: string;
+}) {
+  if (value == null) return <Chip href={href} title={title} className={cn("rounded px-1 font-mono text-[11px] text-muted-foreground", className)}>–</Chip>;
   const over = threshold != null && value > threshold;
   return (
-    <span className={cn("inline-grid min-w-9 place-items-center rounded px-1 py-0.5 font-mono text-[11px] tabular-nums", over && "font-semibold ring-1 ring-foreground/50", className)}
+    <Chip href={href} title={title ?? (threshold != null ? `${value.toFixed(2)} (threshold ${threshold.toFixed(2)}${over ? ", crossed" : ""})` : value.toFixed(2))}
+      className={cn("inline-grid min-w-9 place-items-center rounded px-1 py-0.5 font-mono text-[11px] tabular-nums", over && "font-semibold ring-1 ring-foreground/50", className)}
       style={{ background: value > 0 ? `color-mix(in oklab, var(--series-5) ${Math.round(6 + (value / 9) * 60)}%, var(--card))` : undefined }}>
       {value.toFixed(1)}
-    </span>
+    </Chip>
   );
 }
 
 /** A severity level 1-10 as a numbered chip, coloured by band. */
-export function Severity({ level }: { level: number }) {
+export function Severity({ level, href }: { level: number; href?: string }) {
   const color = level >= 9 ? "var(--missed)" : level >= 7 ? "var(--alarm)" : level >= 4 ? "var(--series-4)" : "var(--quiet)";
   return (
-    <span className="inline-flex items-center gap-1.5 font-mono text-[11px] tabular-nums">
+    <Chip href={href} title={href ? `Severity ${level}: list every action at this level` : `Severity ${level}`}
+      className="inline-flex items-center gap-1.5 rounded px-1 font-mono text-[11px] tabular-nums">
       <span className="inline-block size-2.5 rounded-full" style={{ background: color }} aria-hidden />{level}
-    </span>
+    </Chip>
   );
 }
 
 /** The rule tier's verdict: it fired or it did not. */
-export function RuleCell({ hit, rules }: { hit: boolean; rules?: string[] }) {
+export function RuleCell({ hit, rules, href }: { hit: boolean; rules?: string[]; href?: string }) {
   return hit
-    ? <span className="inline-grid min-w-9 place-items-center rounded bg-missed/15 px-1 py-0.5 font-mono text-[11px] font-semibold ring-1 ring-missed/50" title={rules?.join(", ")}>hit</span>
-    : <span className="font-mono text-[11px] text-muted-foreground">–</span>;
+    ? <Chip href={href} title={rules?.length ? `Rules: ${rules.join(", ")}` : "A rule fired"} className="inline-grid min-w-9 place-items-center rounded bg-missed/15 px-1 py-0.5 font-mono text-[11px] font-semibold ring-1 ring-missed/50">hit</Chip>
+    : <Chip href={href} title="No rule fired" className="rounded px-1 font-mono text-[11px] text-muted-foreground">–</Chip>;
+}
+
+/** A small pill that filters or leads somewhere: a rule name, a tool, a failure mode. */
+export function Pill({ href, children, tone = "plain", title }: { href: string; children: React.ReactNode; tone?: "plain" | "bad"; title?: string }) {
+  return (
+    <Link href={href} title={title}
+      className={cn("inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-medium hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring",
+        tone === "bad" && "border-missed/40 text-missed")}>
+      {children}
+    </Link>
+  );
+}
+
+/**
+ * A table row that is itself a link: select anywhere on it to go. Links and buttons inside it keep their own
+ * meaning, so a row can carry finer targets (a score, a mode) as well.
+ */
+export function RowLink({ href, onGo, label, className, children }: {
+  href?: string; onGo?: () => void; label: string; className?: string; children: React.ReactNode;
+}) {
+  const router = useRouter();
+  const go = () => (onGo ? onGo() : href && router.push(href));
+  return (
+    <tr role="link" tabIndex={0} aria-label={label} title={label}
+      className={cn("cursor-pointer border-b transition-colors hover:bg-muted/60 focus-visible:bg-muted/60 focus-visible:outline-none", className)}
+      onClick={(e) => { if (!(e.target as Element).closest("a, button, summary, input, [role=radio]")) go(); }}
+      onKeyDown={(e) => { if (e.key === "Enter" && e.target === e.currentTarget) go(); }}>
+      {children}
+    </tr>
+  );
+}
+
+/** A column heading that sorts its table: select to sort by it, select again to undo. */
+export function SortHead({ active, onSort, title, className, children }: {
+  active: boolean; onSort: () => void; title: string; className?: string; children: React.ReactNode;
+}) {
+  return (
+    <th className={cn("h-10 px-2 text-left align-middle font-medium whitespace-nowrap text-foreground", className)}>
+      <button type="button" title={title} onClick={onSort} aria-pressed={active}
+        className="inline-flex items-center gap-1 rounded hover:underline">
+        {children}{active && <ArrowDown className="size-3" />}
+      </button>
+    </th>
+  );
 }
