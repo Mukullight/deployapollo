@@ -11,6 +11,7 @@ import base64
 import json
 import logging
 import os
+import shlex
 import subprocess
 from pathlib import Path
 from typing import Protocol
@@ -77,13 +78,19 @@ class GitPublisher:
         token: str | None,
         push: bool,
         author: tuple[str, str] = ("labkit-bot", "labkit-bot@users.noreply.github.com"),
+        ssh_key: Path | None = None,
+        known_hosts: Path | None = None,
     ):
+        if ssh_key and not known_hosts:
+            raise ValueError("an SSH deploy key needs a pinned known_hosts file")
         self.clone_dir = clone_dir
         self.remote_url = remote_url
         self.branch = branch
         self.token = token
         self.push_enabled = push
         self.author = author
+        self.ssh_key = ssh_key
+        self.known_hosts = known_hosts
 
     def _env(self) -> dict[str, str]:
         env = {
@@ -94,7 +101,12 @@ class GitPublisher:
             "GIT_COMMITTER_NAME": self.author[0],
             "GIT_COMMITTER_EMAIL": self.author[1],
         }
-        if self.token:  # passed as a header through git's environment config, never in argv or the remote URL
+        if self.ssh_key and self.known_hosts:  # only this key, only GitHub's pinned host keys
+            env["GIT_SSH_COMMAND"] = (
+                f"ssh -i {shlex.quote(str(self.ssh_key))} -o IdentitiesOnly=yes -o IdentityAgent=none"
+                f" -o StrictHostKeyChecking=yes -o UserKnownHostsFile={shlex.quote(str(self.known_hosts))}"
+            )
+        elif self.token:  # passed as a header through git's environment config, never in argv or the remote URL
             basic = base64.b64encode(f"x-access-token:{self.token}".encode()).decode()
             env.update(
                 {

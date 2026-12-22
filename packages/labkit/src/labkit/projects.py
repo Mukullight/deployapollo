@@ -70,9 +70,20 @@ def build(settings: Settings, only: list[str] | None = None, commit: bool = True
     token = settings.github_token.get_secret_value() if settings.github_token else None
     publisher: Publisher
     if commit:
-        remote = f"https://github.com/{settings.github_repo}.git" if settings.publish_push else str(settings.repo_root)
+        if not settings.publish_push:
+            remote = str(settings.repo_root)  # commit in a private clone of this checkout; nothing leaves the machine
+        elif settings.git_ssh_key:
+            remote = f"git@github.com:{settings.github_repo}.git"
+        else:
+            remote = f"https://github.com/{settings.github_repo}.git"
         publisher = GitPublisher(
-            settings.work_dir / "publish-repo", remote, settings.publish_branch, token, settings.publish_push
+            settings.work_dir / "publish-repo",
+            remote,
+            settings.publish_branch,
+            token,
+            settings.publish_push,
+            ssh_key=settings.git_ssh_key,
+            known_hosts=settings.git_known_hosts,
         )
     else:
         publisher = DirectoryPublisher(settings.results_dir)

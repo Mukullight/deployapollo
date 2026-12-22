@@ -113,8 +113,11 @@ services:
       MLFLOW_TRACKING_URI: http://mlflow:5000
       LABKIT_PUBLISH_PUSH: ${LABKIT_PUBLISH_PUSH:-false}
       LABKIT_NTFY_URL: ${LABKIT_NTFY_URL:-}
+      LABKIT_GIT_SSH_KEY: /run/labkit/deploy-key/id_ed25519
+      LABKIT_GIT_KNOWN_HOSTS: /run/labkit/deploy-key/known_hosts
     volumes:
       - labkit-work:/work
+      - ./state/deploy-key:/run/labkit/deploy-key:ro  # created by bin/bootstrap.sh; never baked into the image
     depends_on:
       postgres: { condition: service_healthy }
       storage-init: { condition: service_completed_successfully }

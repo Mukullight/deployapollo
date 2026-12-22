@@ -40,6 +40,10 @@ class Settings(BaseModel):
     kaggle_token: SecretStr | None = None
     github_repo: str = "Mukullight/deployapollo"
     github_token: SecretStr | None = None
+    git_ssh_key: Path | None = Field(
+        None, description="deploy key with write access to github_repo; preferred to a token"
+    )
+    git_known_hosts: Path | None = Field(None, description="pinned host keys for github.com, used with git_ssh_key")
     publish_branch: str = "main"
     publish_push: bool = False
     ntfy_url: str | None = None
@@ -76,6 +80,8 @@ class Settings(BaseModel):
             kaggle_token=secret("KAGGLE_API_TOKEN"),
             github_repo=env.get("LABKIT_GITHUB_REPO", "Mukullight/deployapollo"),
             github_token=secret("LABKIT_GITHUB_TOKEN"),
+            git_ssh_key=Path(env["LABKIT_GIT_SSH_KEY"]) if env.get("LABKIT_GIT_SSH_KEY") else None,
+            git_known_hosts=Path(env["LABKIT_GIT_KNOWN_HOSTS"]) if env.get("LABKIT_GIT_KNOWN_HOSTS") else None,
             publish_branch=env.get("LABKIT_PUBLISH_BRANCH", "main"),
             publish_push=env.get("LABKIT_PUBLISH_PUSH", "false").lower() in ("1", "true", "yes"),
             ntfy_url=env.get("LABKIT_NTFY_URL"),

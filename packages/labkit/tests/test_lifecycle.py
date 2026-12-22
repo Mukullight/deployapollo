@@ -177,3 +177,17 @@ def test_log_events_from_kaggle_log(tmp_path: Path):
     ]
     (tmp_path / "job.log").write_text(json.dumps(records))
     assert [e["kind"] for e in log_events(tmp_path)] == ["result", "done"]
+
+
+def test_git_publisher_deploy_key_pins_host_keys(tmp_path):
+    key, hosts = tmp_path / "id_ed25519", tmp_path / "known_hosts"
+    publisher = GitPublisher(
+        tmp_path / "clone", "git@github.com:o/r.git", "main", None, True, ssh_key=key, known_hosts=hosts
+    )
+    command = publisher._env()["GIT_SSH_COMMAND"]
+    assert f"-i {key}" in command
+    assert "StrictHostKeyChecking=yes" in command
+    assert f"UserKnownHostsFile={hosts}" in command
+    assert "IdentitiesOnly=yes" in command
+    with pytest.raises(ValueError, match="known_hosts"):
+        GitPublisher(tmp_path / "clone", "git@github.com:o/r.git", "main", None, True, ssh_key=key)
