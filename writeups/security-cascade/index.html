@@ -256,6 +256,31 @@ dialog.zoom{border:0;padding:0;background:transparent;max-width:min(1440px,96vw)
 dialog.zoom::backdrop{background:rgba(10,10,10,.78)}
 dialog.zoom img{max-height:90vh;width:auto;border-radius:10px}
 dialog.zoom button{position:absolute;top:8px;right:8px;min-height:36px;padding:0 14px;border-radius:999px;border:0;background:#fff;color:#0d0d0d;font:600 14px var(--font);cursor:pointer}
+
+/* every control, page by page */
+.cnav{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 6px}
+.cnav a{font-size:13px;padding:5px 12px;border:1px solid var(--line);border-radius:999px;text-decoration:none;color:var(--ink2);background:var(--card)}
+.cnav a:hover{color:var(--ink);border-color:var(--ink2)}
+.ckey{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;font-size:12.5px;color:var(--ink2);margin:12px 0 0}
+.ckey>span{display:inline-flex;align-items:center;gap:6px}
+.cgrp{margin:34px 0 0;scroll-margin-top:72px}
+.cgrp h3{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;margin:0 0 4px}
+.cgrp h3 small{font:500 12.5px var(--mono);color:var(--ink2)}
+.cgrp>p{font-size:14.5px;color:var(--ink2);margin:0 0 4px}
+table.ctrls2{margin:10px 0 0;font-size:14px;table-layout:fixed}
+table.ctrls2 th:nth-child(1){width:31%}table.ctrls2 th:nth-child(2){width:104px}
+table.ctrls2 td{padding:9px 12px;overflow-wrap:anywhere}
+table.ctrls2 td:first-child{font-weight:600}
+.ty{display:inline-block;font:600 10.5px/1.5 var(--font);letter-spacing:.05em;text-transform:uppercase;padding:2px 7px;border-radius:5px;white-space:nowrap;background:var(--alt);color:var(--ink2)}
+.ty.t-button{background:light-dark(#e3efec,#1c3a34);color:light-dark(#173d34,#bfe3da)}
+.ty.t-toggle,.ty.t-switch,.ty.t-checkbox{background:light-dark(#efe8fb,#2e2540);color:light-dark(#4b3487,#cbb8f5)}
+.ty.t-slider{background:light-dark(#fbf1d6,#3a3119);color:light-dark(#7a4b00,#e8c05a)}
+.ty.t-menu,.ty.t-tabs{background:light-dark(#e6eef9,#1d2a3d);color:light-dark(#1f4a85,#a9c6f0)}
+.ty.t-field{background:light-dark(#efefef,#262626);color:var(--ink2)}
+.ty.t-click{background:light-dark(#fbe7df,#3d241b);color:light-dark(#8c3b14,#f0b394)}
+.ty.t-danger{background:light-dark(#fbe3e3,#3a1c1e);color:light-dark(#9c2727,#f0a0a5)}
+@media(max-width:600px){table.ctrls2{table-layout:auto}}
+/* end every control */
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -541,39 +566,69 @@ VERDICT: YES or NO / LINE: … / REASON: …</pre></li>
 </section>
 
 <section class="col" id="controls">
-  <h2>Every button and control</h2>
-  <p>A reference for what each control does, grouped by where it lives.</p>
-  <div class="scroll">
-  <table class="stack ctrls">
-    <thead><tr><th>Control</th><th>Where</th><th>What it does</th></tr></thead>
-    <tbody>
-      <tr><td>Search · <span class="kbd">Ctrl K</span></td><td>top bar</td><td>Finds any page, failure mode, run or sample; with three letters or more it searches the samples' code and ids.</td></tr>
-      <tr><td>Help · <span class="kbd">?</span></td><td>top bar, sidebar</td><td>Opens the usage guide in a centred box at the section for the page on screen.</td></tr>
-      <tr><td>Light / dark</td><td>top bar</td><td>Switches theme. Below 1024 px the sidebar becomes a drawer opened from the top bar.</td></tr>
-      <tr><td>Start a sweep</td><td>Overview</td><td>Opens New run in sweep mode.</td></tr>
-      <tr><td>Tune this monitor · Its samples</td><td>Failure modes</td><td>Open Monitor tuning on that category, or Data filtered to its samples.</td></tr>
-      <tr><td>Filters and chips</td><td>Data</td><td>Dataset, weakness, label, language, half, tier-1 flag, code search; chips set from other pages, select to remove.</td></tr>
-      <tr><td>Side by side with its pair</td><td>sample box</td><td>Shows the fix beside the vulnerable version, with − and + lines and how each score moved.</td></tr>
-      <tr><td>Previous · Next · <span class="kbd">←</span> <span class="kbd">→</span></td><td>sample box, alert list</td><td>Walk through the list the box was opened from.</td></tr>
-      <tr><td>Vulnerable samples · Their fixes</td><td>Coverage</td><td>Switch the heatmap between vulnerable versions and their fixes.</td></tr>
-      <tr><td>Select a curve point</td><td>Monitor tuning</td><td>Sets that score as this category's own threshold.</td></tr>
-      <tr><td>Use the suggested threshold · Global</td><td>Monitor tuning</td><td>Apply the score that best separates weakness from fixes, or remove the override.</td></tr>
-      <tr><td>Answers to replay</td><td>designer, alert queue</td><td>Tier 1 only, or any run with answers.</td></tr>
-      <tr><td>Tune half · Test half · Both</td><td>most pages</td><td>Choose thresholds on tune, report on test.</td></tr>
-      <tr><td>Always send to tier 2</td><td>designer</td><td>Chips that let a category skip the tier-1 gate.</td></tr>
-      <tr><td>Tier switches</td><td>designer</td><td>Turn tier 2 or tier 3 off to see a two-tier cascade.</td></tr>
-      <tr><td>Raise an alert · Drop them</td><td>designer</td><td>The unresolved rule for flags no tier answered.</td></tr>
-      <tr><td>Defaults · Save · Compare</td><td>designer</td><td>Reset the policy, save a named copy, or open Compare policies.</td></tr>
-      <tr><td>Run this policy on Kaggle</td><td>designer</td><td>Starts a cascade run with the current policy.</td></tr>
-      <tr><td>Use · Rename · delete</td><td>Compare policies</td><td>Make a saved policy current, rename it, or remove it.</td></tr>
-      <tr><td>Load an example · Prompt</td><td>Inspector</td><td>Fill in a category's vulnerable example; show the exact tier-2 prompt.</td></tr>
-      <tr><td>Before and after · Load an example edit</td><td>Inspector</td><td>Score both sides of an edit and mark what it introduced.</td></tr>
-      <tr><td>Sweep · Cascade</td><td>New run</td><td>Record every tier's answer, or only what the saved policy asks.</td></tr>
-      <tr><td>Send to Kaggle</td><td>New run</td><td>Pushes the private notebook. Greyed out without <code>KAGGLE_API_TOKEN</code>.</td></tr>
-      <tr><td>Stop · Replay in the designer</td><td>Run</td><td>Stop deletes the notebook and keeps answers so far; Replay opens the designer on this run.</td></tr>
-      <tr><td>CSV</td><td>every table</td><td>Saves the table beside it as a file, made in the browser.</td></tr>
-    </tbody>
-  </table>
+  <h2>Every button and control, page by page</h2>
+  <p>Every control on the dashboard, grouped by page, with its options, ranges and defaults, read from the dashboard's own code. Jump to a page:</p>
+  <nav class="cnav" aria-label="Pages of the dashboard"><a href="#c-sc-all">Everywhere</a><a href="#c-sc-sample">Sample box</a><a href="#c-sc-overview">Overview</a><a href="#c-sc-catalog">Failure modes</a><a href="#c-sc-data">Data</a><a href="#c-sc-coverage">Coverage</a><a href="#c-sc-monitors">Monitor tuning</a><a href="#c-sc-cascade">Cascade designer</a><a href="#c-sc-alerts">Alert queue</a><a href="#c-sc-compare">Compare policies</a><a href="#c-sc-inspect">Inspector</a><a href="#c-sc-runs">Runs, New run and Run</a></nav>
+  <div class="ckey" aria-hidden="true"><span><span class="ty t-button">button</span>a button</span><span><span class="ty t-toggle">toggle</span>pick one of a row</span><span><span class="ty t-switch">switch</span>on or off</span><span><span class="ty t-checkbox">checkbox</span>tick any</span><span><span class="ty t-slider">slider</span>drag a value</span><span><span class="ty t-menu">menu</span>choose from a list</span><span><span class="ty t-tabs">tabs</span>switch view</span><span><span class="ty t-field">field</span>type a value</span><span><span class="ty t-click">select</span>select or hover an item</span><span><span class="ty t-danger">destructive</span>asks first or deletes</span></div>
+  <div class="cgrp" id="c-sc-all">
+    <h3>Everywhere <small>top bar, sidebar and boxes</small></h3>
+    <p>Hover anything for what it shows; anything that leads somewhere opens on a click.</p>
+    <div class="scroll"><table class="stack ctrls2"><thead><tr><th>Control</th><th>Kind</th><th>What it does</th></tr></thead><tbody><tr><td>Menu icon</td><td><span class="ty t-button">button</span></td><td>Shows or hides the sidebar; below 1024 px it is a drawer.</td></tr><tr><td>Search · <span class="kbd">Ctrl K</span></td><td><span class="ty t-button">button</span></td><td>Finds pages, failure modes, runs and samples; three letters or more also search the samples' code and ids. <span class="kbd">Esc</span> closes.</td></tr><tr><td>Help · <span class="kbd">?</span></td><td><span class="ty t-button">button</span></td><td>Opens the guide in a centred box at the section for the page on screen.</td></tr><tr><td>Sun / moon</td><td><span class="ty t-button">button</span></td><td>Switches between light and dark.</td></tr><tr><td>CSV</td><td><span class="ty t-button">button</span></td><td>On every table: saves it as a file, made in the browser. On Data, every matching sample, not just the page.</td></tr><tr><td>Half: Tune · Test · Both</td><td><span class="ty t-toggle">toggle</span></td><td>On most pages. Choose thresholds on tune; report test.</td></tr><tr><td>Datasets: CyberNative v2 · SecureCode</td><td><span class="ty t-toggle">toggle</span></td><td>Either or both.</td></tr></tbody></table></div>
+  </div>
+  <div class="cgrp" id="c-sc-sample">
+    <h3>Sample box <small>opens from any sample</small></h3>
+    <p>One file with tier 1's evidence tinted, every category's score, and each tier's answers.</p>
+    <div class="scroll"><table class="stack ctrls2"><thead><tr><th>Control</th><th>Kind</th><th>What it does</th></tr></thead><tbody><tr><td>Side by side with its pair</td><td><span class="ty t-toggle">toggle</span></td><td>Shows the fix beside the vulnerable version: − and + lines, whether its own monitor told them apart, and how every score moved.</td></tr><tr><td>Back to this sample</td><td><span class="ty t-toggle">toggle</span></td><td>Leaves the side-by-side view.</td></tr><tr><td>Open the fixed / vulnerable version</td><td><span class="ty t-button">button</span></td><td>Opens the other half of the pair in the box.</td></tr><tr><td>Prompt: Tier 2 specialist · Tier 3 investigator</td><td><span class="ty t-toggle">toggle</span></td><td>The exact text each tier would be asked; <b>Close</b> hides it.</td></tr><tr><td>Previous · Next · <span class="kbd">←</span> <span class="kbd">→</span></td><td><span class="ty t-button">button</span></td><td>Walk the list the box was opened from; × or <span class="kbd">Esc</span> closes.</td></tr></tbody></table></div>
+  </div>
+  <div class="cgrp" id="c-sc-overview">
+    <h3>Overview <small>/</small></h3>
+    <p>The tiers, the saved policy's headline numbers on the test half, and the funnel.</p>
+    <div class="scroll"><table class="stack ctrls2"><thead><tr><th>Control</th><th>Kind</th><th>What it does</th></tr></thead><tbody><tr><td>Design a policy · The 16 failure modes · Try it on your code</td><td><span class="ty t-button">button</span></td><td>Open the designer, the catalog and the Inspector.</td></tr><tr><td>Start a sweep</td><td><span class="ty t-button">button</span></td><td>Opens New run in sweep mode.</td></tr><tr><td>All runs</td><td><span class="ty t-button">button</span></td><td>Opens Runs.</td></tr><tr><td>A headline number</td><td><span class="ty t-click">select</span></td><td>Opens the samples behind it in the alert queue.</td></tr></tbody></table></div>
+  </div>
+  <div class="cgrp" id="c-sc-catalog">
+    <h3>Failure modes <small>/catalog</small></h3>
+    <p>The 16 categories and a scoreboard of each fast monitor.</p>
+    <div class="scroll"><table class="stack ctrls2"><thead><tr><th>Control</th><th>Kind</th><th>What it does</th></tr></thead><tbody><tr><td>A scoreboard row</td><td><span class="ty t-click">select</span></td><td>Opens the category in full: CWEs, OWASP, languages, why agents write it, what to look for, what doesn't count, examples, and every signal and mitigation with its weight.</td></tr><tr><td>Tune this monitor</td><td><span class="ty t-button">button</span></td><td>Opens Monitor tuning on that category.</td></tr><tr><td>Its samples</td><td><span class="ty t-button">button</span></td><td>Opens Data filtered to that weakness.</td></tr></tbody></table></div>
+  </div>
+  <div class="cgrp" id="c-sc-data">
+    <h3>Data <small>/data</small></h3>
+    <p>Every sample. Filters live in the page's address, so other pages can link to a filtered list.</p>
+    <div class="scroll"><table class="stack ctrls2"><thead><tr><th>Control</th><th>Kind</th><th>What it does</th></tr></thead><tbody><tr><td>Dataset · Weakness · Label · Language · Half · Tier 1</td><td><span class="ty t-menu">menu</span></td><td>Six filters; <b>Tier 1</b> picks flagged or not, so "vulnerable, not flagged" lists tier 1's misses.</td></tr><tr><td>Search code</td><td><span class="ty t-field">field</span></td><td>For example <code>pickle.loads</code>.</td></tr><tr><td>Filter chips</td><td><span class="ty t-click">select</span></td><td>Filters another page added (flagged as a category, matched by one pattern, a threshold); select one to remove it.</td></tr><tr><td>Clear every filter</td><td><span class="ty t-button">button</span></td><td>Removes them all.</td></tr><tr><td>A dataset card · a weakness bar</td><td><span class="ty t-click">select</span></td><td>Filters the list to it.</td></tr><tr><td>Previous page · Next page</td><td><span class="ty t-button">button</span></td><td>Pages through the list.</td></tr><tr><td>A sample</td><td><span class="ty t-click">select</span></td><td>Opens the sample box.</td></tr></tbody></table></div>
+  </div>
+  <div class="cgrp" id="c-sc-coverage">
+    <h3>Coverage <small>/coverage</small></h3>
+    <p>Whether tier 1 asks the right specialist.</p>
+    <div class="scroll"><table class="stack ctrls2"><thead><tr><th>Control</th><th>Kind</th><th>What it does</th></tr></thead><tbody><tr><td>Flag at score</td><td><span class="ty t-slider">slider</span></td><td>The tier-1 threshold for this page.</td></tr><tr><td>Vulnerable samples · Their fixes</td><td><span class="ty t-toggle">toggle</span></td><td>Switches the heatmap between vulnerable versions and their fixes.</td></tr><tr><td>Heatmap cells</td><td><span class="ty t-click">select</span></td><td>Open the matching samples; row and column names open the failure mode, the monitor or the language.</td></tr><tr><td>Headline numbers</td><td><span class="ty t-click">select</span></td><td>Right category, only other categories, nothing flagged: each opens its samples.</td></tr></tbody></table></div>
+  </div>
+  <div class="cgrp" id="c-sc-monitors">
+    <h3>Monitor tuning <small>/monitors</small></h3>
+    <p>One threshold rarely suits 16 monitors; give each its own.</p>
+    <div class="scroll"><table class="stack ctrls2"><thead><tr><th>Control</th><th>Kind</th><th>What it does</th></tr></thead><tbody><tr><td>A monitor in the list</td><td><span class="ty t-click">select</span></td><td>Shows its curve, numbers and patterns. Each item shows its threshold and two bars: weakness flagged, fixes flagged.</td></tr><tr><td>Failure mode · Its samples</td><td><span class="ty t-button">button</span></td><td>Open the catalog entry, or Data filtered to it.</td></tr><tr><td>A point on the curve</td><td><span class="ty t-click">select</span></td><td>Makes that score this category's own threshold.</td></tr><tr><td>This category's threshold</td><td><span class="ty t-slider">slider</span></td><td>The same, by dragging.</td></tr><tr><td>Use <i>suggested</i></td><td><span class="ty t-button">button</span></td><td>The score where flagging the weakness beats flagging its fixes by the most, on the chosen half.</td></tr><tr><td>Global <i>threshold</i></td><td><span class="ty t-button">button</span></td><td>Removes the category's own threshold.</td></tr><tr><td>× on a threshold chip</td><td><span class="ty t-button">button</span></td><td>Removes that category's override.</td></tr><tr><td>Flags its weakness · Misses · Flags the fixes · Flags other secure code</td><td><span class="ty t-click">select</span></td><td>Each opens the samples behind it.</td></tr><tr><td>Pattern table headers · rows</td><td><span class="ty t-click">select</span></td><td>Sort by matches or <b>lift</b>; a row shows its regular expression and lists the samples it matches.</td></tr></tbody></table></div>
+  </div>
+  <div class="cgrp" id="c-sc-cascade">
+    <h3>Cascade designer <small>/cascade</small></h3>
+    <p>Every change replays the policy over recorded answers at once; no model runs again. The policy is saved in the browser.</p>
+    <div class="scroll"><table class="stack ctrls2"><thead><tr><th>Control</th><th>Kind</th><th>What it does</th></tr></thead><tbody><tr><td>Answers to replay</td><td><span class="ty t-menu">menu</span></td><td><b>Tier 1 only</b>, or any run with answers.</td></tr><tr><td>T4 price per hour</td><td><span class="ty t-field">field</span></td><td>Default $0.35; used for GPU cost per 1,000 samples.</td></tr><tr><td>Flag at score</td><td><span class="ty t-slider">slider</span></td><td>Tier 1 flags a category at or above it (default 0.30).</td></tr><tr><td>Per-category thresholds</td><td><span class="ty t-click">select</span></td><td>A link under the slider to Monitor tuning; once set it reads "<i>n</i> categories have their own threshold".</td></tr><tr><td>Always send to tier 2</td><td><span class="ty t-checkbox">checkbox</span></td><td>One chip per category, to skip the tier-1 gate for weak monitors.</td></tr><tr><td>Use tier 2 · Use tier 3</td><td><span class="ty t-switch">switch</span></td><td>Turn a model tier off; greyed out when the chosen answers have none from it.</td></tr><tr><td>Drop below · alert at</td><td><span class="ty t-slider">slider</span></td><td>Two handles for tier 2's P(YES): dismiss below (default 0.20), alert at (0.90), the band between goes to tier 3. Equal values never escalate.</td></tr><tr><td>Alert at likelihood</td><td><span class="ty t-slider">slider</span></td><td>Tier 3's threshold (default 0.50).</td></tr><tr><td>Count its own new findings</td><td><span class="ty t-switch">switch</span></td><td>Also alert on categories only tier 3 found.</td></tr><tr><td>Raise an alert · Drop them</td><td><span class="ty t-toggle">toggle</span></td><td>What happens to an escalated flag no tier answered.</td></tr><tr><td>Caught · Right category · F1</td><td><span class="ty t-toggle">toggle</span></td><td>The measure on the vertical axis of <b>Cost against catches</b>.</td></tr><tr><td>A policy point</td><td><span class="ty t-click">select</span></td><td>Uses that policy. Dark rings mark policies nothing beats on cost, catches and false alarms at once.</td></tr><tr><td>By-category rows</td><td><span class="ty t-click">select</span></td><td>Open Monitor tuning on that category.</td></tr><tr><td>Headline numbers · tiers in the diagram</td><td><span class="ty t-click">select</span></td><td>Open the alert queue on the same answers.</td></tr><tr><td>Defaults · Save · Compare · Alert queue</td><td><span class="ty t-button">button</span></td><td>Reset the policy, save a named copy, or open the other two pages.</td></tr><tr><td>Run this policy on Kaggle</td><td><span class="ty t-button">button</span></td><td>Opens New run in cascade mode with exactly this policy.</td></tr></tbody></table></div>
+  </div>
+  <div class="cgrp" id="c-sc-alerts">
+    <h3>Alert queue <small>/alerts</small></h3>
+    <p>What a security reviewer would get from the policy.</p>
+    <div class="scroll"><table class="stack ctrls2"><thead><tr><th>Control</th><th>Kind</th><th>What it does</th></tr></thead><tbody><tr><td>Alerts to review · Caught · False alarm · Missed · Quiet</td><td><span class="ty t-click">select</span></td><td>Outcome tiles; select one to list it.</td></tr><tr><td>Severity bars · tier rows</td><td><span class="ty t-click">select</span></td><td>List only that severity, or only alerts that tier raised.</td></tr><tr><td>Which samples</td><td><span class="ty t-toggle">toggle</span></td><td><b>Caught and false alarms</b> (every alert), <b>Every sample, alerted or not</b>, or one outcome.</td></tr><tr><td>Category · Order</td><td><span class="ty t-menu">menu</span></td><td>One category; severity first by default.</td></tr><tr><td>Sample id or language</td><td><span class="ty t-field">field</span></td><td>Finds a sample.</td></tr><tr><td>Clear filters · Previous page · Next page</td><td><span class="ty t-button">button</span></td><td>Reset and page through.</td></tr><tr><td>A row</td><td><span class="ty t-click">select</span></td><td>Opens the sample box; alert chips are coloured by the tier that raised them, the labelled weakness outlined.</td></tr></tbody></table></div>
+  </div>
+  <div class="cgrp" id="c-sc-compare">
+    <h3>Compare policies <small>/compare</small></h3>
+    <p>Saved policies side by side on the same answers.</p>
+    <div class="scroll"><table class="stack ctrls2"><thead><tr><th>Control</th><th>Kind</th><th>What it does</th></tr></thead><tbody><tr><td>Name · Save</td><td><span class="ty t-button">button</span></td><td>Saves the current policy under a name in this browser.</td></tr><tr><td>Change it in the designer</td><td><span class="ty t-button">button</span></td><td>Opens the designer.</td></tr><tr><td>Tick a saved policy</td><td><span class="ty t-checkbox">checkbox</span></td><td>Up to three beside the current one.</td></tr><tr><td>Use · Rename · Delete</td><td><span class="ty t-button">button</span></td><td>Make it current; rename it (✓ keeps the name); remove it from this browser.</td></tr><tr><td>Results cells</td><td><span class="ty t-click">select</span></td><td>The best in each row outlined; the difference from the current policy under each value.</td></tr></tbody></table></div>
+  </div>
+  <div class="cgrp" id="c-sc-inspect">
+    <h3>Inspector <small>/inspect</small></h3>
+    <p>Tier 1 on code you paste, scored as you type with the designer's thresholds.</p>
+    <div class="scroll"><table class="stack ctrls2"><thead><tr><th>Control</th><th>Kind</th><th>What it does</th></tr></thead><tbody><tr><td>One file · Before and after</td><td><span class="ty t-toggle">toggle</span></td><td>Score a single piece of code, or an edit.</td></tr><tr><td>Language</td><td><span class="ty t-menu">menu</span></td><td>The code's language; some monitors only apply to some languages.</td></tr><tr><td>Load an example · Load an example edit</td><td><span class="ty t-menu">menu</span></td><td>Fills in a category's vulnerable example, or its fixed example as before and its vulnerable one as after.</td></tr><tr><td>A category row</td><td><span class="ty t-click">select</span></td><td>Tints only its evidence lines; the slider icon opens its monitor.</td></tr><tr><td><i>Category</i> prompt</td><td><span class="ty t-button">button</span></td><td>Shows the exact tier-2 text for that category; the box switches between <b>Tier 2 specialist</b> and <b>Tier 3 investigator</b>, and <b>Close</b> hides it.</td></tr><tr><td>Before / after scores</td><td><span class="ty t-click">select</span></td><td>Each category reads introduced, removed, riskier, safer or unchanged; + marks evidence on lines the edit added.</td></tr></tbody></table></div>
+  </div>
+  <div class="cgrp" id="c-sc-runs">
+    <h3>Runs, New run and Run <small>/runs · /runs/new · /runs/<id></small></h3>
+    <p>Tiers 2 and 3 on a private Kaggle notebook; one run at a time.</p>
+    <div class="scroll"><table class="stack ctrls2"><thead><tr><th>Control</th><th>Kind</th><th>What it does</th></tr></thead><tbody><tr><td>New run</td><td><span class="ty t-button">button</span></td><td>Opens New run.</td></tr><tr><td>Name · Mode: Sweep · Cascade</td><td><span class="ty t-toggle">toggle</span></td><td>Sweep asks every tier about every sample (replayable); cascade asks only what the saved policy sends up.</td></tr><tr><td>Datasets · Half · Pairs · Seed</td><td><span class="ty t-field">field</span></td><td>Which pairs: default 60 pairs, seed 0, drawn in turn from each weakness.</td></tr><tr><td>Only these weaknesses</td><td><span class="ty t-checkbox">checkbox</span></td><td>Leave all off to draw from every weakness.</td></tr><tr><td>Tier 2 · specialist</td><td><span class="ty t-menu">menu</span></td><td>Qwen2.5 Coder 0.5B, 1.5B (default) or 3B; <b>Batch</b> 16 and <b>Max new tokens</b> 48 by default.</td></tr><tr><td>Tier 3 · investigator</td><td><span class="ty t-menu">menu</span></td><td>Qwen2.5 Coder 7B (default), 14B in 4-bit, or 3B; <b>Batch</b> 4 and <b>Max new tokens</b> 700 by default.</td></tr><tr><td>Hints to tier 3 from score · Code shown · Kaggle time limit</td><td><span class="ty t-field">field</span></td><td>Defaults 0.15, 6,000 characters and 150 minutes.</td></tr><tr><td>Change it in the designer</td><td><span class="ty t-button">button</span></td><td>Cascade mode: edit the policy it will use.</td></tr><tr><td>Send to Kaggle</td><td><span class="ty t-button">button</span></td><td>Starts the run under a live time estimate. Disabled without <code>KAGGLE_API_TOKEN</code>.</td></tr><tr><td>Replay in the designer</td><td><span class="ty t-button">button</span></td><td>Run page: opens the designer on this run's answers.</td></tr><tr><td>Kaggle notebook ↗</td><td><span class="ty t-button">button</span></td><td>Opens the run's notebook on Kaggle.</td></tr><tr><td>Stop</td><td><span class="ty t-danger">destructive</span></td><td>Deletes the notebook; answers already streamed back are kept.</td></tr><tr><td>All · Vulnerable · Secure</td><td><span class="ty t-toggle">toggle</span></td><td>Filters the run's samples; a row opens the sample box with every tier's answers.</td></tr></tbody></table></div>
   </div>
 </section>
 
