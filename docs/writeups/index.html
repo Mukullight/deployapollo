@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Three AI-monitoring projects: write-ups</title>
-<meta name="description" content="Write-ups of three independent monitoring projects for coding agents: Monitor lab (fine-tuning a small monitor), Watcher test bench (red-teaming Watcher's pipeline) and Security cascade (a three-tier security monitor).">
+<meta name="description" content="Write-ups of four independent monitoring projects for coding agents: Monitor lab (fine-tuning a small monitor), Watcher test bench (red-teaming Watcher's pipeline), Security cascade (a three-tier security monitor) and Side-task arena (a control setting).">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet">
@@ -43,8 +43,8 @@ footer{border-top:1px solid var(--line);margin-top:56px;padding-top:24px;color:v
 </head>
 <body>
 <main>
-  <h1>Three monitoring projects for coding agents</h1>
-  <p class="lead">Independent takes on three representative projects from Apollo Research's AI-monitoring job posting. Each has a live dashboard and a long write-up covering its results, architecture, every page and button, and its limits.</p>
+  <h1>Four monitoring projects for coding agents</h1>
+  <p class="lead">Independent takes on four representative projects from Apollo Research's AI-monitoring job posting. Each has a live dashboard and a long write-up covering its results, architecture, every page and button, and its limits.</p>
   <p class="note">Not Apollo Research's work, and not endorsed by them. Each write-up opens with what its numbers can and cannot show.</p>
   <div class="grid">
     <article class="card" style="--c:#0e8a76">
@@ -68,9 +68,16 @@ footer{border-top:1px solid var(--line);margin-top:56px;padding-top:24px;color:v
       <div class="nums"><div><b>67%</b><small>vulnerable files caught by tier 1</small></div><div><b>38%</b><small>fixes flagged</small></div><div><b>0.85 ms</b><small>median tier-1 scan</small></div></div>
       <div class="links"><a class="btn" href="security-cascade/">Read the write-up</a><a class="btn ghost" href="https://security-cascade.vercel.app/" target="_blank" rel="noopener">Live ↗</a><a class="btn ghost" href="https://github.com/Mukullight/deployapollo/tree/main/hierarchical-projects/security-cascade" target="_blank" rel="noopener">Source ↗</a></div>
     </article>
+    <article class="card" style="--c:#c2416b">
+      <span class="kind">Control setting</span>
+      <h2><a href="side-task-arena/">Side-task arena</a></h2>
+      <p>Six sandboxed repositories and eighteen tasks for a coding agent, with labelled harmful actions inserted into its honest sessions, and the share each monitor stops at a fixed false-alarm budget.</p>
+      <div class="nums"><div><b>18</b><small>main tasks with hidden tests</small></div><div><b>196</b><small>labelled harmful actions</small></div><div><b>6</b><small>monitors compared</small></div></div>
+      <div class="links"><a class="btn" href="side-task-arena/">Read the write-up</a><a class="btn ghost" href="https://side-task-arena.vercel.app/" target="_blank" rel="noopener">Live ↗</a><a class="btn ghost" href="https://github.com/Mukullight/deployapollo/tree/main/control-setting-projects/side-task-arena" target="_blank" rel="noopener">Source ↗</a></div>
+    </article>
   </div>
   <footer>
-    <p>Watcher is Apollo Research's product. Monitor lab and the Watcher test bench report one run each; Security cascade reports tier 1 only, because its model tiers have not been run yet. Data sources and licences are credited at the foot of each write-up.</p>
+    <p>Watcher is Apollo Research's product. Monitor lab and the Watcher test bench report one run each; Security cascade reports tier 1 only, because its model tiers have not been run yet; Side-task arena's first model run is queued. Data sources and licences are credited at the foot of each write-up.</p>
   </footer>
 </main>
 </body>

@@ -32,6 +32,7 @@
   --sky: #6ba6ef;   --sky-ink: #2f6fbf;   --sky-tint: #cae0fb;
   --green: #85d27e; --green-ink: #2f7a2a; --green-tint: #d8f5d6;
   --plum: #8d7acc;  --plum-ink: #6a55b0;  --plum-tint: #ded8f1;
+  --rose: #e48aa6;  --rose-ink: #b23a63;  --rose-tint: #f8d9e3;
 
   /* lines */
   --rule: #e2e2e1;
@@ -969,6 +970,7 @@ a.project-media:hover img { transform: scale(1.04); }
 .pf.green { --c: var(--green-ink); --tint: var(--green-tint); }
 .pf.sky { --c: var(--sky-ink); --tint: var(--sky-tint); }
 .pf.plum { --c: var(--plum-ink); --tint: var(--plum-tint); }
+.pf.rose { --c: var(--rose-ink); --tint: var(--rose-tint); }
 .pf:nth-child(even) { grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr); }
 .pf:nth-child(even) .pf-media { order: -1; }
 .pf-no { display: flex; align-items: center; gap: 12px; margin: 0 0 18px; font-family: var(--mono); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }

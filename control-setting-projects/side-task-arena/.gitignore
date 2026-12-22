@@ -1,0 +1,12 @@
+# Made on this machine: packages, downloads and results
+.venv/
+/data/
+/published/
+__pycache__/
+.pytest_cache/
+web/node_modules/
+web/.next/
+web/tsconfig.tsbuildinfo
+web/next-env.d.ts
+.vercel
+.env*

@@ -41,11 +41,13 @@ include = [
     "fine-tuning-projects/monitor-lab/labkit_adapter.py",
     "red-teaming-projects/watcher-demo/dashboard/labkit_adapter.py",
     "hierarchical-projects/security-cascade/labkit_adapter.py",
+    "control-setting-projects/side-task-arena/labkit_adapter.py",
 ]
 executionEnvironments = [
     { root = "fine-tuning-projects/monitor-lab" },
     { root = "red-teaming-projects/watcher-demo/dashboard" },
     { root = "hierarchical-projects/security-cascade" },
+    { root = "control-setting-projects/side-task-arena" },
     { root = "packages" },
 ]
 pythonVersion = "3.12"

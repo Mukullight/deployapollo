@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Refreshes docs/writeups/ from the three projects' write-ups. MkDocs copies these HTML files as they are
+# Refreshes docs/writeups/ from the four projects' write-ups. MkDocs copies these HTML files as they are
 # (they are not in the nav and are not templated), so they appear at <site>/writeups/... with no effect on the
 # portfolio pages. The landing page, docs/writeups/index.html, is kept.
 set -euo pipefail
@@ -16,3 +16,4 @@ copy() { # copy <source blog folder> <name under docs/writeups>
 copy fine-tuning-projects/monitor-lab/docs/blog monitor-lab
 copy red-teaming-projects/docs/blog watcher-test-bench
 copy hierarchical-projects/security-cascade/docs/blog security-cascade
+copy control-setting-projects/side-task-arena/docs/blog side-task-arena

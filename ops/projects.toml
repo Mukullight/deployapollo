@@ -18,3 +18,9 @@ title = "Security cascade"
 path = "hierarchical-projects/security-cascade"
 adapter = "labkit_adapter.py:Adapter"
 vercel = { web = "prj_UfJ90OdFZWbglO58A7Ptl0wka9CH", api = "prj_cdyg4DzNIoWXQ4DUz3oif4ZWqrAv" }
+
+[projects.side-task-arena]
+title = "Side-task arena"
+path = "control-setting-projects/side-task-arena"
+adapter = "labkit_adapter.py:Adapter"
+vercel = { web = "prj_vAxGv8XZzF638hXYMPinLMW3WCSI", api = "prj_QwmrrZEvStp79tkq5n5LXG8x0xW0" }

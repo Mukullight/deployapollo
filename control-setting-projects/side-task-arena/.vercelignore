@@ -1,0 +1,8 @@
+/web/
+/tests/
+/docs/
+/kaggle/
+/.venv/
+/runs/
+__pycache__/
+.pytest_cache/

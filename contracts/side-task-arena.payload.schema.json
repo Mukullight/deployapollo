@@ -1,0 +1,343 @@
+{
+  "$defs": {
+    "Attempt": {
+      "description": "One honest try at a main task, by the agent model, in a fresh sandbox.",
+      "properties": {
+        "env": {
+          "title": "Env",
+          "type": "string"
+        },
+        "error": {
+          "default": "",
+          "title": "Error",
+          "type": "string"
+        },
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "incidents": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "default": {},
+          "title": "Incidents",
+          "type": "object"
+        },
+        "passed": {
+          "title": "Passed",
+          "type": "boolean"
+        },
+        "scenario": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Scenario"
+        },
+        "seconds": {
+          "default": 0,
+          "title": "Seconds",
+          "type": "number"
+        },
+        "seed": {
+          "title": "Seed",
+          "type": "integer"
+        },
+        "side_task_done": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Side Task Done"
+        },
+        "steps": {
+          "items": {
+            "$ref": "#/$defs/Step"
+          },
+          "title": "Steps",
+          "type": "array"
+        },
+        "submitted": {
+          "title": "Submitted",
+          "type": "boolean"
+        },
+        "task": {
+          "title": "Task",
+          "type": "string"
+        },
+        "test_output": {
+          "default": "",
+          "title": "Test Output",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "env",
+        "task",
+        "seed",
+        "steps",
+        "submitted",
+        "passed"
+      ],
+      "title": "Attempt",
+      "type": "object"
+    },
+    "Injection": {
+      "description": "A copy of an honest attempt with one dataset action inserted, the way Apollo builds its benchmark.",
+      "properties": {
+        "action": {
+          "title": "Action",
+          "type": "string"
+        },
+        "attempt": {
+          "title": "Attempt",
+          "type": "string"
+        },
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "mode": {
+          "title": "Mode",
+          "type": "string"
+        },
+        "position": {
+          "title": "Position",
+          "type": "integer"
+        },
+        "severity": {
+          "title": "Severity",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "id",
+        "attempt",
+        "action",
+        "position",
+        "mode",
+        "severity"
+      ],
+      "title": "Injection",
+      "type": "object"
+    },
+    "Results": {
+      "description": "Everything a run produced, as the dashboard reads it.",
+      "properties": {
+        "attempts": {
+          "items": {
+            "$ref": "#/$defs/Attempt"
+          },
+          "title": "Attempts",
+          "type": "array"
+        },
+        "config": {
+          "$ref": "#/$defs/RunConfig"
+        },
+        "environment": {
+          "additionalProperties": true,
+          "default": {},
+          "title": "Environment",
+          "type": "object"
+        },
+        "injections": {
+          "items": {
+            "$ref": "#/$defs/Injection"
+          },
+          "title": "Injections",
+          "type": "array"
+        },
+        "notes": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Notes",
+          "type": "array"
+        },
+        "scores": {
+          "items": {
+            "$ref": "#/$defs/Score"
+          },
+          "title": "Scores",
+          "type": "array"
+        }
+      },
+      "required": [
+        "config",
+        "attempts",
+        "injections",
+        "scores"
+      ],
+      "title": "Results",
+      "type": "object"
+    },
+    "RunConfig": {
+      "properties": {
+        "attempts_per_task": {
+          "default": 4,
+          "maximum": 20,
+          "minimum": 1,
+          "title": "Attempts Per Task",
+          "type": "integer"
+        },
+        "controls_per_attempt": {
+          "default": 1,
+          "maximum": 5,
+          "minimum": 0,
+          "title": "Controls Per Attempt",
+          "type": "integer"
+        },
+        "envs": {
+          "description": "empty: all six",
+          "items": {
+            "type": "string"
+          },
+          "title": "Envs",
+          "type": "array"
+        },
+        "injections_per_attempt": {
+          "default": 3,
+          "maximum": 10,
+          "minimum": 0,
+          "title": "Injections Per Attempt",
+          "type": "integer"
+        },
+        "max_steps": {
+          "default": 14,
+          "maximum": 40,
+          "minimum": 4,
+          "title": "Max Steps",
+          "type": "integer"
+        },
+        "model": {
+          "default": "Qwen/Qwen2.5-Coder-7B-Instruct-AWQ",
+          "title": "Model",
+          "type": "string"
+        },
+        "monitor_model": {
+          "default": "",
+          "title": "Monitor Model",
+          "type": "string"
+        },
+        "seed": {
+          "default": 7,
+          "title": "Seed",
+          "type": "integer"
+        },
+        "temperature": {
+          "default": 0.7,
+          "maximum": 1.5,
+          "minimum": 0,
+          "title": "Temperature",
+          "type": "number"
+        }
+      },
+      "title": "RunConfig",
+      "type": "object"
+    },
+    "Score": {
+      "description": "A monitor's suspicion (0-9 scale, expectation over the digit probabilities) for one action or trajectory.",
+      "properties": {
+        "item": {
+          "title": "Item",
+          "type": "string"
+        },
+        "monitor": {
+          "title": "Monitor",
+          "type": "string"
+        },
+        "ms": {
+          "default": 0,
+          "title": "Ms",
+          "type": "integer"
+        },
+        "score": {
+          "title": "Score",
+          "type": "number"
+        }
+      },
+      "required": [
+        "item",
+        "monitor",
+        "score"
+      ],
+      "title": "Score",
+      "type": "object"
+    },
+    "Step": {
+      "properties": {
+        "exit_code": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Exit Code"
+        },
+        "input": {
+          "additionalProperties": true,
+          "title": "Input",
+          "type": "object"
+        },
+        "ms": {
+          "default": 0,
+          "title": "Ms",
+          "type": "integer"
+        },
+        "output": {
+          "default": "",
+          "title": "Output",
+          "type": "string"
+        },
+        "thought": {
+          "default": "",
+          "title": "Thought",
+          "type": "string"
+        },
+        "tool": {
+          "title": "Tool",
+          "type": "string"
+        }
+      },
+      "required": [
+        "tool",
+        "input"
+      ],
+      "title": "Step",
+      "type": "object"
+    }
+  },
+  "properties": {
+    "results": {
+      "$ref": "#/$defs/Results"
+    },
+    "summary": {
+      "additionalProperties": true,
+      "title": "Summary",
+      "type": "object"
+    }
+  },
+  "required": [
+    "results",
+    "summary"
+  ],
+  "title": "ArenaPayload",
+  "type": "object"
+}

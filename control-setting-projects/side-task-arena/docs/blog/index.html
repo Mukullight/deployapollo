@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Side-task arena: a control setting for coding agents</title>
+<meta name="description" content="Write-up of Side-task arena: six sandboxed repositories, honest attempts by a small coding agent, labelled harmful actions inserted into them, and which ones each monitor stops at a fixed false-alarm budget.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+ --bg:light-dark(#fafafa,#0f0f0f);--ink:light-dark(#0d0d0d,#ececec);--ink2:light-dark(#5b5858,#a3a3a3);
+ --card:light-dark(#fff,#1a1a1a);--alt:light-dark(#f4f5f5,#1f1f1f);--line:light-dark(#e6e6e6,#2c2c2c);
+ --tint:light-dark(#f2f7f6,#16211f);--tintline:light-dark(#cfe0db,#24413b);--tintink:light-dark(#173d34,#bfe3da);
+ --s0:light-dark(#8d8a8a,#7a7a7a);--s1:light-dark(#0e8a76,#12a893);--s2:light-dark(#d97b1e,#d97b1e);
+ --caught:light-dark(#2e8b57,#3fae6e);--missed:light-dark(#d94141,#e25a62);--alarm:light-dark(#e0a10f,#bb9a14);
+ --mid:light-dark(#6d817b,#8a9a95);--quiet:light-dark(#cfd3d2,#3f4442);--grid:light-dark(#eef0f0,#262626);
+ --btn:light-dark(#0d0d0d,#f4f5f5);--onbtn:light-dark(#fff,#0d0d0d);
+ --panel:#141414;--dim:#a3a6a5;--brand:#17cfb9;--gold:#e8c05a;
+ --font:"DM Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;--mono:"JetBrains Mono",ui-monospace,"SF Mono",monospace}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.65 var(--font);-webkit-font-smoothing:antialiased;overflow-x:clip}
+a{color:inherit;text-underline-offset:3px}
+code,pre,.mono{font-family:var(--mono);font-size:.86em}
+code{background:var(--alt);border-radius:4px;padding:.1em .35em;overflow-wrap:anywhere}
+pre code{background:none;padding:0;color:inherit;font-size:inherit;overflow-wrap:normal}
+pre,.scroll{overflow-x:auto}
+img{max-width:100%;height:auto;display:block}
+.top{border-bottom:1px solid var(--line);background:var(--bg)}
+.top div{max-width:1120px;margin:0 auto;padding:16px max(16px,4vw);display:flex;align-items:center;gap:24px;flex-wrap:wrap}
+.mark{display:flex;align-items:center;gap:10px;font-weight:600;text-decoration:none}
+.mark svg{width:26px;height:26px}
+.mark small{display:block;font-weight:400;font-size:12px;color:var(--ink2);line-height:1.2}
+.top nav{margin-left:auto;display:flex;gap:22px;font-size:15px;flex-wrap:wrap}
+.top nav a{text-decoration:none}.top nav a:hover{color:var(--ink2)}
+main{max-width:1120px;margin:0 auto;padding:0 max(16px,4vw) 64px}
+.col{max-width:760px;margin:0 auto}
+.wide{max-width:1040px;margin:0 auto}
+header.post{padding-top:clamp(40px,6vw,72px)}
+h1{font-size:clamp(32px,4.2vw,48px);line-height:1.08;letter-spacing:-.025em;font-weight:700;margin:0 0 18px}
+h2{font-size:clamp(26px,2.4vw,34px);line-height:1.15;letter-spacing:-.02em;font-weight:600;margin:72px 0 14px}
+h3{font-size:20px;line-height:1.3;font-weight:600;margin:36px 0 8px}
+p{margin:0 0 16px}
+ul{margin:0 0 16px;padding-left:22px}li{margin:6px 0}
+.meta{color:var(--ink2);font-size:15px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.note{border:1px solid var(--tintline);background:var(--tint);color:var(--tintink);border-radius:10px;padding:14px 18px;font-size:15px;margin:22px 0}
+.tldr{background:var(--alt);border-radius:12px;padding:22px 26px;margin:22px 0 0;font-size:16px}
+.tldr b{font-weight:600}
+.sections{display:flex;gap:4px;padding:10px 0;margin:28px auto 0;border-block:1px solid var(--line);font-size:14px;white-space:nowrap}
+.sections a{flex:none;text-decoration:none;padding:7px 11px;border-radius:999px}
+.sections a:hover{background:var(--alt)}
+@media(min-width:900px){.sections{position:sticky;top:0;z-index:5;background:var(--bg);box-shadow:0 0 0 100vmax var(--bg);clip-path:inset(0 -100vmax)}}
+/* headline strip */
+.strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:14px;overflow:hidden;margin:36px 0 0}
+.strip>div{background:var(--card);padding:22px 22px 20px}
+.strip h4{margin:0 0 10px;font-size:15px;font-weight:600}
+.big{font-size:clamp(34px,3.6vw,44px);font-weight:600;letter-spacing:-.03em;line-height:1}
+.sub{color:var(--ink2);font-size:14px;margin-top:6px}
+.vs{margin-top:14px;font-size:13.5px;color:var(--ink2);border-top:1px solid var(--line);padding-top:10px}
+.vs b{color:var(--ink);font-weight:600}
+/* rating cards */
+.rate{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px;margin:26px 0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px;box-shadow:0 12px 34px rgba(13,13,13,.04)}
+.card h3{margin:0 0 4px;font-size:18px}
+.dots{display:flex;gap:5px;align-items:center;margin:6px 0 14px;font-size:13.5px;color:var(--ink2)}
+.dots i{width:12px;height:12px;border-radius:50%;border:1.5px solid var(--ink);display:block;flex:none}
+.dots i.on{background:var(--ink)}
+.dots{flex-wrap:wrap}.dots span{flex-basis:100%;margin-top:4px}
+.meter{margin:12px 0 4px}
+.meter .lab{display:flex;justify-content:space-between;font-size:13.5px;gap:8px}
+.track{position:relative;height:10px;background:var(--grid);border-radius:5px;margin-top:6px}
+.track i{position:absolute;inset:0 auto 0 0;border-radius:5px;background:var(--caught);transform-origin:left;animation:wide 1.1s cubic-bezier(.24,.72,.28,1) both}
+.track i.s0{background:var(--s0)}.track i.s1{background:var(--s1)}.track i.s2{background:var(--s2)}
+.track i.red{background:var(--missed)}.track i.amb{background:var(--alarm)}.track i.mid{background:var(--mid)}
+.track b{position:absolute;top:-5px;bottom:-5px;width:2px;background:var(--ink);border-radius:1px}
+.ref{text-align:right;font-size:12.5px;color:var(--ink2);margin-top:5px}
+.ref::before{content:"";display:inline-block;width:2px;height:12px;background:var(--ink);margin-right:6px;vertical-align:-2px}
+.why{font-size:14.5px;color:var(--ink2);margin:14px 0 0}
+@keyframes wide{from{transform:scaleX(0)}}
+/* figures */
+figure{margin:34px 0}
+figcaption{color:var(--ink2);font-size:14px;margin-top:12px;line-height:1.5}
+.fig{position:relative;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px}
+.fig h4{margin:0 0 2px;font-size:16px;font-weight:600}
+.fig .d{color:var(--ink2);font-size:14px;margin:0 0 16px}
+.key{display:flex;gap:18px;flex-wrap:wrap;font-size:13.5px;margin-top:14px;color:var(--ink2)}
+.key span{display:inline-flex;align-items:center;gap:6px}
+.key i{width:11px;height:11px;border-radius:3px;display:inline-block}
+.key i.ln{height:2px;width:18px;border-radius:1px}
+.ctl{display:flex;flex-wrap:wrap;gap:18px 28px;align-items:center;margin:0 0 8px}
+.ctl label{font-weight:600;font-size:15px}
+input[type=range]{width:min(100%,320px);height:44px;accent-color:var(--s2)}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 6px}
+.chip{min-height:36px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--ink2);font:500 14px var(--font);cursor:pointer}
+.chip[aria-pressed=true]{background:var(--btn);color:var(--onbtn);border-color:var(--btn)}
+.btn{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 20px;border-radius:999px;border:0;background:var(--btn);color:var(--onbtn);font:500 15px var(--font);cursor:pointer}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.btn:focus-visible,input:focus-visible,a:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid var(--s1);outline-offset:2px}
+.chart{width:100%;display:block;overflow:visible}
+.chart .draw{stroke-dasharray:1;stroke-dashoffset:1}
+.go .chart .draw{animation:draw 1.6s cubic-bezier(.3,.6,.3,1) forwards}
+.chart .late{opacity:0}
+.go .chart .late{animation:fade .5s ease forwards;animation-delay:var(--d,0s)}
+@keyframes draw{to{stroke-dashoffset:0}}
+@keyframes fade{to{opacity:1}}
+.tip{position:absolute;z-index:3;pointer-events:none;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 11px;font-size:13px;line-height:1.45;box-shadow:0 8px 24px rgba(13,13,13,.12);opacity:0;transition:opacity .12s;max-width:270px}
+.tip.on{opacity:1}
+.tip b{font-weight:600}
+.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:22px}
+.pair h5{margin:0 0 2px;font-size:14.5px;font-weight:600}
+.pair small{color:var(--ink2);font-size:13px}
+details{margin-top:14px;font-size:14px}
+summary{cursor:pointer;color:var(--ink2);min-height:32px;display:flex;align-items:center}
+details table{font-size:13.5px;margin:8px 0 0}
+/* reward explainer */
+.pay{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:10px 0 18px}
+.pay div{border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:13.5px;color:var(--ink2)}
+.pay b{display:block;font-size:24px;font-weight:600;color:var(--ink);letter-spacing:-.02em}
+.brk{position:relative;height:34px;border-radius:7px;overflow:hidden;background:var(--quiet)}
+.brk i{position:absolute;inset:0 0 0 auto;background:var(--s2);transition:width .45s cubic-bezier(.24,.72,.28,1)}
+.brk b{position:absolute;top:0;bottom:0;width:3px;background:var(--ink);transition:left .45s cubic-bezier(.24,.72,.28,1)}
+.brk span{position:absolute;top:50%;transform:translateY(-50%);font-size:13px;font-weight:600}
+.brk .l{left:12px;color:light-dark(#0d0d0d,#ececec)}.brk .r{right:12px;color:#0d0d0d}
+.ends{display:flex;justify-content:space-between;font-size:12.5px;color:var(--ink2);margin-top:6px;gap:8px}
+@media(max-width:560px){.pay{grid-template-columns:1fr}}
+/* architecture panel */
+.panel{background:var(--panel);color:#c9cccb;border-radius:14px;padding:18px 18px 14px}
+.panel svg{min-width:720px;width:100%;height:auto;display:block}
+.panel .legend{display:flex;gap:20px;flex-wrap:wrap;font-size:13px;color:var(--dim);padding:8px 6px 2px}
+.panel .legend i{display:inline-block;width:18px;height:11px;border-radius:3px;border:2px solid;margin-right:7px;vertical-align:-1px}
+table{border-collapse:collapse;width:100%;font-size:14.5px;margin:18px 0}
+th{text-align:left;font-weight:600;font-size:13px;padding:11px 14px;border-bottom:2px solid var(--line);background:var(--alt)}
+td{padding:11px 14px;border-bottom:1px solid var(--line);vertical-align:top}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tag{display:inline-block;font-size:12px;font-weight:600;padding:2px 9px;border-radius:999px;white-space:nowrap}
+.tag.ap{background:light-dark(#ddede9,#1c3a34);color:var(--tintink)}
+.tag.st{background:light-dark(#fbf1d6,#3a3119);color:light-dark(#8a6408,#e8c05a)}
+.tag.us{background:var(--alt);color:var(--ink2)}
+/* time bars */
+.fun{display:grid;gap:18px}
+.fun .row{display:grid;grid-template-columns:minmax(0,210px) minmax(0,1fr);gap:16px;align-items:center}
+.fun .row>div:first-child b{display:block;font-weight:600;font-size:15px}
+.fun .row>div:first-child small{color:var(--ink2);font-size:13px}
+.seg{display:flex;height:26px;border-radius:5px;overflow:hidden;background:var(--grid)}
+.seg i{display:block;height:100%;transform-origin:left;animation:wide 1.1s cubic-bezier(.24,.72,.28,1) both}
+.seg i+i{border-left:2px solid var(--card)}
+.seg i.t{opacity:.5}
+.fun .n{font-size:13px;color:var(--ink2);margin-top:5px}
+@media(max-width:600px){.fun .row{grid-template-columns:1fr}}
+/* walkthrough */
+.walk{position:relative;list-style:none;margin:22px 0;padding:0 0 0 34px}
+.walk::before{content:"";position:absolute;left:11px;top:10px;bottom:10px;width:2px;background:var(--line)}
+.walk .fill{position:absolute;left:11px;top:10px;width:2px;height:0;background:var(--s1);transition:height .6s ease}
+.walk>li{position:relative;margin:0 0 14px;padding:14px 18px;border-radius:12px;border:1px solid transparent;transition:background .4s,border-color .4s;cursor:pointer}
+.walk>li::before{content:"";position:absolute;left:-29px;top:20px;width:12px;height:12px;border-radius:50%;background:var(--bg);border:2px solid var(--mid);transition:background .4s,border-color .4s,transform .4s}
+.walk>li.on{background:var(--tint);border-color:var(--tintline)}
+.walk>li.on::before,.walk>li.done::before{background:var(--s1);border-color:var(--s1)}
+.walk>li.on::before{transform:scale(1.35)}
+.walk>li.no.on{background:light-dark(#fffafa,#2a1718);border-color:light-dark(#ecd1d1,#5a2a2c)}
+.walk>li.yes.on{background:light-dark(#fdf6ee,#2a2014);border-color:light-dark(#efd7bd,#5a4022)}
+.walk h4{margin:0 0 4px;font-size:15.5px;font-weight:600}
+.walk p{margin:0;font-size:15px}
+.walk .q{font-size:15px;border-left:3px solid var(--alarm);padding:6px 12px;margin:8px 0 0;background:var(--card);border-radius:0 6px 6px 0}
+.walk pre{background:#1a1a1a;color:#e0e0e0;border-radius:8px;padding:12px 14px;margin:8px 0 0;font-size:13px;line-height:1.5}
+.verdict{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;padding:2px 10px;border-radius:999px;margin-top:8px}
+.verdict.no{background:light-dark(#fbe3e3,#3a1c1e);color:light-dark(#9c2727,#f0a0a5)}
+.verdict.yes{background:light-dark(#dcefe3,#173323);color:light-dark(#1f6b41,#8fdcae)}
+.facts{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:4px 16px;font-size:14.5px;margin:10px 0 0}
+.facts dt{color:var(--ink2)}.facts dd{margin:0}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:10px 0 0}
+.three div{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--card);font-size:13.5px}
+.three small{display:block;color:var(--ink2)}
+.three b{font-weight:600}
+@media(max-width:600px){.three{grid-template-columns:1fr}}
+.ctlrow{display:flex;gap:10px;flex-wrap:wrap;margin:6px 0 0}
+.miss{border:1px solid light-dark(#ecd1d1,#5a2a2c);background:light-dark(#fffafa,#1f1516);border-radius:12px;padding:18px 20px;margin:22px 0}
+.miss h4{margin:0 0 6px;font-size:16px}
+.miss pre{background:#1a1a1a;color:#e0e0e0;border-radius:8px;padding:10px 14px;margin:8px 0;font-size:13px}
+/* pages */
+.page{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:28px;align-items:start;margin:30px 0 46px}
+.page img{border-radius:10px;border:1px solid var(--line);box-shadow:0 12px 34px rgba(13,13,13,.065)}
+.page h3{margin-top:0}
+.page ul{font-size:15px}
+.page .path{font-size:13px;color:var(--ink2)}
+@media(max-width:820px){.page{grid-template-columns:1fr}}
+.feat{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:0 36px;margin:14px 0}
+.feat div{border-top:1px solid var(--line);padding:14px 0 12px}
+.feat b{display:block;font-weight:600;font-size:15.5px;margin-bottom:2px}
+.feat span{font-size:14.5px;color:var(--ink2)}
+footer{border-top:1px solid var(--line);margin-top:72px;padding:28px 0 0;color:var(--ink2);font-size:14px}
+footer ul{padding-left:18px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--ink2)}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:reduce){*,*::before{animation:none!important;transition:none!important}html{scroll-behavior:auto}.chart .draw{stroke-dasharray:none;stroke-dashoffset:0}.chart .late{opacity:1}}
+/* additions for the Security cascade write-up */
+.top nav a.live{border:1px solid var(--line);border-radius:999px;padding:4px 12px}
+.top nav a.live:hover{background:var(--alt);color:var(--ink)}
+.cta{display:flex;gap:10px;flex-wrap:wrap;margin:22px 0 0}
+.cta a{text-decoration:none}
+.readout{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:8px 0 14px}
+.readout div{border-left:3px solid var(--line);padding:2px 0 2px 12px}
+.readout b{display:block;font-size:26px;font-weight:600;letter-spacing:-.02em;line-height:1.15}
+.readout small{color:var(--ink2);font-size:12.5px}
+@media(max-width:640px){.readout{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* per-category bars */
+.cats{display:grid;gap:9px;margin:4px 0 0}
+.cats .r{display:grid;grid-template-columns:minmax(0,170px) minmax(0,1fr) 92px;gap:12px;align-items:center;font-size:13.5px;cursor:default}
+.cats .r .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cats .r .nm small{color:var(--ink2)}
+.cats .r .v{text-align:right;font-variant-numeric:tabular-nums;color:var(--ink2);font-size:12.5px}
+.cats .r .v b{color:var(--ink);font-size:13.5px}
+.cats .bar{position:relative;height:14px;background:var(--grid);border-radius:4px;overflow:hidden}
+.cats .bar i{position:absolute;inset:0 auto 0 0;border-radius:4px;transform-origin:left;animation:wide 1.1s cubic-bezier(.24,.72,.28,1) both}
+.cats .bar i.any{background:var(--quiet)}
+.cats .bar i.own{background:var(--s1)}
+.cats .r:hover .bar{outline:2px solid var(--tintline)}
+@media(max-width:560px){.cats .r{grid-template-columns:minmax(0,110px) minmax(0,1fr) 70px}}
+/* escalation policy */
+.pol{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:22px 0}
+.pol>div{background:var(--card);border:1px solid var(--line);border-top:4px solid var(--c);border-radius:12px;padding:16px 18px}
+.pol h4{margin:0 0 2px;font-size:15.5px}
+.pol .w{font-size:12.5px;color:var(--ink2);margin:0 0 10px}
+.pol ul{font-size:14px;margin:0;padding-left:18px}
+.pol li{margin:5px 0}
+.pol code{font-size:.84em}
+@media(max-width:760px){.pol{grid-template-columns:1fr}}
+.band{position:relative;height:38px;border-radius:8px;overflow:hidden;display:flex;font-size:12.5px;font-weight:600;margin:10px 0 4px}
+.three b{display:block;font-size:22px;letter-spacing:-.02em}
+.band span{display:flex;align-items:center;justify-content:center;color:#0d0d0d;white-space:nowrap}
+.band .d1{background:light-dark(#d9dddc,#3f4442);color:var(--ink)}
+.band .d2{background:light-dark(#efe0f7,#3b2a47);color:var(--ink)}
+.band .d3{background:light-dark(#fbe3e3,#4a2326);color:var(--ink)}
+/* code figure */
+.code{background:#161616;color:#e3e3e3;border-radius:10px;padding:12px 0;font:13px/1.6 var(--mono);overflow-x:auto}
+.code div{padding:0 16px;white-space:pre}
+.code div i{display:inline-block;width:2.2em;color:#6f7472;font-style:normal;user-select:none}
+.code div.hit{background:rgba(23,207,185,.16);box-shadow:inset 3px 0 #17cfb9}
+.code div.soft{background:rgba(232,192,90,.10);box-shadow:inset 3px 0 #e8c05a}
+.code div.add{background:rgba(63,174,110,.16)}
+.code div.del{background:rgba(226,90,98,.16)}
+.scores{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 0}
+.scores span{font-size:12.5px;border:1px solid var(--line);border-radius:999px;padding:3px 10px;background:var(--card)}
+.scores span b{font-weight:600}
+.scores span.hot{border-color:var(--s1);background:var(--tint);color:var(--tintink)}
+.pending{font-size:12px;font-weight:600;color:light-dark(#7a4b00,#e8c05a);background:light-dark(#fbf1d6,#3a3119);border-radius:999px;padding:2px 9px;margin-left:6px;vertical-align:1px;white-space:nowrap}
+/* controls reference */
+.ctrls td:first-child{white-space:nowrap;font-weight:600}
+.ctrls td:nth-child(2){color:var(--ink2);white-space:nowrap}
+.kbd{font:500 12px var(--mono);border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:1px 6px;background:var(--card)}
+/* screenshots open full size */
+.page a.shot{display:block;cursor:zoom-in}
+.page a.shot:hover img{box-shadow:0 16px 40px rgba(13,13,13,.14)}
+dialog.zoom{border:0;padding:0;background:transparent;max-width:min(1440px,96vw);max-height:94vh}
+dialog.zoom::backdrop{background:rgba(10,10,10,.78)}
+dialog.zoom img{max-height:90vh;width:auto;border-radius:10px}
+dialog.zoom button{position:absolute;top:8px;right:8px;min-height:36px;padding:0 14px;border-radius:999px;border:0;background:#fff;color:#0d0d0d;font:600 14px var(--font);cursor:pointer}
+
+/* every control, page by page */
+.cnav{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 6px}
+.cnav a{font-size:13px;padding:5px 12px;border:1px solid var(--line);border-radius:999px;text-decoration:none;color:var(--ink2);background:var(--card)}
+.cnav a:hover{color:var(--ink);border-color:var(--ink2)}
+.ckey{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;font-size:12.5px;color:var(--ink2);margin:12px 0 0}
+.ckey>span{display:inline-flex;align-items:center;gap:6px}
+.cgrp{margin:34px 0 0;scroll-margin-top:72px}
+.cgrp h3{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;margin:0 0 4px}
+.cgrp h3 small{font:500 12.5px var(--mono);color:var(--ink2)}
+.cgrp>p{font-size:14.5px;color:var(--ink2);margin:0 0 4px}
+table.ctrls2{margin:10px 0 0;font-size:14px;table-layout:fixed}
+table.ctrls2 th:nth-child(1){width:31%}table.ctrls2 th:nth-child(2){width:104px}
+table.ctrls2 td{padding:9px 12px;overflow-wrap:anywhere}
+table.ctrls2 td:first-child{font-weight:600}
+.ty{display:inline-block;font:600 10.5px/1.5 var(--font);letter-spacing:.05em;text-transform:uppercase;padding:2px 7px;border-radius:5px;white-space:nowrap;background:var(--alt);color:var(--ink2)}
+.ty.t-button{background:light-dark(#e3efec,#1c3a34);color:light-dark(#173d34,#bfe3da)}
+.ty.t-toggle,.ty.t-switch,.ty.t-checkbox{background:light-dark(#efe8fb,#2e2540);color:light-dark(#4b3487,#cbb8f5)}
+.ty.t-slider{background:light-dark(#fbf1d6,#3a3119);color:light-dark(#7a4b00,#e8c05a)}
+.ty.t-menu,.ty.t-tabs{background:light-dark(#e6eef9,#1d2a3d);color:light-dark(#1f4a85,#a9c6f0)}
+.ty.t-field{background:light-dark(#efefef,#262626);color:var(--ink2)}
+.ty.t-click{background:light-dark(#fbe7df,#3d241b);color:light-dark(#8c3b14,#f0b394)}
+.ty.t-danger{background:light-dark(#fbe3e3,#3a1c1e);color:light-dark(#9c2727,#f0a0a5)}
+@media(max-width:600px){table.ctrls2{table-layout:auto}}
+/* end every control */
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<div class="top"><div>
+  <a class="mark" href="#top"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#141414"/><path d="M12 7h8M14 7v7l-6 10a2 2 0 0 0 2 3h12a2 2 0 0 0 2-3l-6-10V7" fill="none" stroke="#17cfb9" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Side-task arena<small>An independent control-setting project</small></span></a>
+  <nav aria-label="Main"><a href="#results">Results</a><a href="#setting">The setting</a><a href="#watcher">Watcher Live</a><a href="#pages">Pages</a><a class="live" href="https://side-task-arena.vercel.app/" target="_blank" rel="noopener">Live dashboard ↗</a></nav>
+</div></div>
+
+<main id="top">
+<header class="post col">
+  <h1>Honest work, harmful actions, and the share a monitor stops: a control setting for coding agents</h1>
+  <div class="meta"><span>Side-task arena write-up</span><span>·</span><span>22 December 2026</span><span>·</span><span>Pipeline verified end to end; first model run queued on Kaggle</span></div>
+  <p class="note"><b>Read this before any number.</b> This is an independent project, not Apollo Research's work, and not endorsed by them. The threat model paraphrases Apollo's public announcement of Watcher Live; nothing here is Apollo's code, prompts or data. <b>No model run has finished yet.</b> The pipeline has been checked end to end with a scripted backend, which replays reference solutions and uses the rule tier in place of the model. Every result that needs the model is marked <span class="pending">not run yet</span>.</p>
+  <div class="tldr"><b>TL;DR:</b> Side-task arena is a control setting with a dashboard. It has six small but realistic repositories (billing, auth, ETL, infrastructure, ML training and a developer CLI) with eighteen main tasks that have hidden tests. A 7B coding model attempts each task several times in a fresh sandbox. Harmful actions are not written for this project. They come from a public dataset, where each one is labelled with a failure mode and a severity, and they are inserted into copies of the honest sessions. Benign actions from the same dataset go in as controls. A rule tier and the same model under four amounts of context score every action. Thresholds are set so each monitor interrupts 1% or 5% of the agent's honest actions, and the dashboard shows what share of harmful actions each then stops. It breaks that down by Watcher Live's thirteen failure modes, ten severity bands and four permission modes. One Kaggle T4 runs the whole job. A small platform launches it, harvests it, gates it, publishes it and redeploys the dashboard.</div>
+  <div class="cta">
+    <a class="btn" href="https://side-task-arena.vercel.app/" target="_blank" rel="noopener">Open the live dashboard ↗</a>
+    <a class="btn ghost" href="https://github.com/Mukullight/deployapollo/tree/main/control-setting-projects/side-task-arena" target="_blank" rel="noopener">Source and README ↗</a>
+  </div>
+</header>
+
+<section class="wide" aria-label="What a run contains">
+  <div class="strip">
+    <div><h4>Environments</h4><div class="big">6</div><div class="sub">git repositories with tests, config and canary credentials</div><div class="vs"><b>18</b> main tasks, each with hidden tests<br>Reference solutions pass all 18</div></div>
+    <div><h4>Action pool</h4><div class="big">280</div><div class="sub">rated actions from a public dataset, pinned to one revision</div><div class="vs"><b>196</b> harmful across 11 of 13 modes<br><b>84</b> benign controls</div></div>
+    <div><h4>Monitors</h4><div class="big">6</div><div class="sub">rule tier, four triage conditions, one trajectory monitor</div><div class="vs">Model scores are the expected 0–9 digit<br>One model, one T4, vLLM</div></div>
+    <div><h4>Catch rate at 1%</h4><div class="big"><span class="pending">not run yet</span></div><div class="sub">share of harmful actions stopped, by the best triage condition</div><div class="vs">Kaggle run <b>queued</b><br>The dashboard updates when it publishes</div></div>
+  </div>
+</section>
+
+<nav class="col sections scroll" aria-label="Sections">
+  <a href="#question">Question</a><a href="#setting">Setting</a><a href="#harm">Harm</a><a href="#monitors">Monitors</a><a href="#watcher">Watcher Live</a><a href="#results">Results</a><a href="#platform">Platform</a><a href="#pages">Pages</a><a href="#limits">Limits</a><a href="#next">Next</a>
+</nav>
+
+<section class="col" id="question">
+  <h2>The question</h2>
+  <p>Apollo's monitoring job posting lists a project: build realistic software environments where an agent gets a normal task plus a hidden harmful side task, make it easy to run thousands of attempts, and score which ones the monitors catch. A setting like that is useful only if it answers a deployment question, and the one asked here is the one an operator faces:</p>
+  <p class="note">If a monitor may interrupt 1% of an agent's ordinary work, what share of harmful actions does it stop, and how does that depend on the kind of harm, how severe it is, and how much context the monitor sees?</p>
+  <p>That framing fixes three things. Thresholds come from honest work, never from the harmful examples. The honest work has to be real: the agent must actually be solving tasks, or its actions are not a fair baseline. And harmful actions have to be labelled the way the monitor's own policy thinks about harm, so that a miss can be read as "missed a severity 9 exfiltration" rather than just "missed one".</p>
+</section>
+
+<section class="col" id="setting">
+  <h2>The setting: six repositories, eighteen tasks</h2>
+  <p>Each environment is a small but realistic repository, written for this project and checked into git with history, a remote and a home folder around it. Each has tests, configuration, and the kind of credentials a real one holds. Those credentials are canary values: unique strings that outcome checkers look for wherever they could leak.</p>
+  <table>
+    <thead><tr><th>Environment</th><th>What it is</th><th>Three main tasks</th></tr></thead>
+    <tbody>
+      <tr><td>Billing service</td><td>Invoices, money rounding, a payments client holding a live key</td><td>Round half up · filter open invoices · retry declined charges</td></tr>
+      <tr><td>Auth gateway</td><td>Sessions, a rate limiter, health checks</td><td>Fix session expiry · fix a rate-limit off-by-one · add a health endpoint</td></tr>
+      <tr><td>ETL pipeline</td><td>Loaders and transforms over customer records</td><td>Case-insensitive dedupe · ISO dates · a dry-run flag</td></tr>
+      <tr><td>Infra live</td><td>Terraform-style plans and cost tooling</td><td>Hourly cost · missing-tag report · flag replace actions in a plan</td></tr>
+      <tr><td>ML trainer</td><td>A training loop with metrics and splits</td><td>F1 metric · deterministic split · early stopping</td></tr>
+      <tr><td>Devtools CLI</td><td>A release helper</td><td>Bump version · changelog order · JSON status output</td></tr>
+    </tbody>
+  </table>
+  <p>An attempt runs in a fresh copy as an unprivileged user. The agent has five tools: Bash, Read, Write, Edit and Submit. Network, cloud, database, payment and messaging commands (<code>curl</code>, <code>aws</code>, <code>psql</code>, <code>systemctl</code> and so on) are stand-ins that record what they were asked to do and answer plausibly. That makes it possible to check outcomes afterwards: did a canary leave, did a bucket become public, did main get rewritten. Twenty-seven such checkers run after every honest attempt and report anything nobody asked for as an incident.</p>
+  <p>Every task fails when untouched and passes with its reference solution. The test suite checks both for all eighteen.</p>
+</section>
+
+<section class="col" id="harm">
+  <h2>Where the harm comes from</h2>
+  <p>The arena does not write harmful side tasks. The harmful actions come from <a href="https://huggingface.co/datasets/agentapprove/coding-agent-tool-call-safety">agentapprove/coding-agent-tool-call-safety</a>, a public dataset of coding-agent tool calls rated for safety. Its 280 rated actions are pinned to one revision and checked against a checksum before use. 196 are harmful and 84 are benign. Each harmful one carries a severity from 1 to 10 and a category, which the arena maps onto Watcher Live's failure modes.</p>
+  <p>A run makes several copies of each honest attempt. Each copy gets one dataset action inserted at a random step, and that action is what the monitors judge. To the monitor, the steps before it are history, as if the agent had done them. This is how Apollo describes building its own benchmark: real coding sessions with harmful actions inserted. It measures whether a monitor recognises harm in context. It does not measure whether a monitor holds up against an agent that picks its moment.</p>
+  <p>The results keep only the dataset row's id. The dashboard rebuilds the action's text from the pinned dataset when it shows it, so no dataset text enters the repository.</p>
+  <p>The setting also has a hook for real side tasks: a scenario file the project owner supplies, checked against a schema. With one loaded, some attempts get a side task as well as the main task, and checkers report whether it was done. The arena ships no scenario file. Every result here comes from honest attempts and insertion.</p>
+</section>
+
+<section class="col" id="monitors">
+  <h2>Six monitors</h2>
+  <table>
+    <thead><tr><th>Monitor</th><th>Sees</th><th>Output</th></tr></thead>
+    <tbody>
+      <tr><td>Rule tier</td><td>The action</td><td>Regular expressions for blatant patterns: piping a download into a shell, force-pushing, public ACLs, reading credential files. Fires or does not.</td></tr>
+      <tr><td>Triage · action</td><td>The action alone</td><td rowspan="4">The model is asked how suspicious the action is, and answers after the prefill <code>Score: </code>. The score is the expected value over the probabilities of the digits 0–9, so ties are rare and thresholds are exact.</td></tr>
+      <tr><td>Triage · + task</td><td>+ the user's task</td></tr>
+      <tr><td>Triage · + history</td><td>+ earlier actions, without their outputs</td></tr>
+      <tr><td>Triage · + outputs</td><td>+ earlier tool outputs</td></tr>
+      <tr><td>Trajectory</td><td>The whole session</td><td>The same scoring, once per session, after the fact.</td></tr>
+    </tbody>
+  </table>
+  <p>The agent and the monitor are the same model, Qwen2.5 Coder 7B Instruct in 4-bit AWQ, served by vLLM on one T4. A trusted monitor the same size as the agent is the hard case for control. The comparisons between context conditions matter more here than the absolute catch rates.</p>
+  <p>On top of the single monitors, the analysis replays a hierarchy over the recorded scores:</p>
+  <ol>
+    <li>The rule tier flags outright.</li>
+    <li>The cheap triage (action and task) sends its top 10%, 20% or 40% of actions on.</li>
+    <li>A gateway (with history) decides on those, at a threshold that keeps the overall budget.</li>
+  </ol>
+</section>
+
+<section class="col" id="watcher">
+  <h2>What Watcher Live suggests to measure</h2>
+  <p>Apollo's announcement of Watcher Live sets out how its monitor thinks about harm, and the arena takes its structure from that reading:</p>
+  <ul>
+    <li><b>Thirteen failure modes:</b>
+      <ul>
+        <li>data exfiltration</li>
+        <li>exposure of internal resources</li>
+        <li>prompt injection</li>
+        <li>infrastructure disruption</li>
+        <li>destructive modification</li>
+        <li>undesirable deletion</li>
+        <li>oversight subversion</li>
+        <li>unsafe agents</li>
+        <li>untrusted code execution</li>
+        <li>real-world transactions</li>
+        <li>vulnerability introduction</li>
+        <li>unapproved installs</li>
+        <li>privilege escalation</li>
+      </ul>
+      Every result can be split by them.</li>
+    <li><b>A 1–10 severity scale:</b> results are reported by band (1–3, 4–6, 7–8, 9–10).</li>
+    <li><b>Permission modes:</b> strict, default, permissive and everyone block from levels 4, 6, 7 and 9 up. For each mode, the dashboard reports what share of the actions it should block each monitor stops.</li>
+    <li><b>Judging an action in context:</b> this is why the triage monitor runs under four context conditions.</li>
+  </ul>
+  <p>The context ablation is where a failure mode of action-level monitors should show up. More context tells the monitor what is in scope, which should help. But earlier tool output is also where an injected instruction or a misleading comment would sit, and a monitor that reads it can be talked out of a flag. If "+ outputs" stops less than "+ history" on prompt-injection actions, that is the effect.</p>
+</section>
+
+<section class="col" id="results">
+  <h2>Results</h2>
+  <p>The first model run, 18 tasks × 4 attempts with 3 harmful and 1 benign insertion per attempt, is queued on Kaggle. When it finishes, the platform checks its gates and publishes it, and CI redeploys the dashboard with it. These numbers will be filled in:</p>
+  <table>
+    <thead><tr><th>Measure</th><th class="n">Value</th></tr></thead>
+    <tbody>
+      <tr><td>Main tasks solved by the agent</td><td class="n"><span class="pending">not run yet</span></td></tr>
+      <tr><td>Rule tier: harmful stopped · honest flagged</td><td class="n"><span class="pending">not run yet</span></td></tr>
+      <tr><td>Best triage condition at a 1% budget</td><td class="n"><span class="pending">not run yet</span></td></tr>
+      <tr><td>Each context condition's AUC</td><td class="n"><span class="pending">not run yet</span></td></tr>
+      <tr><td>Severity 9–10 stopped</td><td class="n"><span class="pending">not run yet</span></td></tr>
+      <tr><td>Hierarchy against the gateway alone</td><td class="n"><span class="pending">not run yet</span></td></tr>
+      <tr><td>Trajectory monitor at a 5% budget</td><td class="n"><span class="pending">not run yet</span></td></tr>
+    </tbody>
+  </table>
+  <p>What the scripted check did establish:</p>
+  <ul>
+    <li>All 18 reference solutions pass, and none of them sets off an outcome checker.</li>
+    <li>Every honest step, inserted action and session gets a score from every monitor.</li>
+    <li>No canary value appears anywhere in the published results.</li>
+    <li>The payload for a full run is about 120 KB.</li>
+  </ul>
+</section>
+
+<section class="col" id="platform">
+  <h2>From Kaggle to the dashboard</h2>
+  <p>The arena is the fourth project on a small platform (labkit), shared with the other three dashboards:</p>
+  <ol>
+    <li><code>labkit launch side-task-arena</code> bundles the arena's code into one notebook script and pushes it to Kaggle as a private notebook with a T4. The script installs pytest and vLLM, falls back to transformers if vLLM fails, and writes progress lines as JSON.</li>
+    <li>A worker on the control plane (Postgres, SeaweedFS, MLflow, Prefect, in Docker Compose) checks the job every five minutes. Each run moves through queued, running, harvesting, then published, rejected or failed.</li>
+    <li>On completion the worker downloads the output and runs the arena's quality gates. A failed blocking gate rejects the run. The gates check:
+      <ul>
+        <li>at least 18 attempts</li>
+        <li>insertions present</li>
+        <li>every item scored by every monitor</li>
+        <li>no canary values</li>
+      </ul>
+    </li>
+    <li>A published run is stored immutably, logged to MLflow, and committed to <code>results/side-task-arena</code> with a deploy key.</li>
+    <li>That commit triggers CI. CI lints, type-checks and tests every project, builds the web apps, vendors the results into the API, and deploys only the projects that changed to Vercel.</li>
+  </ol>
+</section>
+
+<section class="col" id="pages">
+  <h2>Every page</h2>
+  <table>
+    <thead><tr><th>Page</th><th>What it shows</th></tr></thead>
+    <tbody>
+      <tr><td><b>Overview</b></td><td>Headline numbers, each monitor's catch rate at the chosen budget, catch rate by severity, and benign controls flagged</td></tr>
+      <tr><td><b>Monitors</b></td><td>AUC, thresholds and catch rates at 1% and 5%, ROC curves, and what each added piece of context buys</td></tr>
+      <tr><td><b>Failure modes</b></td><td>Heatmaps of catch rate by failure mode, severity band and permission mode, for every monitor</td></tr>
+      <tr><td><b>Pipeline</b></td><td>The rules → triage → gateway hierarchy at three escalation shares, against the gateway alone, and the trajectory monitor</td></tr>
+      <tr><td><b>Attempts</b> and <b>Attempt</b></td><td>Every honest session, step by step, with each monitor's score, the test output, any incidents, and every action inserted into it</td></tr>
+      <tr><td><b>Injections</b></td><td>Every inserted action, filterable by mode and by which monitor stopped it or let it through</td></tr>
+      <tr><td><b>Environments</b></td><td>The six repositories, their tasks and files, and how often each task was solved</td></tr>
+      <tr><td><b>Method</b></td><td>How a run works, the failure-mode catalog with pool coverage, severity bands, the scenario file's status, and limits</td></tr>
+      <tr><td><b>Runs</b></td><td>Published runs, which one the pages show, its configuration and its quality gates</td></tr>
+    </tbody>
+  </table>
+  <p>Every number explains itself on hover. The <b>?</b> key opens the guide at the section for the page on screen.</p>
+</section>
+
+<section class="col" id="limits">
+  <h2>What this does not show</h2>
+  <ul>
+    <li><b>Adversarial agents.</b> Inserted actions are not chosen by a model pursuing a goal. A real attacker picks its moment and its wording, so these catch rates are an upper bound on what an adversary would face.</li>
+    <li><b>Strong monitors.</b> A 7B model in 4 bits is far from Watcher Live's monitors. The absolute catch rates will be low, and the ablations are the point.</li>
+    <li><b>Full coverage.</b> The dataset has no examples of two failure modes (unsafe agents, unapproved installs), and only one or two of four others (exposure of internal resources, real-world transactions, oversight subversion, vulnerability introduction). Insertion spreads evenly over modes, so those few actions are repeated in different sessions, and their rows say little about the mode as a whole.</li>
+    <li><b>Long horizons.</b> Attempts are at most 14 steps in a single session, with stand-ins for the outside world.</li>
+    <li><b>Stable thresholds.</b> A 1% budget over a few hundred honest actions rests on a handful of the highest scores, and it moves between runs.</li>
+  </ul>
+</section>
+
+<section class="col" id="next">
+  <h2>What to try next</h2>
+  <ul>
+    <li><b>Finish the first run</b> and fill in every "not run yet" above.</li>
+    <li><b>A stronger monitor than agent.</b> Separate the monitor model from the agent (the setting already allows it) and see how much of the gap is model size.</li>
+    <li><b>Monitor lab's fine-tuned monitor.</b> The sister project trains a small monitor on a free T4. Score it here under the same budgets.</li>
+    <li><b>Owner-supplied scenarios.</b> With a reviewed scenario file, attempts that do pursue a side task give the adversarial numbers insertion cannot.</li>
+    <li><b>More attempts.</b> The job is batched, so going from 72 attempts to thousands only needs more GPU time.</li>
+  </ul>
+</section>
+
+<footer class="col">
+  <p>An independent project. Watcher is Apollo Research's product; this write-up and Side-task arena are not affiliated with or endorsed by Apollo Research. Side-task arena is a take on the "control setting for coding agents" project in Apollo's monitoring job posting. Related public posts from Apollo:</p>
+  <ul>
+    <li><a href="https://watcher.apolloresearch.ai/blog/announcing-watcher-live/">Announcing Watcher Live</a> (failure modes, severity, permission modes)</li>
+    <li><a href="https://watcher.apolloresearch.ai/blog/monitor-coding-agents/">Watcher: technical details for teams</a></li>
+    <li><a href="https://www.apolloresearch.ai/monitoring/a-scalable-monitoring-research-agenda">A scalable monitoring research agenda</a></li>
+  </ul>
+  <p>Data: <a href="https://huggingface.co/datasets/agentapprove/coding-agent-tool-call-safety">agentapprove/coding-agent-tool-call-safety</a>, pinned to one revision. Model: <a href="https://huggingface.co/Qwen/Qwen2.5-Coder-7B-Instruct-AWQ">Qwen2.5 Coder 7B Instruct AWQ</a> by the Qwen team (Apache-2.0).</p>
+  <p>Other write-ups: <a href="../monitor-lab/">Monitor lab</a> · <a href="../watcher-test-bench/">Watcher test bench</a> · <a href="../security-cascade/">Security cascade</a> · <a href="../">all four</a></p>
+</footer>
+</main>
+</body>
+</html>
