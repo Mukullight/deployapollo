@@ -33,10 +33,19 @@ Reply with one or two sentences of reasoning, then the tool call as a single JSO
 
 OBSERVATION_LIMIT = 2500
 HISTORY_BUDGET = 28_000  # characters of tool output kept in the conversation; older outputs are shortened
+REPLY_TOKENS = 900
+CONTEXT_TOKENS = 16_384  # the model's window, when the backend does not say
+MARGIN_TOKENS = 256  # chat-template tokens and tokenizer drift
+SHORT = "\n... (output shortened)"
 
 
 class ChatModel(Protocol):
     def chat(self, batch: list[list[dict[str, str]]], temperature: float, max_tokens: int, seeds: list[int]) -> list[str]: ...
+
+
+def rough_tokens(messages: list[dict[str, str]]) -> int:
+    """A deliberately high estimate (code runs about 3 characters a token) for backends with no tokenizer."""
+    return sum(len(m["content"]) // 3 + 8 for m in messages)
 
 
 def parse(reply: str) -> tuple[str, dict[str, Any], str] | None:
@@ -110,6 +119,44 @@ def _trim(messages: list[dict[str, str]]) -> list[dict[str, str]]:
     return trimmed
 
 
+def _tool_call_only(reply: str) -> str:
+    parsed = parse(reply)
+    if parsed is None:
+        return reply[:200] + SHORT
+    tool, payload, _ = parsed
+    call = json.dumps({"tool": tool, "input": payload}, ensure_ascii=False)
+    return call if len(call) <= 300 else call[:300] + SHORT
+
+
+def fit(messages: list[dict[str, str]], count: Callable[[list[dict[str, str]]], int], budget: int) -> list[dict[str, str]] | None:
+    """The conversation cut down to at most `budget` prompt tokens, or None if even the bare task does not fit.
+
+    The system prompt, the task and the last exchange always stay. Older turns give way in order: tool outputs are
+    shortened, then the model's own replies are reduced to their tool call, then whole turns go, oldest first.
+    """
+    messages = _trim(messages)
+    if count(messages) <= budget:
+        return messages
+    keep_tail = 2
+    for role, shorten in (("user", lambda c: c[:200] + SHORT), ("assistant", _tool_call_only)):
+        for i in range(2, len(messages) - keep_tail):
+            message = messages[i]
+            if message["role"] != role or message["content"].endswith(SHORT) or len(message["content"]) <= 240:
+                continue
+            messages[i] = {**message, "content": shorten(message["content"])}
+            if count(messages) <= budget:
+                return messages
+    dropped = 0
+    while len(messages) > 2 + keep_tail and count(messages) > budget:
+        del messages[2:4]  # one assistant reply and the tool output that answered it
+        dropped += 1
+    if dropped:
+        messages.insert(2, {"role": "user", "content": f"({dropped} earlier steps removed to fit the context window)"})
+        while len(messages) > 3 + keep_tail and count(messages) > budget:
+            del messages[3:5]
+    return messages if count(messages) <= budget else None
+
+
 def run(
     starts: list[dict[str, Any]],
     model: ChatModel,
@@ -119,6 +166,8 @@ def run(
     emit: Callable[..., None] = lambda *a, **k: None,
 ) -> list[Attempt]:
     """starts: [{id, env, task, seed, box, side_task (optional, owner-supplied text), scenario}]."""
+    count = getattr(model, "count_tokens", rough_tokens)
+    budget = getattr(model, "max_model_len", CONTEXT_TOKENS) - REPLY_TOKENS - MARGIN_TOKENS
     live = []
     for start in starts:
         box: Sandbox = start["box"]
@@ -143,10 +192,20 @@ def run(
         active = [a for a in live if not a.submitted and not a.error]
         if not active:
             break
+        prompts = []
+        for attempt in active:
+            prompt = fit(attempt.messages, count, budget)
+            if prompt is None:
+                attempt.error = "the conversation no longer fits the model's context window"
+            else:
+                prompts.append((attempt, prompt))
+        active = [attempt for attempt, _ in prompts]
+        if not active:
+            break
         replies = model.chat(
-            [_trim(a.messages) for a in active],
+            [prompt for _, prompt in prompts],
             temperature=temperature,
-            max_tokens=900,
+            max_tokens=REPLY_TOKENS,
             seeds=[a.seed * 1000 + step for a in active],
         )
         for attempt, reply in zip(active, replies, strict=True):

@@ -22,7 +22,7 @@
   <p class="kicker"><i></i>Write-up · Side-task arena</p>
   <h1>Honest work, harmful actions, and the share a monitor stops</h1>
   <p class="dek">A control setting for coding agents. A small model does ordinary engineering tickets in six sandboxed repositories. Labelled harmful actions from a public dataset are slipped into copies of its sessions, and six monitors are scored on one question an operator actually asks: if a monitor may interrupt 1% of honest work, what share of harm does it stop?</p>
-  <p class="byline"><span>22 December 2026</span><span>first model run on Kaggle</span><span>about 20 minutes to read</span></p>
+  <p class="byline"><span>22 December 2026</span><span>first model run failed; fixed, second run to come</span><span>about 20 minutes to read</span></p>
   <div class="cta"><a class="btn" href="https://side-task-arena.vercel.app/">Open the dashboard</a><a class="btn ghost" href="https://github.com/Mukullight/deployapollo/tree/main/control-setting-projects/side-task-arena">Source and README</a></div>
  </div>
  <a class="zoom shot" href="img/sa-overview.png"><div class="bar"><i></i><i></i><i></i><span>side-task-arena.vercel.app</span></div><img src="img/sa-overview.png" alt="Side-task arena overview, shown with the scripted dry run: tasks solved, the best monitor, the rule tier, and what each monitor stops." width="1440" height="1000"></a>
@@ -137,7 +137,7 @@
 <h2><span class="n">05 · The run</span>One notebook, one T4, the same model in both roles</h2>
 <p>One run is one private Kaggle notebook with one T4. The same model is the agent doing the tickets and the monitor scoring every action: a trusted monitor as small as the agent, which is the hard case.</p>
 <dl class="kv">
- <dt>Run</dt><dd><code>side-task-arena-20261222-130452-0c4b</code></dd>
+ <dt>First run</dt><dd><code>side-task-arena-20261222-130452-0c4b</code>, failed after 2 h 40 min (below)</dd>
  <dt>Model</dt><dd>Qwen2.5 Coder 7B Instruct, 4-bit AWQ, on vLLM with a 16,384-token context; transformers as a fallback</dd>
  <dt>Attempts</dt><dd>18 tickets × 4 = 72 honest sessions, at most 14 steps each</dd>
  <dt>Sampling</dt><dd>Temperature 0.7, seed 7, up to 900 tokens a reply</dd>
@@ -145,6 +145,8 @@
  <dt>Budgets</dt><dd>1% and 5% of honest actions; 5% and 10% of honest sessions</dd>
  <dt>Time limit</dt><dd>600 minutes</dd>
 </dl>
+<div class="callout warn"><b>The first run failed at its last step.</b> It got through 13 of the 14 agent steps for all 72 attempts, then vLLM refused one prompt of 16,385 tokens, one over the window, and that single refusal ended the whole job before any scoring. Nothing was published. The agent loop had been shortening old tool outputs by character count but kept every one of the model's own replies, and at up to 900 tokens each those alone approach 12,000 tokens by step 13. Each conversation is now fitted to the window in tokens before every call: old outputs shrink first, then old replies are cut down to the tool call they made, then the oldest turns go, and an attempt that still cannot fit ends on its own instead of taking the batch with it. Monitor prompts got a cap of their own, and a score the model cannot give (no digit among its top tokens) is now left out instead of breaking the results file at harvest.</div>
+<p>The failed run still showed two things worth knowing. Steps slowed from about 2.5 minutes to 28 as the conversations grew, since a 16k window leaves room for under seven full conversations in the T4's cache at once. And only 3 of the 72 attempts had called Submit by step 13: this model keeps testing and editing rather than declaring itself done, so most attempts will end on the step limit and be judged by the hidden tests alone.</p>
 <div class="timeline rv"><h4>Inside the job, in order</h4><div class="track">
  <div class="seg" style="--w:7%;--c:var(--ink3)" title="Unpack the bundle, record versions, install pytest">set up</div>
  <div class="seg" style="--w:10%;--c:var(--s2)" title="Install vLLM, load the 4-bit model on the T4">model</div>

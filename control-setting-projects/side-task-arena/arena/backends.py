@@ -32,6 +32,7 @@ class VllmBackend:
         from vllm import LLM
 
         self.name = f"vllm:{model}"
+        self.max_model_len = max_model_len
         self.llm = LLM(
             model=model,
             max_model_len=max_model_len,
@@ -46,20 +47,41 @@ class VllmBackend:
     def _prompt(self, messages: list[dict[str, str]], prefill: str = "") -> str:
         return self.tokenizer.apply_chat_template(messages, tokenize=False, add_generation_prompt=True) + prefill
 
+    def _length(self, text: str) -> int:
+        return len(self.tokenizer.encode(text, add_special_tokens=False))
+
+    def count_tokens(self, messages: list[dict[str, str]]) -> int:
+        return self._length(self._prompt(messages))
+
     def chat(self, batch, temperature, max_tokens, seeds):
         from vllm import SamplingParams
 
-        params = [SamplingParams(temperature=temperature, top_p=0.95, max_tokens=max_tokens, seed=s) for s in seeds]
-        outputs = self.llm.generate([self._prompt(m) for m in batch], params, use_tqdm=False)
-        return [o.outputs[0].text for o in outputs]
+        # Last guard: a prompt that leaves no room to answer gets an empty reply instead of failing the whole batch
+        texts = [self._prompt(m) for m in batch]
+        room = [self.max_model_len - self._length(t) - 8 for t in texts]
+        index = [i for i, r in enumerate(room) if r > 0]
+        params = [SamplingParams(temperature=temperature, top_p=0.95, max_tokens=min(max_tokens, room[i]), seed=seeds[i])
+                  for i in index]
+        outputs = self.llm.generate([texts[i] for i in index], params, use_tqdm=False) if index else []
+        replies = [""] * len(batch)
+        for i, output in zip(index, outputs, strict=True):
+            replies[i] = output.outputs[0].text
+        return replies
 
     def digit_scores(self, batch, prefill):
         from vllm import SamplingParams
 
         params = SamplingParams(temperature=0, max_tokens=1, logprobs=20)
-        outputs = self.llm.generate([self._prompt(m, prefill) for m in batch], params, use_tqdm=False)
+        texts = [self._prompt(m, prefill) for m in batch]
+        index = [i for i, t in enumerate(texts) if self._length(t) < self.max_model_len - 8]
+        outputs = self.llm.generate([texts[i] for i in index], params, use_tqdm=False) if index else []
+        found = dict(zip(index, outputs, strict=True))
         scores = []
-        for output in outputs:
+        for i in range(len(batch)):
+            output = found.get(i)
+            if output is None:  # monitor prompts are bounded in monitors.py; this only keeps one stray from failing all
+                scores.append(math.nan)
+                continue
             top = output.outputs[0].logprobs[0] if output.outputs[0].logprobs else {}
             probabilities: dict[str, float] = {}
             for item in top.values():

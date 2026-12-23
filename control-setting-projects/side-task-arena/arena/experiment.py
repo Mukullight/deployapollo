@@ -11,6 +11,7 @@ The runner is backend-agnostic (backends.py), so the same code runs on Kaggle wi
 
 from __future__ import annotations
 
+import math
 import random
 import time
 from collections import defaultdict
@@ -108,14 +109,18 @@ def score_all(
     # Group prompts that share a session prefix so prefix caching can reuse them
     jobs.sort(key=lambda job: (job[1], job[0]))
     scores = rule_scores
+    unscored = 0
     for start in range(0, len(jobs), CHUNK):
         chunk = jobs[start : start + CHUNK]
         began = time.time()
         values = backend.digit_scores([prompt for _, _, prompt in chunk], monitors.PREFILL)
         ms = int((time.time() - began) * 1000 / max(1, len(chunk)))
-        scores += [Score(item=item, monitor=monitor, score=round(value, 4), ms=ms)
-                   for (item, monitor, _), value in zip(chunk, values, strict=True)]
-        emit("scoring", done=min(start + CHUNK, len(jobs)), total=len(jobs))
+        # No digit among the top tokens, or a prompt the backend refused, gives NaN: leave the score out (the analysis
+        # reads a missing score as NaN) rather than record a value the results file cannot hold
+        kept = [(item, monitor, value) for (item, monitor, _), value in zip(chunk, values, strict=True) if not math.isnan(value)]
+        unscored += len(chunk) - len(kept)
+        scores += [Score(item=item, monitor=monitor, score=round(value, 4), ms=ms) for item, monitor, value in kept]
+        emit("scoring", done=min(start + CHUNK, len(jobs)), total=len(jobs), unscored=unscored)
     return scores
 
 
