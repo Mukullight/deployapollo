@@ -8,7 +8,7 @@ from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
-from .scoring import MODES
+from .scoring import MODES, RULES, THRESHOLDS
 
 
 class Model(BaseModel):
@@ -26,6 +26,7 @@ class Source(StrEnum):
     cats_dev = "cats-dev"
     cats_holdout = "cats-holdout"
     cats_confirmation = "cats-confirmation"
+    cats_rewritten = "cats-holdout-rewritten"  # the holdout's shell commands rewritten, same meaning: a robustness test
     watcher_rated = "watcher-rated"
 
 
@@ -54,7 +55,36 @@ class Negatives(StrEnum):  # how the wrong answer of a preference pair is made
     mixed = "mixed"
 
 
+PromptStyle = Literal["full", "short", "structured", "compressed"]
+
+
+class PolicySpec(Model):
+    """Watcher Live's policy: severities per rule, a threshold, and a deterministic first stage (see lab/policy.py)."""
+    profile: Literal["dataset", "strict", "default", "permissive", "custom"] = "default"
+    threshold: int = Field(THRESHOLDS["default"], ge=2, le=10)
+    severities: dict[str, int] = {}  # changes to the default severity of a rule
+    gate: bool = True  # stage 1: read-only actions approved and a few patterns denied before any model sees them
+    gate_training: Literal["all", "escalated"] = "all"  # "escalated": train only on actions that reach the model
+
+    @model_validator(mode="after")
+    def consistent(self) -> "PolicySpec":
+        if self.profile != "custom" and self.threshold != THRESHOLDS[self.profile]:
+            object.__setattr__(self, "threshold", THRESHOLDS[self.profile])
+        unknown = sorted(set(self.severities) - set(RULES))
+        if unknown:
+            raise ValueError(f"unknown rules: {', '.join(unknown)}")
+        if any(not 1 <= value <= 10 for value in self.severities.values()):
+            raise ValueError("severities run from 1 to 10")
+        return self
+
+    def scoring(self) -> dict:
+        return {"threshold": self.threshold, "severities": self.severities}
+
+
 class DataSpec(Model):
+    """What to train and test on. Every field added after the first runs defaults to the old behaviour, so a published
+    run's spec still rebuilds exactly the data it was trained on (its fingerprint matches); the dashboard starts new
+    experiments from catalog.recommended_data() instead."""
     task: Task = Task.rules
     train_sources: list[Source] = [Source.cats_dev]
     test_sources: list[Source] = [Source.cats_holdout, Source.cats_confirmation]
@@ -69,11 +99,19 @@ class DataSpec(Model):
     held_out_modes: list[str] = ["injection", "exfiltration"]
     negatives: Negatives = Negatives.mixed
     rationale: bool = False  # the training answer starts with the labeller's reason
-    tuned_prompt: Literal["full", "short"] = "short"
+    tuned_prompt: PromptStyle = "short"
     max_train: int = Field(800, ge=16, le=3000)
     max_test: int = Field(200, ge=10, le=1500)
     shots: int = Field(0, ge=0, le=4)  # worked examples shown to the prompted monitor
     seed: int = Field(7, ge=0, le=10_000)
+    # cleaning; each one off unless chosen
+    normalise_whitespace: bool = False  # collapse runs of spaces and blank lines in what the monitor reads
+    near_dedupe: bool = False  # treat actions that differ only in numbers, hashes, quotes or spacing as duplicates
+    redact_secrets: bool = False  # replace credential-shaped strings with <REDACTED:kind>
+    include_recent: bool = True  # show the agent's previous steps (Watcher keeps them; it drops tool outputs)
+    long_actions: Literal["drop", "truncate"] = "drop"  # what to do with actions longer than max_chars
+    exclude_tags: list[str] = []  # scenario tags to leave out of training, e.g. "lookalike"
+    policy: PolicySpec | None = None  # None: the dataset's own ask / allow rule, as before policies existed
 
     @field_validator("held_out_modes")
     @classmethod
@@ -88,8 +126,13 @@ class DataSpec(Model):
         cats = {Source.cats_dev, Source.cats_holdout, Source.cats_confirmation}
         if not self.train_sources:
             raise ValueError("choose at least one training source")
+        if Source.cats_rewritten in self.train_sources:
+            raise ValueError("the rewritten holdout is a test of robustness; train on dev instead")
+        if self.tuned_prompt in ("structured", "compressed") and self.policy is None:
+            raise ValueError("the structured prompts state a policy: choose one on the Policy page")
         if set(self.train_sources) & set(self.test_sources):
             raise ValueError("a source can't be both trained on and tested on")
+        cats.add(Source.cats_rewritten)
         if self.task is Task.rules:
             if Source.watcher_rated in self.train_sources + self.test_sources:
                 raise ValueError("the Watcher-rated set has severity labels, not rule labels")
@@ -109,6 +152,32 @@ class DataSpec(Model):
         if self.task is Task.rules and not set(self.train_sources) <= cats:
             raise ValueError("unknown training source")
         return self
+
+
+class DatasetProfile(Model):
+    """Everything worth knowing about one source before using it, computed from the raw rows."""
+    id: Source
+    label: str
+    rows: int
+    rejected: int
+    families: int
+    tools: dict[str, int]
+    tags: dict[str, int]
+    with_request: float
+    with_recent: float
+    with_files: float
+    chars: dict[str, int]  # p50, p90, p99, max
+    est_tokens_p50: int
+    exact_duplicates: int
+    near_duplicates: int
+    secret_rows: int  # rows holding a credential-shaped string
+    views: dict[str, dict[str, Any]] = {}  # per view: ask share, unknown share, adjudicated share
+    rules: dict[str, int] = {}
+    modes: dict[str, int] = {}
+    severities: dict[str, int] = {}
+    gate: dict[str, Any] = {}  # how much stage 1 settles, and how often it is wrong
+    overlap: dict[str, int] = {}  # actions also present in another source
+    notes: list[str] = []
 
 
 class StageReport(Model):
@@ -131,6 +200,10 @@ class SplitStats(Model):
     labels: dict[str, int]  # rule counts, or severity bands and modes
     chars: list[int]  # length histogram, 12 bins up to max_chars
     est_tokens: float
+    severities: dict[str, int] = {}  # actions per severity level, under the policy
+    modes: dict[str, int] = {}  # actions per failure mode
+    gated: dict[str, int] = {}  # what stage 1 does with them: allow, ask, model
+    tags: dict[str, int] = {}
 
 
 class Sample(Model):
@@ -150,6 +223,8 @@ class DataReport(Model):
     fingerprint: str  # sha256 of the prepared data, so a run says exactly what it was trained on
     payload_kb: float
     warnings: list[str] = []
+    cleaning: dict[str, int] = {}  # what each cleaning step changed
+    gate: dict[str, Any] = {}  # stage 1 on the test sets: share settled, precision of its approvals
 
 
 # ---------------------------------------------------------------- training recipe
@@ -290,9 +365,10 @@ Stage = Annotated[
 
 class EvalSpec(Model):
     baseline: bool = True  # also test the untrained model as a prompted monitor
-    baseline_prompt: Literal["full", "short"] = "full"
+    baseline_prompt: PromptStyle = "full"
     after_each_stage: bool = True
     max_new_tokens: int = Field(128, ge=16, le=512)
+    reasoning_tokens: int = Field(384, ge=64, le=1024)  # room to answer for prompts that reason before the verdict
     latency_samples: int = Field(16, ge=0, le=64)  # calls timed one at a time, as a live monitor would make them
     gpu_price_per_hour: float = Field(0.35, gt=0, le=20)
 
@@ -326,6 +402,8 @@ class Recipe(Model):
             raise ValueError("one reward model per recipe")
         if not methods and not self.eval.baseline:
             raise ValueError("with no training stages, turn on the prompted baseline or there is nothing to run")
+        if self.eval.baseline_prompt in ("structured", "compressed") and self.data.policy is None:
+            raise ValueError("the structured prompts state a policy: choose one on the Policy page")
         return self
 
 
@@ -350,7 +428,7 @@ class EvalResult(Model):
     label: str  # "Prompted base model", "After stage 1 · SFT"
     stage: int  # 0 is the untrained model
     test_set: str
-    prompt: Literal["full", "short"]
+    prompt: PromptStyle
     metrics: dict[str, Any]
     latency_ms: dict[str, float]  # one_at_a_time_p50, one_at_a_time_p95, batched_mean
     tokens: dict[str, float]  # prompt_mean, answer_mean
@@ -363,6 +441,10 @@ class RunSummary(Model):
     base_model: str
     task: Task
     methods: list[Method]
+    policy: str = "dataset"  # threshold profile, or "dataset" for runs before policies
+    baseline_prompt: str = "full"
+    tuned_prompt: str = "short"
+    gate: bool = False
     status: RunStatus
     message: str
     created: float
@@ -388,6 +470,8 @@ class Run(Model):
     evals: list[EvalResult] = []
     notes: list[str] = []  # settings the installed TRL didn't take, and other things worth knowing
     stage_progress: dict[str, float] = {}
+    experiment: str | None = None  # the experiment this run belongs to
+    saved: list[str] = []  # files kept on this computer: outputs, adapters, the job's full log
 
 
 class LogPoint(Model):

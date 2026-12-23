@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 import tempfile
 from pathlib import Path
 from typing import Any, Protocol
@@ -61,7 +62,7 @@ class MlflowTracker:
                 params[f"dataset.{dataset.name}"] = dataset.revision
             for start in range(0, len(params), 90):  # MLflow caps one call at 100 params
                 mlflow.log_params(dict(list(params.items())[start : start + 90]))
-            mlflow.log_metrics(result.metrics)
+            mlflow.log_metrics({mlflow_name(k): v for k, v in result.metrics.items()})
             for gate in gates:
                 mlflow.log_metric(f"gate.{gate.name}", 1.0 if gate.passed else 0.0)
             with tempfile.TemporaryDirectory() as tmp:
@@ -76,3 +77,10 @@ class MlflowTracker:
                         str(path), artifact_path=f"outputs/{name.rsplit('/', 1)[0]}" if "/" in name else "outputs"
                     )
             return run.info.run_id
+
+
+def mlflow_name(name: str) -> str:
+    """A metric name MLflow accepts: alphanumerics, _ - . space : / only ("catch.rules@0.01" -> "catch.rules_at_0.01").
+    Only the MLflow copy is renamed; the registry and the published payload keep the adapter's names."""
+    name = name.replace("@", "_at_")
+    return re.sub(r"[^A-Za-z0-9_\-. :/]", "_", name)

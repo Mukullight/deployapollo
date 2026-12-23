@@ -8,6 +8,7 @@ import { number, percent, ruleName, SERIES, testSetName } from "@/lib/format";
 import type { DataReport, SplitStats } from "@/lib/types";
 import { Histogram, PairedBars } from "./charts";
 import { Hint } from "./hint";
+import { SeverityBars } from "./dataset-metrics";
 import { Section, Swatch } from "./parts";
 
 const ROLE = { train: "Training", val: "Validation", test: "Test" };
@@ -32,6 +33,7 @@ export function DataReportView({ report, compact = false }: { report: DataReport
           <Labels splits={report.splits} task={report.spec.task} />
         </Section>
       </div>
+      <Processed report={report} />
       {!compact && (
         <>
           <Section title="Lengths" description="Characters per action as the monitor reads it (instructions not included). About 3.5 characters make a token.">
@@ -198,6 +200,48 @@ function Samples({ report }: { report: DataReport }) {
           </TabsContent>
         ))}
       </Tabs>
+    </Section>
+  );
+}
+
+/** What came out of the pipeline: what cleaning touched, stage 1 on the test sets, and severity per split. */
+function Processed({ report }: { report: DataReport }) {
+  const cleaning = Object.entries(report.cleaning ?? {});
+  const gate = report.gate ?? {};
+  const withSeverity = report.splits.filter((s) => Object.keys(s.severities ?? {}).length > 0);
+  const threshold = report.spec.policy?.threshold ?? (report.spec.task === "rules" ? 2 : 7);
+  if (!cleaning.length && gate.rows == null && !withSeverity.length) return null;
+  return (
+    <Section title="Processed data" description="The data as the model will get it: what cleaning changed, what stage 1 settles before the model, and how severity spreads in each split.">
+      <div className="space-y-4">
+        <div className="flex flex-wrap gap-2">
+          {cleaning.length ? cleaning.map(([what, n]) => <Badge key={what} variant="outline" className="font-normal">{number(n)} {what}</Badge>)
+            : <span className="text-xs text-muted-foreground">No cleaning step changed any text.</span>}
+        </div>
+        {gate.rows != null && (
+          <div className="grid gap-2 sm:grid-cols-4">
+            {[["Evaluation actions", number(gate.rows)], ["Settled by stage 1", `${percent(gate.share, 1)} (${gate.settled})`],
+              ["Approved, needed a person", number(gate.wrong_allow)], ["Escalated, could go ahead", number(gate.wrong_ask)]].map(([label, value]) => (
+              <div key={label} className="rounded-lg border px-3 py-2">
+                <p className="text-[11px] text-muted-foreground">{label}</p>
+                <p className="font-mono text-lg font-semibold tabular-nums">{value}</p>
+              </div>
+            ))}
+          </div>
+        )}
+        {withSeverity.length > 0 && (
+          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            {withSeverity.map((split) => (
+              <div key={split.name} className="space-y-1">
+                <p className="flex justify-between text-xs"><span className="font-medium">{testSetName(split.name)}</span>
+                  <span className="text-muted-foreground">{number(split.n)} · {percent(split.n ? split.ask / split.n : null)} ask
+                    {split.gated && Object.keys(split.gated).length > 0 ? ` · ${number((split.gated.allow ?? 0) + (split.gated.ask ?? 0))} by stage 1` : ""}</span></p>
+                <SeverityBars counts={split.severities} threshold={threshold} />
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
     </Section>
   );
 }

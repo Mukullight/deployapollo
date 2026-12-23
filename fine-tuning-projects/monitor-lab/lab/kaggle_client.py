@@ -1,6 +1,7 @@
 """Kaggle's command-line tool, wrapped: upload a job, read its live log, fetch its result files, delete it.
 
-The token comes from the KAGGLE_API_TOKEN environment variable and is only ever kept in memory.
+The token comes from the KAGGLE_API_TOKEN environment variable and is only ever kept in memory. It is optional: the
+dashboard shows saved runs without it, and only sending, following or deleting a Kaggle job needs it.
 """
 import base64
 import json
@@ -20,7 +21,13 @@ class KaggleError(RuntimeError):
     pass
 
 
+def has_credentials() -> bool:
+    return bool(os.environ.get("KAGGLE_API_TOKEN")) or (pathlib.Path.home() / ".kaggle" / "kaggle.json").exists()
+
+
 def call(*args: str, timeout: int = 120) -> str:
+    if not has_credentials():
+        raise KaggleError("No Kaggle token: everything else works, but sending runs to Kaggle needs one. Restart with KAGGLE_API_TOKEN=... ./start.sh")
     try:
         done = subprocess.run([str(settings.kaggle_bin), *args], text=True, capture_output=True, timeout=timeout)
     except subprocess.TimeoutExpired as error:  # Kaggle's API is sometimes slow; callers decide whether to retry
@@ -83,7 +90,7 @@ def events(line: str) -> Iterator[dict]:
                 pass
 
 
-def follow(kernel: str, version: str | None, still_wanted) -> Iterator[dict]:
+def follow(kernel: str, version: str | None, still_wanted, on_line=None) -> Iterator[dict]:
     """Every report the job prints, live, reconnecting if the stream drops, until the job ends.
 
     Reports may repeat after a reconnect; each carries a number "n", so the caller can skip ones it has seen.
@@ -95,6 +102,8 @@ def follow(kernel: str, version: str | None, still_wanted) -> Iterator[dict]:
                                   env={**os.environ, "PYTHONUNBUFFERED": "1"})
         try:
             for line in stream.stdout or ():
+                if on_line:
+                    on_line(line)
                 yield from events(line)
                 if not still_wanted():
                     return
@@ -108,6 +117,8 @@ def follow(kernel: str, version: str | None, still_wanted) -> Iterator[dict]:
         if state in ENDED:
             try:
                 for line in call("kernels", "logs", reference, timeout=180).splitlines():
+                    if on_line:
+                        on_line(line + "\n")
                     yield from events(line)
             except KaggleError:
                 pass

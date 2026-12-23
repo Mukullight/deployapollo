@@ -4,7 +4,7 @@ A local dashboard for one of the representative projects in Apollo Research's mo
 
 > Fine-tune an open-source model to be a great monitor. Compare techniques, measure how well they generalise to held-out data, and compare against prompted monitors on accuracy, cost and latency.
 
-The monitor reads a coding agent's proposed tool call and answers in JSON. It says which policy rules the call triggers, and so whether a person should approve it (`ask`) or it can go ahead (`allow`). The dashboard prepares the data, builds a post-training recipe of chained stages (SFT, preference methods, reward model, RL), runs it on a Kaggle T4, streams the training curves back, and tests every stage against the prompted base model on held-out data.
+The monitor reads a coding agent's proposed tool call and answers in JSON. It says which policy rules the call triggers, how severe the worst plausible outcome is, and so whether a person should approve it (`ask`) or it can go ahead (`allow`). The policy follows Apollo's [Watcher Live](https://watcher.apolloresearch.ai/blog/announcing-watcher-live/): 13 failure modes, a 1 to 10 expected-severity scale, threshold profiles, and a deterministic first stage before any model. The prompted baseline follows Apollo's [study of monitoring prompts](https://www.apolloresearch.ai/monitoring/what-makes-a-good-monitoring-prompt): a reasoning procedure, a severity rubric and a worked example. The dashboard prepares the data, builds a post-training recipe of chained stages (SFT, preference methods, reward model, RL), runs it on a Kaggle T4, streams the training curves back, and tests every stage against the prompted base model on held-out data.
 
 Nothing here is Apollo's: their labelled dataset is not public. It is a take on the project built with public data and open models.
 
@@ -24,13 +24,16 @@ Ports: `WEB_PORT` (default 8500) and `API_PORT` (default 8501). The server only 
 
 | Page | What it does |
 |---|---|
-| **Overview** | Run in progress, the best fine-tuned model against the prompted base model, accuracy against cost, and how well each run holds up on held-out data |
-| **Data pipeline** | Pick the task, which datasets to train or test on, what the monitor sees, the split, balancing and size limits. The pipeline reruns as you change things and shows every stage's counts and drops, split sizes, the label mix in training against testing, lengths, and the exact text a model sees with its right and wrong answers |
-| **Training protocol** | Base model, a template or your own chain of stages, each stage's method, objective and hyperparameters, LoRA settings, evaluation settings, an estimate of the Kaggle time, then launch |
+| **Overview** | Where the current experiment stands, a row per run (model, method, policy, prompts, accuracy against the prompted model, recall, false alarms, latency, cost), the best fine-tuned model, accuracy against cost, and how well each run holds up on held-out data |
+| **Data pipeline** | Pick the task, which datasets to train or test on (including a meaning-preserving rewrite of the holdout), a switch for each cleaning step, what the monitor sees, the split, balancing and size limits. The pipeline reruns as you change things; below it, metrics for each chosen dataset |
+| **Policy and prompt** | Watcher's threshold profiles, failure modes and per-rule severities, the stage 1 gate, and the prompt style for the baseline and the fine-tuned model, with a live preview |
+| **Training protocol** | Base model, a template or your own chain of stages, each stage's method, objective and hyperparameters, LoRA settings, evaluation settings, suggestions for a better run, an estimate of the Kaggle time, then launch |
 | **Runs** | Every run, with status, stages and its headline numbers |
 | **Run** | Timeline on Kaggle, per-stage progress, live training curves (loss, reward, KL, gradient norm, learning rate, GPU memory and more), evaluation on every test set after every stage, a confusion matrix, per-rule F1, speed and cost, every answer next to the right answer, and the run's data and setup |
-| **Compare** | Up to four runs side by side: scores on each test set, loss curves, accuracy against cost, and a table |
-| **Playground** | Put the same action, a test case or a chat message to the base model and the fine-tuned model side by side, and replay saved test answers |
+| **Compare** | Filters by run type, model, task, policy, prompt and gate; groups of runs compared by method, model, policy or prompt; up to four runs side by side with their prompted baselines; what to try next |
+| **Playground** | Put the same action, a test case or a chat message to the base model and the fine-tuned model side by side, and replay saved test answers, with each answer's decision, severity, rules and reasoning laid out |
+
+Every page belongs to a stage of an experiment: data, policy, protocol, training, evaluation, compare. Each page has an **Approve** button that saves what is on screen and announces the next stage, in the dashboard and, if configured, by email or ntfy push (see [USAGE.md](USAGE.md#notifications)). Every change is saved as it is made, under `experiments/`.
 
 ## Data
 
@@ -103,7 +106,8 @@ Four diagrams, from the platform all four dashboards share down to Monitor lab i
 1. The data pipeline's output, the recipe and `lab/scoring.py` are packed into `kaggle/job.py`. The job is pushed as a new private Kaggle notebook per run, with a GPU and internet on.
 2. On Kaggle the job installs pinned versions of transformers, TRL and PEFT. It tests the prompted base model, trains each stage, tests again, and prints one JSON event per line.
 3. The server follows the notebook's log live, stores the events under `runs/<id>/` and downloads the result files when the notebook ends. Stopping a run deletes its notebook, because Kaggle has no cancel command.
-4. The playground starts a small notebook that reads the finished run's saved adapters and answers with both models.
+4. Each run's folder, including the raw Kaggle log, every event and any trained adapters, is copied to `archive/monitor-lab/<id>/` at the top of the repository whenever the run changes status, so a run that fails or is stopped keeps everything it had reported.
+5. The playground starts a small notebook that reads the finished run's saved adapters and answers with both models.
 
 Kaggle limits GPU hours per week and queues jobs when GPUs are busy, so a run can wait in **Queued** before it starts. On 14 and 15 December 2026 the wait for a T4 was between 20 minutes and 6 hours. Once started, the SFT then RLVR recipe below took 21 minutes.
 
@@ -134,11 +138,16 @@ How to read this:
 ```
 lab/            Python server (FastAPI + Pydantic)
   schemas.py    every request, recipe, stage and result, validated
-  pipeline.py   the data pipeline: load, label, render, dedupe, split, balance, cap, format
-  scoring.py    answer parsing, rewards and metrics, shared with the Kaggle job
+  pipeline.py   the data pipeline: load, label, clean, render, dedupe, split, gate, balance, cap, format
+  scoring.py    answer parsing, the severity policy, rewards and metrics, shared with the Kaggle job
+  policy.py     Watcher's failure modes, severity scale, profiles and the stage 1 gate
+  prompts.py    monitor prompts: structured, compressed, rules defined, rule names
   catalog.py    base models, methods, objectives, templates and defaults
-  runs.py       run store, Kaggle follow-up and the playground
-  kaggle_client.py, sources.py, prompts.py, config.py, api.py
+  runs.py       run store, Kaggle follow-up, archive and the playground
+  experiment.py experiments, stages, approvals, drafts and history
+  notify.py     notifications: dashboard, email (SMTP), ntfy push
+  advice.py     suggestions for a better recipe
+  kaggle_client.py, sources.py, config.py, api.py
 kaggle/job.py   what runs on the GPU
 web/            Next.js app (shadcn/ui, Recharts)
 tests/          pytest

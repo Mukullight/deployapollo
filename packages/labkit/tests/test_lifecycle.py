@@ -280,3 +280,11 @@ def test_archive_run_fetches_a_past_run_again(make, tmp_path: Path):
     shutil.rmtree(folder)
     assert orchestrator.archive_run(run_id) == folder
     assert json.loads((folder / "output" / "results.json").read_text()) == GOOD  # from the store, not Kaggle
+
+
+def test_metric_names_are_made_safe_for_mlflow():
+    from labkit.tracking import mlflow_name
+
+    assert mlflow_name("catch.rules@0.01") == "catch.rules_at_0.01"
+    assert mlflow_name("usefulness.passed") == "usefulness.passed"
+    assert mlflow_name("a#b c/d:e") == "a_b c/d:e"

@@ -6,6 +6,44 @@
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 
+  // light and dark: follows the system until the reader picks one; the choice is kept for every write-up
+  const KEY = "blog-theme";
+  const system = matchMedia("(prefers-color-scheme: dark)");
+  const saved = () => { try { return localStorage.getItem(KEY); } catch { return null; } };
+  const apply = () => {
+    const choice = saved();
+    if (choice === "light" || choice === "dark") root.dataset.theme = choice;
+    else delete root.dataset.theme;
+    const dark = choice ? choice === "dark" : system.matches;
+    root.classList.toggle("dark-now", dark);
+    const button = document.querySelector(".theme-toggle");
+    if (button) {
+      button.setAttribute("aria-label", dark ? "Switch to light mode" : "Switch to dark mode");
+      button.title = button.getAttribute("aria-label");
+    }
+    return dark;
+  };
+  const topBar = document.querySelector(".top .in");
+  if (topBar) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "theme-toggle";
+    button.innerHTML =
+      '<svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>' +
+      '<svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11z"/></svg>';
+    button.addEventListener("click", () => {
+      const next = root.classList.contains("dark-now") ? "light" : "dark";
+      // Picking what the system already shows clears the choice, so the page follows the system again.
+      try { next === (system.matches ? "dark" : "light") ? localStorage.removeItem(KEY) : localStorage.setItem(KEY, next); } catch {}
+      apply();
+    });
+    const progress = topBar.querySelector(".progress");
+    topBar.insertBefore(button, progress);
+  }
+  system.addEventListener("change", apply);
+  addEventListener("storage", (e) => { if (e.key === KEY) apply(); });
+  apply();
+
   // reading progress, in the top bar
   const bar = document.querySelector(".progress");
   if (bar) {

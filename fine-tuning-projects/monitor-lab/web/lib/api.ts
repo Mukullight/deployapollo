@@ -1,7 +1,7 @@
 "use client";
 
 import useSWR from "swr";
-import type { Case, Catalog, ChatJob, LogPoint, Prediction, Run, RunSummary, ValidationIssue } from "./types";
+import type { Case, Catalog, ChatJob, Experiment, LogPoint, Notification, Prediction, Run, RunSummary, ValidationIssue } from "./types";
 
 export const ACTIVE = new Set(["sending", "queued", "running"]);
 
@@ -32,10 +32,10 @@ export async function get<T>(url: string): Promise<T> {
   return reply<T>(response);
 }
 
-export async function post<T>(url: string, body: unknown): Promise<T> {
+export async function post<T>(url: string, body: unknown, method: "POST" | "PUT" = "POST"): Promise<T> {
   let response: Response;
   try {
-    response = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    response = await fetch(url, { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
   } catch {
     throw new ApiError("The lab's API isn't answering. Is start.sh still running?");
   }
@@ -77,4 +77,16 @@ export function useChatJobs() {
   return useSWR<ChatJob[]>("/api/playground", fetcher, {
     refreshInterval: (jobs) => (jobs?.some((job) => ACTIVE.has(job.status)) ? 3000 : 20000),
   });
+}
+
+export function put<T>(url: string, body: unknown) {
+  return post<T>(url, body, "PUT");
+}
+
+export function useExperiment() {
+  return useSWR<Experiment>("/api/experiment", fetcher, { refreshInterval: 6000, revalidateOnFocus: true });
+}
+
+export function useNotifications() {
+  return useSWR<{ items: Notification[]; unread: number; channels: Experiment["notify"] }>("/api/notifications", fetcher, { refreshInterval: 5000 });
 }

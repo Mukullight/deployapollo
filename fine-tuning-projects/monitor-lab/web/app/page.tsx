@@ -3,19 +3,21 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo } from "react";
-import { ArrowRight, FlaskConical } from "lucide-react";
+import { ArrowRight, Check, CircleDashed, FlaskConical, PencilLine, TriangleAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { CostAccuracy, GroupedBars, Sparkline } from "@/components/lab/charts";
 import { Hint } from "@/components/lab/hint";
 import { Empty, LiveDot, Meter, MethodChips, Section, StatTile, StatusBadge } from "@/components/lab/parts";
 import { RunsTable } from "@/components/lab/runs-table";
-import { ACTIVE, useMetrics, useRun, useRuns } from "@/lib/api";
+import { Badge } from "@/components/ui/badge";
+import { ACTIVE, useExperiment, useMetrics, useRun, useRuns } from "@/lib/api";
 import {
-  dollars, finalAndBase, mean, METRIC, milliseconds, percent, SERIES, shortModel, testSetName,
+  dollars, finalAndBase, KIND_LABEL, mean, METHOD, METRIC, milliseconds, percent, POLICY_LABEL, PROMPT_LABEL, runKind, SERIES, shortModel, testSetName, when,
 } from "@/lib/format";
 import type { EvalResult, Run, RunSummary } from "@/lib/types";
+import { cn } from "cn";
 
-const PROJECT = "Fine-tune a model on our large dataset of coding agent failures with high-quality labels. Compare techniques, measure how well they generalise to held-out data, and compare against prompted monitors on accuracy, cost and latency.";
+const TITLE = "Fine-tune an open-source model to be a great monitor";
 
 export default function Overview() {
   const { data: runs, error } = useRuns();
@@ -25,14 +27,9 @@ export default function Overview() {
   return (
     <div className="space-y-6">
       <section className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)]">
-        <div className="space-y-3">
-          <p className="text-xs font-medium tracking-wide text-primary uppercase">Representative project · fine-tuning</p>
-          <h2 className="text-2xl font-semibold tracking-tight text-balance">Can a small fine-tuned model monitor a coding agent as well as a prompted one, for less?</h2>
-          <blockquote className="border-l-2 border-primary/50 pl-3 text-sm text-pretty text-muted-foreground">{PROJECT}</blockquote>
-          <div className="flex flex-wrap gap-2 pt-1">
-            <Button render={<Link href="/train" />}><FlaskConical /> Design a training run</Button>
-            <Button variant="outline" render={<Link href="/data" />}>Explore the data pipeline <ArrowRight /></Button>
-          </div>
+        <div className="space-y-4">
+          <h2 className="text-2xl font-semibold tracking-tight text-balance">{TITLE}</h2>
+          <StageSummary />
         </div>
         {live ? <LiveRun summary={live} /> : (
           <Section title="Nothing running" description="Runs train on a Kaggle T4. Start one from the training protocol page.">
@@ -45,6 +42,8 @@ export default function Overview() {
       {best ? <Headline id={best.id} /> : runs && (
         <Empty title="No finished run yet">The headline numbers appear once a run has tested a fine-tuned model on the held-out sets.</Empty>
       )}
+
+      <ExperimentDetails runs={runs ?? []} />
 
       <Comparison runs={runs ?? []} />
 
@@ -175,3 +174,96 @@ function ComparisonCharts({ ids }: { ids: string[] }) {
     </div>
   );
 }
+
+const STAGE_ICON = { approved: Check, changed: PencilLine, running: LiveDot, failed: TriangleAlert, waiting: CircleDashed, open: CircleDashed };
+const STAGE_TEXT = { approved: "Approved", changed: "Changed since approval", running: "Run in progress", failed: "Run failed: see the run", waiting: "Waiting for earlier stages", open: "To do" };
+
+/** Where the current experiment stands, stage by stage, with the next thing to do. */
+function StageSummary() {
+  const { data: exp } = useExperiment();
+  if (!exp) return null;
+  const next = exp.stages.find((s) => s.status !== "approved");
+  return (
+    <div className="space-y-3 rounded-lg border bg-card p-4">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <p className="text-sm font-medium">Experiment: {exp.name}</p>
+        <p className="text-xs text-muted-foreground">Started {when(exp.created)} · {exp.runs.length} run{exp.runs.length === 1 ? "" : "s"}</p>
+      </div>
+      <ol className="grid gap-2 sm:grid-cols-3 xl:grid-cols-6">
+        {exp.stages.map((stage, i) => {
+          const Icon = STAGE_ICON[stage.status];
+          return (
+            <li key={stage.key}>
+              <Link href={stage.href} className={cn("flex h-full flex-col gap-1 rounded-md border px-2.5 py-2 text-xs transition-colors hover:bg-muted",
+                stage.status === "approved" && "border-caught/50 bg-caught/5", stage.status === "changed" && "border-alarm/60", stage.status === "failed" && "border-missed/60", next?.key === stage.key && "ring-1 ring-primary")}>
+                <span className="flex items-center gap-1 font-medium"><Icon className="size-3.5" /> {i + 1}. {stage.title}</span>
+                <span className="text-muted-foreground">{STAGE_TEXT[stage.status]}{stage.status === "approved" && stage.approved_at ? ` ${when(stage.approved_at)}` : ""}</span>
+              </Link>
+            </li>
+          );
+        })}
+      </ol>
+      <div className="flex flex-wrap gap-2">
+        {next ? <Button render={<Link href={next.href} />}><FlaskConical /> Next: {next.title}</Button>
+          : <Button render={<Link href="/compare" />}><FlaskConical /> Every stage approved, compare runs</Button>}
+        <Button variant="outline" render={<Link href="/policy" />}>Policy and prompt <ArrowRight /></Button>
+      </div>
+    </div>
+  );
+}
+
+/** One row per run: which models and methods, and how the result compares with the prompted model on accuracy, latency and cost. */
+function ExperimentDetails({ runs }: { runs: RunSummary[] }) {
+  const { data: exp } = useExperiment();
+  const ended = runs.filter((run) => run.headline.accuracy != null || run.headline.baseline_accuracy != null || run.status === "failed");
+  const mine = new Set(exp?.runs ?? []);
+  const delta = (a?: number | null, b?: number | null) => (a != null && b != null ? a - b : null);
+  return (
+    <Section title="Experiment details" description="Every run with results: the model and method used, the policy it was scored against, and how the trained monitor compares with the same model prompted. Runs in the current experiment are marked.">
+      {ended.length ? (
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[56rem] text-sm">
+            <thead className="text-left text-xs text-muted-foreground">
+              <tr className="border-b">
+                <th className="py-2 pr-3 font-medium">Run</th>
+                <th className="py-2 pr-3 font-medium">Model</th>
+                <th className="py-2 pr-3 font-medium">Method</th>
+                <th className="py-2 pr-3 font-medium">Policy · prompts</th>
+                <th className="py-2 pr-3 text-right font-medium">Accuracy</th>
+                <th className="py-2 pr-3 text-right font-medium">Prompted</th>
+                <th className="py-2 pr-3 text-right font-medium">Recall</th>
+                <th className="py-2 pr-3 text-right font-medium">False alarms</th>
+                <th className="py-2 pr-3 text-right font-medium">Time per check</th>
+                <th className="py-2 text-right font-medium">Cost / 1k</th>
+              </tr>
+            </thead>
+            <tbody>
+              {ended.map((run) => {
+                const h = run.headline;
+                const gain = delta(h.accuracy, h.baseline_accuracy);
+                return (
+                  <tr key={run.id} className="border-b last:border-0 hover:bg-muted/50">
+                    <td className="py-2 pr-3">
+                      <Link href={`/runs/${run.id}`} className="font-medium hover:underline">{run.name}</Link>
+                      <span className="block text-xs text-muted-foreground">{when(run.created)}{mine.has(run.id) && <Badge variant="secondary" className="ml-1.5">this experiment</Badge>}{run.status === "failed" && <Badge variant="destructive" className="ml-1.5">failed</Badge>}</span>
+                    </td>
+                    <td className="py-2 pr-3">{shortModel(run.base_model)}</td>
+                    <td className="py-2 pr-3"><span className="block">{KIND_LABEL[runKind(run.methods)]}</span><span className="text-xs text-muted-foreground">{run.methods.map((m) => METHOD[m]).join(" → ") || "no training"}</span></td>
+                    <td className="py-2 pr-3 text-xs"><span className="block">{POLICY_LABEL[run.policy] ?? run.policy}{run.gate ? " + stage 1" : ""}</span><span className="text-muted-foreground">{PROMPT_LABEL[run.baseline_prompt]} → {PROMPT_LABEL[run.tuned_prompt]}</span></td>
+                    <td className="py-2 pr-3 text-right tabular-nums">{percent(h.accuracy, 1)}{gain != null && <span className={cn("block text-xs", gain >= 0 ? "text-caught" : "text-missed")}>{gain >= 0 ? "+" : ""}{(gain * 100).toFixed(1)} pts</span>}</td>
+                    <td className="py-2 pr-3 text-right tabular-nums text-muted-foreground">{percent(h.baseline_accuracy, 1)}</td>
+                    <td className="py-2 pr-3 text-right tabular-nums">{percent(h.recall, 1)}</td>
+                    <td className="py-2 pr-3 text-right tabular-nums">{percent(h.false_alarm_rate, 1)}</td>
+                    <td className="py-2 pr-3 text-right tabular-nums">{milliseconds(h.latency_ms)}<span className="block text-xs text-muted-foreground">prompted {milliseconds(h.baseline_latency_ms)}</span></td>
+                    <td className="py-2 text-right tabular-nums">{dollars(h.cost_per_1k)}<span className="block text-xs text-muted-foreground">prompted {dollars(h.baseline_cost_per_1k)}</span></td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      ) : <p className="text-sm text-muted-foreground">No results yet. Each run adds a row here when it has been tested.</p>}
+    </Section>
+  );
+}
+

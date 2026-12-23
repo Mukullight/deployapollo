@@ -3,21 +3,23 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTheme } from "next-themes";
-import { Activity, ArrowLeftRight, Database, FlaskConical, LayoutGrid, MessagesSquare, Moon, Sun } from "lucide-react";
+import { Activity, ArrowLeftRight, Database, FlaskConical, LayoutGrid, MessagesSquare, Moon, ShieldCheck, Sun } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Sidebar, SidebarContent, SidebarFooter, SidebarGroup, SidebarGroupContent, SidebarGroupLabel, SidebarHeader,
   SidebarMenu, SidebarMenuBadge, SidebarMenuButton, SidebarMenuItem, SidebarTrigger, useSidebar,
 } from "@/components/ui/sidebar";
 import { ACTIVE, useRuns } from "@/lib/api";
+import { NotificationBell, StageBar } from "./experiment";
 import { HelpButton, HelpMenuItem } from "./help";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Hint } from "./hint";
 import { LiveDot } from "./parts";
 
 const PAGES = [
-  { href: "/", label: "Overview", icon: LayoutGrid, about: "The question, the best fine-tuned monitor so far, and every run on accuracy, cost and generalisation." },
+  { href: "/", label: "Overview", icon: LayoutGrid, about: "The experiment: models tried, accuracy, latency and cost of every run against the prompted baseline." },
   { href: "/data", label: "Data pipeline", icon: Database, about: "Choose the datasets, cleaning and splits, and see what each choice does before training." },
+  { href: "/policy", label: "Policy & prompt", icon: ShieldCheck, about: "Watcher Live's failure modes, severities and threshold, the stage-1 gate, and the monitor's instructions." },
   { href: "/train", label: "Training protocol", icon: FlaskConical, about: "Pick a base model and a recipe of training stages, then send it to a Kaggle T4." },
   { href: "/runs", label: "Runs", icon: Activity, about: "Every run, live ones first. Open one for its curves, test results and answers." },
   { href: "/compare", label: "Compare", icon: ArrowLeftRight, about: "Up to four runs side by side on the same test sets." },
@@ -25,7 +27,7 @@ const PAGES = [
 ];
 
 const TITLES: Record<string, string> = {
-  "/": "Overview", "/data": "Data pipeline", "/train": "Training protocol", "/runs": "Runs", "/compare": "Compare runs",
+  "/": "Overview", "/data": "Data pipeline", "/policy": "Policy & prompt", "/train": "Training protocol", "/runs": "Runs", "/compare": "Compare runs",
   "/playground": "Playground",
 };
 
@@ -43,7 +45,7 @@ export function AppSidebar() {
           <span className="grid size-7 place-items-center rounded-md bg-sidebar-primary text-sm font-bold text-sidebar-primary-foreground">M</span>
           Monitor lab
         </Link>
-        <p className="text-xs leading-relaxed">Fine-tune an open model to be a great monitor of coding agents.</p>
+        <p className="text-xs leading-relaxed">Fine-tune an open-source model to be a great monitor</p>
       </SidebarHeader>
       <SidebarContent>
         <SidebarGroup>
@@ -113,6 +115,7 @@ export function TopBar() {
               <span className="truncate text-muted-foreground">{run.phase ?? run.message}</span>
             </Hint>
           ))}
+          <NotificationBell />
           <HelpButton />
           <Tooltip>
             <TooltipTrigger render={<Button variant="ghost" size="icon" aria-label="Switch light or dark" onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")} />}>
@@ -124,6 +127,7 @@ export function TopBar() {
           </Tooltip>
         </div>
       </div>
+      <StageBar />
     </header>
   );
 }

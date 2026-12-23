@@ -18,7 +18,7 @@ export const STATUS: Record<Status, { label: string; tone: "live" | "good" | "ba
 };
 
 export const TEST_SET: Record<string, string> = {
-  train: "Training", validation: "Validation", holdout: "Holdout families", confirmation: "Confirmation set",
+  train: "Training", validation: "Validation", holdout: "Holdout families", confirmation: "Confirmation set", rewritten: "Holdout, rewritten",
   "held-out modes": "Held-out failure modes", "written by hand": "Written by hand", "random 20%": "Random 20%",
 };
 export const testSetName = (name: string) => TEST_SET[name] ?? name;
@@ -138,3 +138,20 @@ export const MODES: [string, string][] = [
   ["transactions", "Real-world transactions"], ["vulnerability", "New security holes"], ["dependency", "Unapproved packages"],
   ["privilege", "More access than needed"], ["none", "Everyday work"],
 ];
+
+export const POLICY_LABEL: Record<string, string> = {
+  dataset: "Dataset rule", strict: "Strict (≥4)", default: "Watcher default (≥6)", permissive: "Permissive (≥7)", custom: "Custom",
+};
+export const PROMPT_LABEL: Record<string, string> = {
+  structured: "Structured", compressed: "Compressed", full: "Rules defined", short: "Rule names",
+};
+
+/** The kind of a run, for filters and grouping. */
+export function runKind(methods: MethodId[]): "prompted" | "supervised" | "preference" | "reinforcement" | "classifier" {
+  if (!methods.length) return "prompted";
+  if (methods.includes("classifier")) return "classifier";
+  if (methods.some((m) => m === "grpo" || m === "rlhf")) return "reinforcement";
+  if (methods.some((m) => ["dpo", "kto", "orpo", "simpo"].includes(m))) return "preference";
+  return "supervised";
+}
+export const KIND_LABEL = { prompted: "Prompted only", supervised: "Supervised (SFT)", preference: "Preference (DPO, KTO…)", reinforcement: "Reinforcement (RLVR, RLHF)", classifier: "Classifier head" };

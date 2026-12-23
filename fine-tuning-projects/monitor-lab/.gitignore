@@ -9,3 +9,4 @@ web/.next/
 web/tsconfig.tsbuildinfo
 .vercel
 .env*
+/experiments/

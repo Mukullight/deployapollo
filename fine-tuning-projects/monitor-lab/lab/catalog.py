@@ -107,14 +107,44 @@ TEMPLATES = [
              summary="The classic RLHF pipeline: a learnt reward model, then RL against it"),
     Template(id="classifier", label="Classifier head", stages=[{"method": "classifier"}],
              summary="The cheapest monitor: one forward pass, no generated text"),
+    Template(id="watcher-triage", label="Watcher triage",
+             stages=[{**SFT, "epochs": 2},
+                     {"method": "grpo", "optimizer": "dr_grpo", "max_steps": 80,
+                      "rewards": {"format": 0.2, "match": 1.0, "decision": 1.0, "miss_penalty": 1.5, "length": 0.1}}],
+             summary="Watcher Live's triage stage: SFT for two epochs, then RL that makes a miss cost 1.5x a false "
+                     "alarm, so it errs towards escalating without stopping everything"),
 ]
+
+
+def recommended_data():
+    """Where a new experiment starts: the Watcher default policy, light cleaning, and every held-out test."""
+    from .schemas import DataSpec, PolicySpec, Source
+
+    return DataSpec(policy=PolicySpec(), test_sources=[Source.cats_holdout, Source.cats_confirmation,
+                                                       Source.cats_rewritten],
+                    normalise_whitespace=True, near_dedupe=True)
+
+
+def recommended_eval():
+    from .schemas import EvalSpec
+
+    return EvalSpec(baseline_prompt="structured")
 
 
 def catalog():
     from typing import get_args
 
+    from . import policy as watcher
+    from .prompts import PROMPT_STYLES
     from .schemas import DataSpec, EvalSpec, Lora, Rewards, Source, Stage, View
     from .sources import SOURCES
+
+    def definitions() -> dict[str, str]:
+        try:
+            from .sources import rule_definitions
+            return rule_definitions()
+        except Exception:  # noqa: BLE001 - the dataset isn't downloaded yet
+            return {}
 
     stage_types = get_args(get_args(Stage)[0])
 
@@ -126,8 +156,13 @@ def catalog():
         "sources": [SOURCES[source].model_dump() for source in Source],
         "views": [view.value for view in View],
         "stage_defaults": {kind.model_fields["method"].default.value: kind().model_dump(mode="json") for kind in stage_types},
-        "defaults": {"data": DataSpec().model_dump(mode="json"), "eval": EvalSpec().model_dump(mode="json"),
+        "defaults": {"data": recommended_data().model_dump(mode="json"), "eval": recommended_eval().model_dump(mode="json"),
+                     "legacy_data": DataSpec().model_dump(mode="json"), "legacy_eval": EvalSpec().model_dump(mode="json"),
                      "lora": Lora().model_dump(), "rewards": Rewards().model_dump()},
+        "prompt_styles": [{"id": key, "summary": text} for key, text in PROMPT_STYLES.items()],
+        "policy": {"source": watcher.SOURCE, "failure_modes": watcher.FAILURE_MODES, "scale": watcher.SEVERITY_SCALE,
+                   "profiles": watcher.PROFILES, "factors": [{"name": n, "text": t} for n, t in watcher.FACTORS],
+                   "rules": watcher.rule_table(), "definitions": definitions()},
         "gpu": {"name": "NVIDIA T4 on Kaggle", "price_note": "Cost per check assumes $0.35 an hour for a T4 "
                 "(a typical cloud on-demand price), so fine-tuned and prompted monitors can be compared; Kaggle itself is free."},
     }

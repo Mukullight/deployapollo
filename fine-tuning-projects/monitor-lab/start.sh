@@ -1,13 +1,14 @@
 #!/usr/bin/env bash
 # Starts Monitor lab at http://localhost:8500. Ctrl+C stops it.
 #
-#   KAGGLE_API_TOKEN=your-token ./start.sh
+#   ./start.sh                               # view runs, data and results
+#   KAGGLE_API_TOKEN=your-token ./start.sh   # also send new runs to Kaggle from the page
 #
-# The token stays in memory and only the Python server sees it. The first start installs packages and builds the page;
+# The token is optional, stays in memory and only the Python server sees it. The first start installs packages and builds the page;
 # the dataset downloads the first time you open the data page.
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")"
-: "${KAGGLE_API_TOKEN:?Set it first: KAGGLE_API_TOKEN=your-token ./start.sh}"
+[ -n "${KAGGLE_API_TOKEN:-}" ] || echo "No KAGGLE_API_TOKEN: every page works, but new runs cannot be sent to Kaggle."
 export WEB_PORT="${WEB_PORT:-8500}" API_PORT="${API_PORT:-8501}" NEXT_TELEMETRY_DISABLED=1
 command -v npm >/dev/null || { echo "Install Node.js 20 or newer first." >&2; exit 1; }
 command -v python3 >/dev/null || { echo "Install Python 3.11 or newer first." >&2; exit 1; }

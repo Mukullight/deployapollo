@@ -20,7 +20,6 @@ import json
 import os
 import pathlib
 import subprocess
-import sys
 import threading
 import time
 import zlib
@@ -101,9 +100,15 @@ def choose_cases(options):
     return (cases, None) if cases else (None, "Choose at least one action")
 
 
+def has_credentials():
+    return bool(os.environ.get("KAGGLE_API_TOKEN")) or (pathlib.Path.home() / ".kaggle" / "kaggle.json").exists()
+
+
 def start(options):
     """Upload a run to Kaggle and begin following it. Returns a problem to show, or None."""
     global run
+    if not has_credentials():
+        return "No Kaggle token: everything else works, but sending runs to Kaggle needs one. Restart with KAGGLE_API_TOKEN=... ./start.sh"
     if options.get("model") not in SCORERS:
         return "Unknown scorer"
     visibility = options.get("visibility") or "full"
@@ -309,8 +314,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
 
 def main():
     global run
-    if not os.environ.get("KAGGLE_API_TOKEN"):
-        sys.exit("Set KAGGLE_API_TOKEN first: KAGGLE_API_TOKEN=... ./start.sh")
+    if not has_credentials():
+        print("No KAGGLE_API_TOKEN: every page works, but new runs cannot be sent to Kaggle.", flush=True)
     RUNS.mkdir(parents=True, exist_ok=True)
     dataset.rated()  # downloads the dataset the first time (uses DATA_DIR if set)
     saved = saved_runs()

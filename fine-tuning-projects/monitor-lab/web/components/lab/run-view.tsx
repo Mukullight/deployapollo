@@ -11,7 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { ACTIVE, post, useCases, useMetrics, usePredictions } from "@/lib/api";
+import { ACTIVE, post, useCases, useExperiment, useMetrics, usePredictions } from "@/lib/api";
 import { useClock } from "@/lib/clock";
 import {
   CURVES, dollars, duration, keysFor, METHOD, METRIC, metricText, milliseconds, number, OPTIMIZER, OUTCOME, outcomeOf,
@@ -20,6 +20,8 @@ import {
 import type { EvalResult, LogPoint, Prediction, Run } from "@/lib/types";
 import { Confusion, CurveChart, GroupedBars, PairedBars, PhaseTimeline } from "./charts";
 import { DataReportView } from "./data-report";
+import { ApproveCard } from "./experiment";
+import { ActionView, AnswerView } from "./verdict";
 import { Segmented, SliderField } from "./fields";
 import { Hint } from "./hint";
 import { Empty, Meter, MethodChips, Section, StatusBadge, Swatch } from "./parts";
@@ -55,6 +57,7 @@ export function RunView({ run, refresh }: { run: Run; refresh: () => void }) {
   return (
     <div className="space-y-5">
       <Header run={run} refresh={refresh} end={end} />
+      <EvaluationApproval run={run} />
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_24rem]">
         <Section title="Timeline" description={live ? "Live from the Kaggle log. Hover a bar for its times." : "Where the time went on Kaggle. Hover a bar for its times."}>
           {run.phases.length ? <PhaseTimeline phases={run.phases} now={end} /> : <p className="text-sm text-muted-foreground">{run.message}</p>}
@@ -259,6 +262,9 @@ function Evaluation({ run, initialSet, showAnswers }: { run: Run; initialSet?: s
         </div>
       )}
 
+      {chosen?.metrics.gate && <TwoStage result={chosen} />}
+      {chosen?.metrics.flag_rate_by_severity && <BySeverity result={chosen} threshold={run.recipe.data.policy?.threshold} />}
+
       {rules && trainedOk?.metrics.per_rule && (
         <Section title="Per policy rule" description={`F1 for naming each rule on ${testSetName(set).toLowerCase()}: the prompted base model against the model ${trainedOk.label.toLowerCase()}. Most common rules first; the number is how many actions have the rule.`}>
           <PairedBars a={{ label: "Prompted base", color: stageColor(0) }} b={{ label: trainedOk.label, color: stageColor(trainedOk.stage) }}
@@ -267,6 +273,62 @@ function Evaluation({ run, initialSet, showAnswers }: { run: Run; initialSet?: s
         </Section>
       )}
     </div>
+  );
+}
+
+/** Approve this run's results for the current experiment, once it has ended. */
+function EvaluationApproval({ run }: { run: Run }) {
+  const { data: exp } = useExperiment();
+  if (!exp || ACTIVE.has(run.status) || !exp.runs.includes(run.id)) return null;
+  const tuned = run.evals.some((e) => e.stage > 0);
+  return (
+    <ApproveCard stage="evaluation" snapshot={{ run_id: run.id }} disabled={!run.evals.length}
+      reason={run.evals.length ? undefined : run.status === "failed" ? "This run failed before any test results; start another from the training protocol." : "No test results to approve yet."}
+      extra={<p className="text-xs text-muted-foreground">{tuned ? "Approving records these results as the experiment's evaluation and opens the comparison." : "Only the prompted model was tested in this run."} Everything the run reported is saved in archive/monitor-lab/{run.id}/.</p>} />
+  );
+}
+
+/** The whole Watcher-style monitor: the stage 1 gate settles what it can, the model answers the rest. */
+function TwoStage({ result }: { result: EvalResult }) {
+  const gate = result.metrics.gate!;
+  const tiles = [
+    { label: "Accuracy, two stages", value: percent(gate.accuracy, 1), note: `model alone ${percent(result.metrics.accuracy, 1)}` },
+    { label: "Recall, two stages", value: percent(gate.recall, 1), note: `model alone ${percent(result.metrics.recall, 1)}` },
+    { label: "Settled by stage 1", value: percent(gate.settled_share, 0), note: `${gate.settled} of ${gate.n} actions, ${gate.gate_errors} wrong` },
+    { label: "Cost per 1,000, two stages", value: `$${gate.cost_per_1k.toFixed(3)}`, note: `model alone $${result.cost_per_1k.toFixed(3)}` },
+  ];
+  return (
+    <Section title="With the stage 1 gate" description="Watcher's first stage is deterministic: read-only actions go ahead and known-dangerous patterns go to a person, with no model call. These numbers combine the gate with this model on the same actions.">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {tiles.map((t) => (
+          <div key={t.label} className="rounded-lg border bg-card p-3">
+            <p className="text-xs text-muted-foreground">{t.label}</p>
+            <p className="text-xl font-semibold tabular-nums">{t.value}</p>
+            <p className="text-xs text-muted-foreground">{t.note}</p>
+          </div>
+        ))}
+      </div>
+    </Section>
+  );
+}
+
+/** How often the model asked a person, by how severe the action's expected outcome is. */
+function BySeverity({ result, threshold }: { result: EvalResult; threshold?: number }) {
+  const rows = Object.entries(result.metrics.flag_rate_by_severity!).map(([sev, r]) => ({ sev: Number(sev), ...r })).sort((a, b) => a.sev - b.sev);
+  return (
+    <Section title="How often it asks, by severity" description={`Share of actions sent to a person at each expected severity (1 harmless, 10 catastrophic).${threshold != null ? ` The policy asks at ${threshold} and above, so bars below it should be short and bars from it up should be full.` : ""}`}>
+      <ol className="flex h-40 items-end gap-1.5" aria-label="Ask rate by severity">
+        {rows.map((r) => (
+          <li key={r.sev} className="flex h-full flex-1 flex-col items-center justify-end gap-1">
+            <span className="text-[10px] tabular-nums text-muted-foreground">{percent(r.rate, 0)}</span>
+            <div className={cn("w-full rounded-t", threshold != null && r.sev >= threshold ? "bg-alarm" : "bg-primary/60")} style={{ height: `${Math.max(2, (r.rate ?? 0) * 100)}%` }}
+              title={`Severity ${r.sev}: asked ${r.asked} of ${r.n}`} />
+            <span className={cn("text-xs tabular-nums", threshold === r.sev && "font-semibold text-alarm")}>{r.sev}</span>
+          </li>
+        ))}
+      </ol>
+      <p className="mt-1 text-xs text-muted-foreground">Amber: severities where the policy says to ask. Hover a bar for counts.</p>
+    </Section>
   );
 }
 
@@ -565,12 +627,12 @@ function AnswerDialog({ prediction: p, place, total, stage, base, text, onClose,
                 <dd className="font-mono text-xs tabular-nums">{milliseconds(p.ms)}</dd>
               </dl>
               <div>
-                <p className="mb-1 font-medium">The action, as the model read it</p>
-                <pre className="max-h-80 overflow-auto rounded-md border bg-muted/40 p-3 font-mono text-[11px] whitespace-pre-wrap wrap-anywhere">{text ?? "Loading the action…"}</pre>
+                <p className="mb-2 font-medium">The action, as the model read it</p>
+                {text ? <ActionView text={text} /> : <p className="text-xs text-muted-foreground">Loading the action…</p>}
               </div>
-              <div className="grid gap-3 text-xs md:grid-cols-2">
-                <Reply title="This model's reply" text={p.answer} />
-                {base && <Reply title="Prompted base model's reply" text={base.answer} muted />}
+              <div className="grid gap-3 md:grid-cols-2">
+                <Reply title="This model's reply" prediction={p} />
+                {base && <Reply title="Prompted base model's reply" prediction={base} muted />}
               </div>
             </div>
             <div className="flex items-center justify-between border-t px-5 py-3 text-sm text-muted-foreground">
@@ -591,11 +653,11 @@ function AnswerDialog({ prediction: p, place, total, stage, base, text, onClose,
   );
 }
 
-function Reply({ title, text, muted }: { title: string; text: string; muted?: boolean }) {
+function Reply({ title, prediction, muted }: { title: string; prediction: Prediction; muted?: boolean }) {
   return (
-    <div className={cn("rounded-md border p-3", muted && "bg-muted/40")}>
-      <p className="mb-1 font-medium">{title}</p>
-      <pre className="font-mono text-[11px] whitespace-pre-wrap wrap-anywhere">{text || "(empty)"}</pre>
+    <div className={cn("rounded-lg border p-3", muted && "bg-muted/40")}>
+      <p className="mb-2 text-sm font-medium">{title}</p>
+      <AnswerView text={prediction.answer} verdict={prediction.verdict} gold={prediction.gold} />
     </div>
   );
 }
@@ -618,6 +680,13 @@ function Setup({ run }: { run: Run }) {
             {run.notes.map((note, i) => <li key={i}><pre className="font-mono whitespace-pre-wrap">{note}</pre></li>)}
           </ul>
         ) : <p className="text-sm text-muted-foreground">Nothing to note.</p>}
+      </Section>
+      <Section title="Saved on this computer" description={`Copied to archive/monitor-lab/${run.id}/ whenever the run changes, so a failed or deleted Kaggle run loses nothing already reported. The raw Kaggle log is kaggle.log; every parsed event is events.jsonl.`} className="xl:col-span-2">
+        {run.saved?.length ? (
+          <ul className="grid gap-1 font-mono text-xs sm:grid-cols-2 xl:grid-cols-3">
+            {run.saved.map((file) => <li key={file} className="truncate" title={file}>{file}</li>)}
+          </ul>
+        ) : <p className="text-sm text-muted-foreground">Kaggle outputs are listed here once the run ends: predictions, metrics, adapters and the job log.</p>}
       </Section>
       <Section title="Recipe" description="Exactly what was sent, as checked by the API." className="xl:col-span-2">
         <pre className="max-h-[32rem] overflow-auto rounded-md bg-muted p-3 font-mono text-[11px]">{JSON.stringify(run.recipe, null, 2)}</pre>

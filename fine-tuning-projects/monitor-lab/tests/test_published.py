@@ -40,3 +40,32 @@ def test_a_mismatched_dataset_is_not_served(tmp_path, monkeypatch):
     monkeypatch.setattr(published, "prepare", tampered)
     for run_id in materialize(RESULTS, tmp_path):
         assert not (tmp_path / run_id / "data.json").exists()
+
+
+def test_published_runs_become_an_experiment_at_evaluation(tmp_path):
+    """What the deployment does at start: the published results fill an experiment, with no new run."""
+    import os
+    import subprocess
+    import sys
+
+    runs = tmp_path / "runs"
+    materialize(RESULTS, runs)
+    script = """
+import json
+from fastapi.testclient import TestClient
+from lab.api import app, build_from_runs
+assert build_from_runs("Published runs")
+client = TestClient(app, base_url="http://localhost:8501")
+exp = client.get("/api/experiment").json()
+print(json.dumps({s["key"]: [s["status"], s["run_id"]] for s in exp["stages"]}))
+print(json.dumps(exp["runs"]))
+"""
+    env = {**os.environ, "RUNS_DIR": str(runs), "EXPERIMENTS_DIR": str(tmp_path / "exp"), "MONITOR_LAB_ARCHIVE": "off"}
+    out = subprocess.run([sys.executable, "-c", script], env=env, capture_output=True, text=True,
+                         cwd=pathlib.Path(__file__).resolve().parents[1], check=True).stdout.splitlines()
+    stages, run_ids = json.loads(out[-2]), json.loads(out[-1])
+    assert stages["training"][0] == "approved" and stages["evaluation"][0] == "open"
+    lead = stages["evaluation"][1]
+    assert lead == "20261215-021118"  # SFT then RLVR, the headline run
+    assert lead in run_ids and set(run_ids) == {path.stem.removeprefix("monitor-lab-") for path in (RESULTS / "runs").glob("*.json")} | {lead}
+    assert not (tmp_path / "archive").exists()

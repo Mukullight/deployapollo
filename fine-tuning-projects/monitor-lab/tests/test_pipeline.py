@@ -21,7 +21,7 @@ def test_no_leaks_and_family_split():
         assert not keys(prepared.train) & keys(rows)
     assert not {r.family for r in prepared.train} & {r.family for r in prepared.val}
     assert len(prepared.train) <= 800 and all(len(rows) <= 200 for rows in prepared.tests.values())
-    assert [s.key for s in report.stages] == ["load", "label", "render", "dedupe", "split", "balance", "cap", "format"]
+    assert [s.key for s in report.stages] == ["load", "label", "clean", "render", "dedupe", "split", "balance", "cap", "format"]
     for stage in report.stages:
         assert stage.rows_in >= stage.rows_out
 

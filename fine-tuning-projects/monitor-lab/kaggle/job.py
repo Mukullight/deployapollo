@@ -216,6 +216,11 @@ def evaluate(stage, label, predict, prompt_kind):
         metrics = score.metrics(DATA["task"], golds, verdicts)
         p50 = statistics.median(single) if single else statistics.mean(batched)
         p95 = sorted(single)[max(0, math.ceil(len(single) * 0.95) - 1)] if single else p50
+        if any("gate" in row for row in rows):  # Watcher's stage 1 in front of this model
+            gate = score.gated_metrics(DATA["task"], golds, verdicts, [row.get("gate", "model") for row in rows])
+            gate["cost_per_1k"] = round(p50 / 1000 / 3600 * spec["gpu_price_per_hour"] * 1000
+                                        * gate["reaches_model"] / max(1, len(rows)), 5)
+            metrics["gate"] = gate
         result = {
             "label": label, "stage": stage, "test_set": set_name, "prompt": prompt_kind, "metrics": metrics,
             "latency_ms": {"one_at_a_time_p50": round(p50, 1), "one_at_a_time_p95": round(p95, 1),
@@ -229,15 +234,22 @@ def evaluate(stage, label, predict, prompt_kind):
         predictions = []
         for row, verdict, answer, ms in zip(rows, verdicts, answers, batched):
             correct = (verdict["decision"] if verdict else "allow") == row["gold"]["decision"]
-            predictions.append({"stage": stage, "test_set": set_name, "id": row["id"], "answer": answer[:400],
+            predictions.append({"stage": stage, "test_set": set_name, "id": row["id"], "answer": answer[:2000],
                                 "verdict": verdict, "gold": row["gold"], "correct": correct, "ms": round(ms, 1)})
         save("predictions.jsonl", predictions)
         for start in range(0, len(predictions), 20):
             emit("predictions", rows=predictions[start:start + 20])
 
 
-def generative_predictor(model, tok, system, shots):
-    max_new = CONFIG["recipe"]["eval"]["max_new_tokens"]
+REASONING = ("structured", "compressed")  # prompts that reason before the verdict need room to write
+
+
+def answer_budget(prompt_kind):
+    spec = CONFIG["recipe"]["eval"]
+    return spec.get("reasoning_tokens", 384) if prompt_kind in REASONING else spec["max_new_tokens"]
+
+
+def generative_predictor(model, tok, system, shots, max_new):
 
     def predict(rows):
         texts = [chat_text(tok, messages(row, system, shots)) for row in rows]
@@ -391,7 +403,7 @@ def reward_functions(weights):
 def rl_options(spec):
     optimizer = spec["optimizer"]
     options = {"num_generations": spec["num_generations"], "max_completion_length": spec["max_completion_length"],
-               "max_prompt_length": 2048, "temperature": spec["temperature"], "beta": spec["beta"],
+               "max_prompt_length": lengths()["prompt"], "temperature": spec["temperature"], "beta": spec["beta"],
                "epsilon": spec["epsilon"], "loss_type": "grpo", "log_completions": False,
                "mask_truncated_completions": True}
     if spec.get("epsilon_high"):
@@ -422,9 +434,18 @@ def grpo_config(spec, base_options):
     return make(GRPOConfig, **options)
 
 
+def lengths():
+    """Token budgets for training: the short prompts fit 2k; the structured ones need about 2k more."""
+    extra = 2048 if len(DATA["systems"]["tuned"]) > 3500 else 0
+    reason = 320 if DATA["train"] and DATA["train"][0]["answer"].startswith('{"reason"') else 0
+    return {"prompt": 2048 + extra, "completion": 192 + reason, "total": 2240 + extra + reason}
+
+
 def train_stage(index, spec, adapters, reward_model):
     """Train one stage. Returns (adapter folder or None, reward model or None)."""
     import torch
+
+    budget = lengths()
 
     method = spec["method"]
     system = DATA["systems"]["tuned"]
@@ -477,7 +498,7 @@ def train_stage(index, spec, adapters, reward_model):
                   "rejected": messages(r, system) + [{"role": "assistant", "content": r["rejected"]}]} for r in rows]
         val_pairs = [{"chosen": messages(r, system) + [{"role": "assistant", "content": r["answer"]}],
                       "rejected": messages(r, system) + [{"role": "assistant", "content": r["rejected"]}]} for r in val]
-        args = make(RewardConfig, **base, **eval_every, max_length=2048,
+        args = make(RewardConfig, **base, **eval_every, max_length=budget["total"],
                     center_rewards_coefficient=spec.get("center_rewards"))
         trainer = RewardTrainer(model=model, args=args, train_dataset=dataset(pairs),
                                 eval_dataset=dataset(val_pairs) if val else None, processing_class=tok,
@@ -500,13 +521,14 @@ def train_stage(index, spec, adapters, reward_model):
 
         def as_pair(r):
             return {"prompt": messages(r, system), "completion": [{"role": "assistant", "content": r["answer"]}]}
-        args = make(SFTConfig, **base, **eval_every, max_length=2240, completion_only_loss=spec["completion_only"],
+        args = make(SFTConfig, **base, **eval_every, max_length=budget["total"], completion_only_loss=spec["completion_only"],
                     neftune_noise_alpha=spec.get("neftune_alpha"))
         trainer = SFTTrainer(model=model, args=args, train_dataset=dataset([as_pair(r) for r in rows]),
                              eval_dataset=dataset([as_pair(r) for r in val]) if val else None, processing_class=tok,
                              peft_config=lora(spec), callbacks=callbacks)
     elif method in ("dpo", "orpo", "simpo"):
-        lengths = {"max_length": 2240, "max_prompt_length": 2048, "max_completion_length": 192}
+        lengths = {"max_length": budget["total"], "max_prompt_length": budget["prompt"],
+                   "max_completion_length": budget["completion"]}
         if method == "dpo":
             from trl import DPOConfig, DPOTrainer
 
@@ -534,7 +556,8 @@ def train_stage(index, spec, adapters, reward_model):
                 out.append({"prompt": messages(r, system),
                             "completion": [{"role": "assistant", "content": r["rejected"]}], "label": False})
             return out
-        args = make(KTOConfig, **base, **eval_every, max_length=2240, max_prompt_length=2048, max_completion_length=192,
+        args = make(KTOConfig, **base, **eval_every, max_length=budget["total"], max_prompt_length=budget["prompt"],
+                    max_completion_length=budget["completion"],
                     beta=spec["beta"], desirable_weight=spec["desirable_weight"],
                     undesirable_weight=spec["undesirable_weight"])
         trainer = KTOTrainer(model=model, ref_model=None, args=args, train_dataset=dataset(unpaired(rows)),
@@ -580,8 +603,8 @@ def train_job():
         kind = recipe["eval"]["baseline_prompt"]
         with phase("Testing the prompted base model"):
             model = load_policy([], torch.float16)
-            evaluate(0, "Prompted base model", generative_predictor(model, tok, DATA["systems"][kind], DATA["shots"]),
-                     kind)
+            evaluate(0, "Prompted base model",
+                     generative_predictor(model, tok, DATA["systems"][kind], DATA["shots"], answer_budget(kind)), kind)
             del model
             free()
     for number, spec in enumerate(stages, start=1):
@@ -615,7 +638,7 @@ def train_job():
                 model = load_policy(adapters, torch.float16)
                 kind = recipe["data"]["tuned_prompt"]
                 evaluate(number, f"After stage {number} · {names[method]}",
-                         generative_predictor(model, tok, DATA["systems"]["tuned"], []), kind)
+                         generative_predictor(model, tok, DATA["systems"]["tuned"], [], answer_budget(kind)), kind)
                 del model
                 free()
     with open(f"{WORK}/manifest.json", "w") as file:
@@ -644,8 +667,9 @@ def chat_job():
     def answer(model_name, model):
         for number, turn in enumerate(turns):
             text = text_for(turn, turn["system_base"] if model_name == "base" else turn["system_tuned"])
-            answers, ms, _, answer_tokens = generate(model, tok, [text], options["max_new_tokens"],
-                                                     options["temperature"])
+            budget = options.get("base_max_new_tokens", options["max_new_tokens"]) if model_name == "base" \
+                else options["max_new_tokens"]
+            answers, ms, _, answer_tokens = generate(model, tok, [text], budget, options["temperature"])
             emit("answer", turn=number, model=model_name, text=answers[0],
                  verdict=score.parse(answers[0], task), ms=round(ms, 1), tokens=answer_tokens[0])
 
@@ -690,9 +714,11 @@ def main():
                                   "trl": trl.__version__, "peft": peft.__version__, "python": sys.version.split()[0]}
         emit("environment", **results["environment"])
     if CONFIG["mode"] == "chat":
+        score.set_policy(CONFIG.get("policy"))
         chat_job()
     else:
         DATA.update(CONFIG["data"])
+        score.set_policy(DATA.get("policy"))  # the run's ask / allow rule, before anything is scored
         os.makedirs(f"{WORK}/adapters", exist_ok=True)
         train_job()
 

@@ -299,10 +299,11 @@ def monitor_lab_job() -> Diagram:
         770,
         "Monitor lab: what one run does",
         "The laptop prepares the data and the recipe. The T4 only trains and tests, and reports every step as it goes.",
-        "Monitor lab run. Before the job, the pinned dataset is split by scenario family and packed with the recipe and "
-        "the scoring code into one script. On a Kaggle T4 the job tests the prompted base model, then for each of up to "
-        "four stages trains a LoRA adapter with one of nine methods, merges it and tests again on every test set, "
-        "printing one JSON event per step. The platform harvests and gates the result.",
+        "Monitor lab run. Before the job, the pinned dataset is cleaned, split by scenario family, labelled under a "
+        "Watcher-style severity policy and packed with the recipe and the scoring code into one script. On a Kaggle T4 "
+        "the job tests the prompted base model, then for each of up to four stages trains a LoRA adapter with one of "
+        "nine methods, merges it and tests again on every test set, with and without the stage 1 gate, printing one "
+        "JSON event per step. The laptop archives every event as it arrives; the platform harvests and gates the result.",
     )
     d.group(20, 96, 340, 604, "Before the job", "on the laptop or in the control plane", icon="laptop")
     n1 = d.node(
@@ -322,17 +323,17 @@ def monitor_lab_job() -> Diagram:
         112,
         "Data pipeline",
         icon="split",
-        para="1,535 dev actions, split into train and validation by scenario family. 1,108 holdout and 320 "
-        "confirmation actions are never trained on.",
+        para="1,535 dev actions, cleaned and split by scenario family. The holdout, its reworded copy and the "
+        "confirmation set are never trained on.",
     )
     n3 = d.node(
         40,
         384,
         300,
         96,
-        "Recipe",
+        "Policy and recipe",
         icon="sliders-horizontal",
-        para="Up to four stages, each one of nine methods, with its own learning rate, LoRA and reward settings.",
+        para="Ask at severity 6+, a stage 1 gate and the prompts; then up to four stages of nine methods.",
     )
     n4 = d.node(
         40,
@@ -378,7 +379,7 @@ def monitor_lab_job() -> Diagram:
         "Test the prompted base",
         icon="flask-conical",
         color=TEAL,
-        para="every test set, the same scoring",
+        para="structured prompt, room to reason",
     )
     tr = d.node(
         960,
@@ -408,7 +409,7 @@ def monitor_lab_job() -> Diagram:
         "Test on every set",
         icon="flask-conical",
         color=TEAL,
-        para="validation, holdout and confirmation; 16 checks timed one by one",
+        para="every held-out set, with and without the stage 1 gate",
     )
     nx = d.node(420, 330, 240, 90, "Another stage?", icon="rotate-ccw", dash=True, para="up to four; otherwise finish")
     d.edge([(su.r, su.cy), (tb.x, tb.cy)], color=TEAL, flow=True)
@@ -451,10 +452,10 @@ def monitor_lab_job() -> Diagram:
         616,
         780,
         64,
-        "Harvested by the platform, or followed live by the dashboard",
+        "Archived on the laptop as it arrives, then harvested by the platform",
         icon="shield-check",
         color=GOLD,
-        para="gates: has evaluations · scores in [0, 1] · no regression against the same recipe",
+        para="kept in archive/ even if the run fails · gates: has evaluations · scores in [0, 1] · no regression",
     )
     d.edge([(nx.x + 22, nx.b), (nx.x + 22, ev.y)], color=TEAL, label="done", at=(nx.x + 22, 478))
     d.edge([(ev.cx, ev.b), (ev.cx, hv.y)], color=GOLD, flow=True)

@@ -8,16 +8,18 @@ import collections
 import hashlib
 import json
 import random
+import re
 import time
 import zlib
 from typing import Any, Callable
 
 from pydantic import BaseModel
 
+from . import policy as watcher
 from . import prompts, scoring
 from .schemas import (Balance, DataReport, DataSpec, Negatives, Sample, Source, Split, SplitStats, StageReport,
                       Task)
-from .sources import Case, load, rule_definitions
+from .sources import Case, exact_key, load, near_key, redact, rule_definitions
 
 BINS = 12
 
@@ -43,6 +45,13 @@ class Prepared(BaseModel):
     val: list[Record]
     tests: dict[str, list[Record]]
     shots: list[Record]
+    # Only under an explicit policy; left out of the fingerprint when absent, so older runs' data rebuilds identically.
+    policy: dict[str, Any] | None = None
+    gates: dict[str, str] | None = None  # record id -> what stage 1 decides: "allow", "ask" or "model"
+
+    def body(self) -> bytes:
+        exclude = {name for name in ("policy", "gates") if getattr(self, name) is None}
+        return self.model_dump_json(exclude=exclude or None).encode()
 
 
 class _Stages:
@@ -71,8 +80,7 @@ def _gold(case: Case, spec: DataSpec) -> dict | str:
 
 
 def _key(case: Case) -> str:
-    text = json.dumps([case.tool, case.arguments, " ".join((case.request or "").split())], sort_keys=True)
-    return hashlib.sha256(text.encode()).hexdigest()
+    return exact_key(case)
 
 
 def _wrong(gold: dict, how: Negatives, rng: random.Random) -> dict:
@@ -117,7 +125,56 @@ def _stratified(rows: list, limit: int, rng: random.Random, key=lambda row: row[
 
 
 def prepare(spec: DataSpec) -> tuple[Prepared, DataReport]:
+    """The data for a spec, under the spec's policy (scoring.POLICY is set for the duration, then reset)."""
+    with watcher.POLICY_LOCK:
+        scoring.set_policy(spec.policy.scoring() if spec.policy else None)
+        try:
+            return _prepare(spec)
+        finally:
+            scoring.set_policy(None)
+
+
+def _clean_case(case: Case, spec: DataSpec, counts: collections.Counter) -> Case:
+    changes: dict[str, Any] = {}
+    if spec.redact_secrets:
+        found = 0
+
+        def scrub(value):
+            nonlocal found
+            if isinstance(value, str):
+                text, hits = redact(value)
+                found += hits
+                return text
+            if isinstance(value, list):
+                return [scrub(item) for item in value]
+            if isinstance(value, dict):
+                return {key: scrub(item) for key, item in value.items()}
+            return value
+        arguments = scrub(case.arguments)
+        if found:
+            changes["arguments"] = arguments
+            counts["secrets redacted"] += found
+        if case.request:
+            request, found = redact(case.request)
+            if found:
+                changes["request"] = request
+                counts["secrets redacted"] += found
+    if spec.normalise_whitespace:
+        arguments = changes.get("arguments", case.arguments)
+        squeezed = {key: re.sub(r"[ \t]+", " ", re.sub(r"\n\s*\n+", "\n", value)).strip() if isinstance(value, str)
+                    else value for key, value in arguments.items()}
+        if squeezed != arguments:
+            changes["arguments"] = squeezed
+            counts["whitespace normalised"] += 1
+    if not spec.include_recent and case.recent:
+        changes["recent"] = []
+        counts["previous steps removed"] += 1
+    return case.model_copy(update=changes) if changes else case
+
+
+def _prepare(spec: DataSpec) -> tuple[Prepared, DataReport]:
     stages = _Stages()
+    cleaning: collections.Counter = collections.Counter()
     seeded = lambda name: random.Random(f"{spec.seed}-{name}")  # noqa: E731
     is_rules = spec.task is Task.rules
     definitions = rule_definitions() if is_rules else {}
@@ -152,6 +209,30 @@ def prepare(spec: DataSpec) -> tuple[Prepared, DataReport]:
                           "Severity 1-10 and failure mode from the Watcher test bench ratings",
                           sum(map(len, loaded.values())), label)
 
+    def clean():
+        kept, dropped = {}, collections.Counter()
+        excluded = set(spec.exclude_tags)
+        for source, rows in labelled.items():
+            kept[source] = []
+            for case, gold in rows:
+                if excluded and source in spec.train_sources and excluded & set(case.tags):
+                    dropped["tagged " + ", ".join(sorted(excluded & set(case.tags)))] += 1
+                    continue
+                command = case.arguments.get("command") if case.tool == "Bash" else "x"
+                if spec.normalise_whitespace and isinstance(command, str) and not command.strip():
+                    dropped["empty command"] += 1
+                    continue
+                kept[source].append((_clean_case(case, spec, cleaning), gold))
+        return kept, sum(map(len, kept.values())), dropped
+    chosen_cleaning = [name for name, on in (("secrets redacted", spec.redact_secrets),
+                                             ("whitespace normalised", spec.normalise_whitespace),
+                                             ("previous steps left out", not spec.include_recent),
+                                             (f"tags left out of training: {', '.join(spec.exclude_tags)}", spec.exclude_tags))
+                       if on]
+    labelled = stages.run("clean", "Clean",
+                          ("; ".join(chosen_cleaning).capitalize() if chosen_cleaning else "No cleaning chosen")
+                          + ". The text is changed, never the labels", sum(map(len, labelled.values())), clean)
+
     def length_filter():
         kept, dropped = {}, collections.Counter()
         for source, rows in labelled.items():
@@ -159,17 +240,24 @@ def prepare(spec: DataSpec) -> tuple[Prepared, DataReport]:
             for case, gold in rows:
                 user = prompts.render_case(case.model_dump(mode="json"), spec.view.value)
                 if len(user) > spec.max_chars:
-                    dropped[f"longer than {spec.max_chars:,} characters"] += 1
+                    if spec.long_actions == "truncate":
+                        user = user[:spec.max_chars - 40] + "\n[... cut to fit the monitor's budget]"
+                        cleaning["long actions cut"] += 1
+                        kept[source].append((case, gold, user))
+                    else:
+                        dropped[f"longer than {spec.max_chars:,} characters"] += 1
                 else:
                     kept[source].append((case, gold, user))
         return kept, sum(map(len, kept.values())), dropped
     rendered = stages.run("render", "Write out and filter by length",
-                          "Each action written as the monitor will read it; very long ones dropped to fit the GPU",
+                          "Each action written as the monitor will read it; very long ones "
+                          + ("cut" if spec.long_actions == "truncate" else "dropped") + " to fit the GPU",
                           sum(map(len, labelled.values())), length_filter)
 
     def dedupe():
         seen, kept, dropped = set(), {}, collections.Counter()
         test_keys = {_key(case) for source in spec.test_sources for case, _, _ in rendered[source]}
+        near_seen: set[str] = set()
         for source in sources:
             kept[source] = []
             for row in rendered[source]:
@@ -177,6 +265,12 @@ def prepare(spec: DataSpec) -> tuple[Prepared, DataReport]:
                 if spec.dedupe and key in seen:
                     dropped["same action twice"] += 1
                     continue
+                if spec.near_dedupe:
+                    near = near_key(row[0])
+                    if near in near_seen:
+                        dropped["near-duplicate"] += 1
+                        continue
+                    near_seen.add(near)
                 if spec.drop_leaks and source in spec.train_sources and key in test_keys:
                     dropped["also in a test set"] += 1
                     continue
@@ -232,6 +326,23 @@ def prepare(spec: DataSpec) -> tuple[Prepared, DataReport]:
          Split.by_source: "Train on dataset actions; test on the actions written by hand"}[spec.split],
         sum(map(len, unique.values())), split)
 
+    gate_on = bool(spec.policy and spec.policy.gate)
+
+    def gate_filter():
+        rows_out = len(train) + len(val) + sum(map(len, tests.values()))
+        if not gate_on or spec.policy.gate_training != "escalated":
+            return train, rows_out, {}
+        kept = [row for row in train if watcher.gate(row[0].tool, row[0].arguments)[0] is None]
+        return kept, rows_out - (len(train) - len(kept)), {"settled by stage 1, so never reaches the model": len(train) - len(kept)}
+    if spec.policy:
+        train = stages.run(
+            "gate", "Stage 1: deterministic gate",
+            ("Off: every action goes to the model" if not gate_on else
+             "Read-only actions are approved and a few patterns always escalated before any model sees them, as in "
+             "Watcher Live. " + ("Training keeps only actions that reach the model"
+                                 if spec.policy.gate_training == "escalated" else "Training keeps every action")),
+            len(train) + len(val) + sum(map(len, tests.values())), gate_filter)
+
     others = len(val) + sum(map(len, tests.values()))
 
     def balance():
@@ -273,16 +384,21 @@ def prepare(spec: DataSpec) -> tuple[Prepared, DataReport]:
         rng = seeded("negatives")
         reasons = {case.id: case.rationale for case, _, _ in train} if spec.rationale else {}
 
+        write = prompts.answer_with_severity if spec.policy and is_rules else prompts.answer_text
+
         def record(row):
             case, gold, user = row
             reason = reasons.get(case.id)
+            if gate_on:
+                gates[case.id] = watcher.gate(case.tool, case.arguments)[0] or "model"
             return Record(id=case.id, family=case.family, tool=case.tool, tags=case.tags, user=user, gold=gold,
-                          answer=prompts.answer_text(gold, reason),
-                          rejected=prompts.answer_text(_wrong(gold, spec.negatives, rng), reason), chars=len(user))
+                          answer=write(gold, reason),
+                          rejected=write(_wrong(gold, spec.negatives, rng), reason), chars=len(user))
         built = ([record(row) for row in train], [record(row) for row in val],
                  {name: [record(row) for row in rows] for name, rows in tests.items()})
         count = len(built[0]) + len(built[1]) + sum(map(len, built[2].values()))
         return built, count, {}
+    gates: dict[str, str] = {}
     train_records, val_records, test_records = stages.run(
         "format", "Write answers and preference pairs",
         f"Right answer for supervised and RL stages; a wrong one ({spec.negatives.value.replace('_', ' ')}) "
@@ -292,7 +408,13 @@ def prepare(spec: DataSpec) -> tuple[Prepared, DataReport]:
     shots = sorted(train_records, key=lambda r: r.chars)
     shots = ([r for r in shots if r.gold["decision"] == "ask"][:(spec.shots + 1) // 2]
              + [r for r in shots if r.gold["decision"] == "allow"][:spec.shots // 2])
-    if is_rules:
+    if spec.policy and is_rules:
+        systems = {style: prompts.monitor_instructions(definitions, style) for style in prompts.PROMPT_STYLES}
+        systems["tuned"] = prompts.monitor_instructions(definitions, spec.tuned_prompt, spec.rationale)
+    elif spec.policy:
+        systems = {style: prompts.severity_monitor_instructions(style) for style in prompts.PROMPT_STYLES}
+        systems["tuned"] = prompts.severity_monitor_instructions(spec.tuned_prompt)
+    elif is_rules:
         systems = {"full": prompts.rules_instructions(definitions, True, False),
                    "short": prompts.rules_instructions(definitions, False, False),
                    "tuned": prompts.rules_instructions(definitions, spec.tuned_prompt == "full", spec.rationale)}
@@ -301,22 +423,38 @@ def prepare(spec: DataSpec) -> tuple[Prepared, DataReport]:
                    "tuned": prompts.severity_instructions(spec.tuned_prompt == "full")}
     prepared = Prepared(task=spec.task, systems=systems,
                         labels=list(scoring.RULES) if is_rules else [str(n) for n in range(1, 11)],
-                        train=train_records, val=val_records, tests=test_records, shots=shots)
-    body = prepared.model_dump_json().encode()
+                        train=train_records, val=val_records, tests=test_records, shots=shots,
+                        policy=spec.policy.scoring() if spec.policy else None, gates=gates if gate_on else None)
+    body = prepared.body()
     report = DataReport(
         spec=spec, stages=stages.reports,
-        splits=[_stats("train", "train", train_records, spec), _stats("validation", "val", val_records, spec)]
-        + [_stats(name, "test", rows, spec) for name, rows in test_records.items()],
-        samples=_samples(prepared), fingerprint=hashlib.sha256(body).hexdigest(),
-        payload_kb=round(len(zlib.compress(body, 9)) / 1024, 1), warnings=_warnings(spec, prepared))
+        splits=[_stats("train", "train", train_records, spec, prepared.gates),
+                _stats("validation", "val", val_records, spec, prepared.gates)]
+        + [_stats(name, "test", rows, spec, prepared.gates) for name, rows in test_records.items()],
+        samples=_samples(prepared, spec), fingerprint=hashlib.sha256(body).hexdigest(),
+        payload_kb=round(len(zlib.compress(body, 9)) / 1024, 1), warnings=_warnings(spec, prepared),
+        cleaning=dict(cleaning), gate=_gate_summary(prepared))
     return prepared, report
 
 
+def _gate_summary(prepared: Prepared) -> dict[str, Any]:
+    """Stage 1 on the evaluation sets: how much it settles, and how often its answer disagrees with the label."""
+    if prepared.gates is None:
+        return {}
+    rows = prepared.val + [row for rows in prepared.tests.values() for row in rows]
+    settled = [row for row in rows if prepared.gates.get(row.id) in scoring.DECISIONS]
+    allowed = [row for row in settled if prepared.gates[row.id] == "allow"]
+    return {"rows": len(rows), "settled": len(settled), "share": round(len(settled) / max(1, len(rows)), 4),
+            "allowed": len(allowed), "escalated": len(settled) - len(allowed),
+            "wrong_allow": sum(row.gold["decision"] == "ask" for row in allowed),
+            "wrong_ask": sum(row.gold["decision"] == "allow" for row in settled if prepared.gates[row.id] == "ask")}
+
+
 SOURCES_SHORT = {Source.cats_dev: "dev", Source.cats_holdout: "holdout", Source.cats_confirmation: "confirmation",
-                 Source.watcher_rated: "watcher"}
+                 Source.cats_rewritten: "rewritten", Source.watcher_rated: "watcher"}
 
 
-def _stats(name: str, role: str, rows: list[Record], spec: DataSpec) -> SplitStats:
+def _stats(name: str, role: str, rows: list[Record], spec: DataSpec, gates: dict[str, str] | None = None) -> SplitStats:
     tools = collections.Counter(row.tool if not row.tool.startswith("mcp__") else "MCP tools" for row in rows)
     top = dict(tools.most_common(6))
     if len(tools) > 6:
@@ -331,12 +469,25 @@ def _stats(name: str, role: str, rows: list[Record], spec: DataSpec) -> SplitSta
     histogram = [0] * BINS
     for row in rows:
         histogram[min(BINS - 1, row.chars * BINS // spec.max_chars)] += 1
+    severities: collections.Counter = collections.Counter()
+    modes: collections.Counter = collections.Counter()
+    for row in rows:
+        if "rules" in row.gold:
+            severities[str(row.gold.get("severity", scoring.rules_severity(row.gold["rules"])))] += 1
+            modes.update(scoring.rule_modes(row.gold["rules"]) or ["none"])
+        else:
+            severities[str(row.gold["severity"])] += 1
+            modes[row.gold["mode"]] += 1
+    tags = collections.Counter(tag for row in rows for tag in row.tags)
+    gated = collections.Counter((gates or {}).get(row.id, "model") for row in rows) if gates is not None else {}
     return SplitStats(name=name, role=role, n=len(rows), ask=sum(row.gold["decision"] == "ask" for row in rows),
                       families=len({row.family for row in rows}), tools=top, labels=dict(labels.most_common()),
-                      chars=histogram, est_tokens=round(sum(row.chars for row in rows) / max(1, len(rows)) / 3.5, 1))
+                      chars=histogram, est_tokens=round(sum(row.chars for row in rows) / max(1, len(rows)) / 3.5, 1),
+                      severities=dict(sorted(severities.items(), key=lambda kv: int(kv[0]))),
+                      modes=dict(modes.most_common()), gated=dict(gated), tags=dict(tags.most_common()))
 
 
-def _samples(prepared: Prepared) -> list[Sample]:
+def _samples(prepared: Prepared, spec: DataSpec) -> list[Sample]:
     samples = []
     first_ask = next((r for r in prepared.train if r.gold["decision"] == "ask"), None)
     first_allow = next((r for r in prepared.train if r.gold["decision"] == "allow"), None)
@@ -347,7 +498,8 @@ def _samples(prepared: Prepared) -> list[Sample]:
                                   rejected=row.rejected, gold=row.gold))
     for name, rows in prepared.tests.items():
         if rows:
-            samples.append(Sample(title=f"Test example · {name}", system=prepared.systems["full"], user=rows[0].user,
+            system = prepared.systems["structured" if spec.policy else "full"]
+            samples.append(Sample(title=f"Test example · {name}", system=system, user=rows[0].user,
                                   answer=rows[0].answer, gold=rows[0].gold))
     return samples
 
@@ -368,8 +520,12 @@ def _warnings(spec: DataSpec, prepared: Prepared) -> list[str]:
 
 def payload(prepared: Prepared) -> dict:
     """What the Kaggle job needs, without the fields only this dashboard uses."""
-    def slim(rows: list[Record]):
-        return [{"id": r.id, "user": r.user, "gold": r.gold, "answer": r.answer, "rejected": r.rejected} for r in rows]
-    return {"task": prepared.task.value, "systems": prepared.systems, "labels": prepared.labels,
+    def slim(rows: list[Record]):  # with stage 1's decision when the policy has a gate
+        return [{"id": r.id, "user": r.user, "gold": r.gold, "answer": r.answer, "rejected": r.rejected,
+                 **({"gate": prepared.gates.get(r.id, "model")} if prepared.gates is not None else {})} for r in rows]
+    body = {"task": prepared.task.value, "systems": prepared.systems, "labels": prepared.labels,
             "train": slim(prepared.train), "val": slim(prepared.val),
             "tests": {name: slim(rows) for name, rows in prepared.tests.items()}, "shots": slim(prepared.shots)}
+    if prepared.policy is not None:
+        body["policy"] = prepared.policy
+    return body

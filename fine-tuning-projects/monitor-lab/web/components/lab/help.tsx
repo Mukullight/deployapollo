@@ -11,6 +11,7 @@ import { SidebarMenuBadge, SidebarMenuButton, SidebarMenuItem, useSidebar } from
 const SECTIONS: Record<string, string> = {
   "/": "Overview",
   "/data": "Data pipeline",
+  "/policy": "Policy and prompt",
   "/train": "Training protocol",
   "/runs": "Runs",
   "/compare": "Compare runs",

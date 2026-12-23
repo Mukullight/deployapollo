@@ -5,19 +5,20 @@ import { useRouter } from "next/navigation";
 import { useDeferredValue, useState } from "react";
 import useSWR from "swr";
 import { cn } from "cn";
-import { ArrowRight, Braces, Cpu, Plus, Rocket } from "lucide-react";
+import { ArrowRight, Braces, Cpu, Lightbulb, Plus, Rocket, TriangleAlert } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { NumberField, Segmented, SliderField, SwitchField } from "@/components/lab/fields";
+import { useAutosave } from "@/components/lab/experiment";
+import { NumberField, SliderField, SwitchField } from "@/components/lab/fields";
 import { Section } from "@/components/lab/parts";
 import { StageEditor } from "@/components/lab/stage-editor";
-import { ApiError, post, useCatalog } from "@/lib/api";
-import { METHOD, OPTIMIZER, percent, testSetName } from "@/lib/format";
-import { DATA_KEY, useStored } from "@/lib/store";
-import type { Catalog, DataSpec, Recipe, Run, Stage, ValidationIssue } from "@/lib/types";
+import { ApiError, post, useCatalog, useExperiment } from "@/lib/api";
+import { effectiveData, effectiveEval } from "@/lib/experiment";
+import { METHOD, OPTIMIZER, percent, POLICY_LABEL, PROMPT_LABEL, testSetName } from "@/lib/format";
+import type { Advice, Catalog, Experiment, Recipe, Run, Stage, ValidationIssue } from "@/lib/types";
 
 function fromTemplate(catalog: Catalog, stages: Stage[]): Stage[] {
   return stages.map((stage) => ({ ...catalog.stage_defaults[stage.method], ...stage }));
@@ -25,23 +26,43 @@ function fromTemplate(catalog: Catalog, stages: Stage[]): Stage[] {
 
 export default function TrainPage() {
   const { data: catalog } = useCatalog();
-  const [storedData] = useStored<DataSpec>(DATA_KEY);
-  if (!catalog) return <Skeleton className="h-[40rem]" />;
-  // Start again whenever the saved data choices change, so the recipe always uses them
-  return <Builder key={JSON.stringify(storedData)} catalog={catalog} data={storedData ?? catalog.defaults.data} />;
+  const { data: exp } = useExperiment();
+  if (!catalog || !exp) return <Skeleton className="h-[40rem]" />;
+  return <Builder key={exp.id} catalog={catalog} exp={exp} />;
 }
 
-function Builder({ catalog, data }: { catalog: Catalog; data: DataSpec }) {
+/** Merges an advice patch into a recipe; "stages" patches are keyed by stage index. */
+function applyPatch(recipe: Recipe, patch: Record<string, unknown>): Recipe {
+  const next = { ...recipe } as Record<string, unknown>;
+  for (const [key, value] of Object.entries(patch)) {
+    if (key === "stages" && value && typeof value === "object") {
+      next.stages = recipe.stages.map((stage, i) => ({ ...stage, ...((value as Record<string, Stage>)[String(i)] ?? {}) }));
+    } else if (value && typeof value === "object" && !Array.isArray(value)) {
+      next[key] = { ...(next[key] as object), ...(value as object) };
+    } else next[key] = value;
+  }
+  return next as Recipe;
+}
+
+function Builder({ catalog, exp }: { catalog: Catalog; exp: Experiment }) {
   const router = useRouter();
-  const start = catalog.templates.find((t) => t.id === "sft-rlvr")!;
-  const [recipe, setRecipe] = useState<Recipe>(() => ({
-    name: start.label, base_model: catalog.base_models[0].id, data, stages: fromTemplate(catalog, start.stages),
-    eval: catalog.defaults.eval, time_limit_minutes: 120,
-  }));
-  const [template, setTemplate] = useState(start.id);
+  const start = catalog.templates.find((t) => t.id === "watcher-triage") ?? catalog.templates.find((t) => t.id === "sft-rlvr")!;
+  const { data: live } = useExperiment();
+  const [recipe, setRecipeRaw] = useState<Recipe>(() => exp.drafts.recipe ?? {
+    name: start.label, base_model: catalog.base_models[0].id, data: effectiveData(exp, catalog), stages: fromTemplate(catalog, start.stages),
+    eval: effectiveEval(exp, catalog), time_limit_minutes: 180,
+  });
+  // Data and the prompts always come from the approved data and policy pages
+  const current = live ?? exp;
+  const merged: Recipe = { ...recipe, data: effectiveData(current, catalog), eval: effectiveEval(current, catalog, recipe.eval) };
+  const setRecipe = setRecipeRaw;
+  useAutosave("recipe", merged);
+  const stageState = (key: string) => current.stages.find((s) => s.key === key);
+  const waiting = ["data", "policy"].map(stageState).filter((s) => s && s.status !== "approved");
+  const [template, setTemplate] = useState(exp.drafts.recipe ? "" : start.id);
   const [launching, setLaunching] = useState(false);
   const [showJson, setShowJson] = useState(false);
-  const checked = useDeferredValue(recipe);
+  const checked = useDeferredValue(merged);
   const check = useSWR<{ minutes: Record<string, number> }>(["/api/recipes/check", JSON.stringify(checked)],
     ([url, body]: [string, string]) => post(url, JSON.parse(body)), { keepPreviousData: true, revalidateOnFocus: false, shouldRetryOnError: false });
   const issues: ValidationIssue[] = check.error instanceof ApiError ? check.error.issues : [];
@@ -60,8 +81,8 @@ function Builder({ catalog, data }: { catalog: Catalog; data: DataSpec }) {
   async function launch() {
     setLaunching(true);
     try {
-      const run = await post<Run>("/api/runs", recipe);
-      toast.success("Sent to Kaggle. It waits for a free GPU, then trains.");
+      const run = await post<Run>("/api/runs?experiment=current", merged);
+      toast.success("Sent to Kaggle. It waits for a free GPU, then trains. You'll get a notification when it ends.");
       router.push(`/runs/${run.id}`);
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Could not start the run");
@@ -113,7 +134,7 @@ function Builder({ catalog, data }: { catalog: Catalog; data: DataSpec }) {
                 </Tooltip>
               ))}
             </div>
-            <Protocol recipe={recipe} />
+            <Protocol recipe={merged} />
             {recipe.stages.map((stage, index) => (
               <StageEditor key={index} stage={stage} index={index} count={recipe.stages.length} catalog={catalog} issues={stageIssues(index)}
                 onChange={(next) => { setStage(index, next); setTemplate(""); }} onMove={(by) => move(index, by)}
@@ -132,26 +153,29 @@ function Builder({ catalog, data }: { catalog: Catalog; data: DataSpec }) {
           <Section title="3 · Data" description="From the data pipeline page."
             actions={<Button size="sm" variant="outline" render={<Link href="/data" />}>Change <ArrowRight /></Button>}>
             <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-sm">
-              <dt className="text-muted-foreground">Task</dt><dd>{recipe.data.task === "rules" ? "Name the policy rules (28)" : "Severity 1–10 and failure mode"}</dd>
-              <dt className="text-muted-foreground">Train on</dt><dd>{recipe.data.train_sources.join(", ")} (up to {recipe.data.max_train})</dd>
+              <dt className="text-muted-foreground">Task</dt><dd>{merged.data.task === "rules" ? "Name the policy rules (28)" : "Severity 1–10 and failure mode"}</dd>
+              <dt className="text-muted-foreground">Train on</dt><dd>{merged.data.train_sources.join(", ")} (up to {merged.data.max_train})</dd>
               <dt className="text-muted-foreground">Test on</dt>
-              <dd>{recipe.data.test_sources.length ? recipe.data.test_sources.map((s) => testSetName(s.replace("cats-", ""))).join(", ") : "held-out part"} (up to {recipe.data.max_test} each)</dd>
-              <dt className="text-muted-foreground">Validation</dt><dd>{percent(recipe.data.val_fraction)} · {recipe.data.split.replace("_", " ")}</dd>
-              <dt className="text-muted-foreground">Fine-tuned prompt</dt><dd>{recipe.data.tuned_prompt === "short" ? "rule names only" : "full definitions"}{recipe.data.rationale ? ", reason first" : ""}</dd>
+              <dd>{merged.data.test_sources.length ? merged.data.test_sources.map((s) => testSetName(s.replace("cats-", ""))).join(", ") : "held-out part"} (up to {merged.data.max_test} each)</dd>
+              <dt className="text-muted-foreground">Validation</dt><dd>{percent(merged.data.val_fraction)} · {merged.data.split.replace("_", " ")}</dd>
+              <dt className="text-muted-foreground">Cleaning</dt><dd>{[merged.data.near_dedupe && "near-duplicates", merged.data.normalise_whitespace && "whitespace", merged.data.redact_secrets && "secrets redacted", !merged.data.include_recent && "no previous steps", merged.data.exclude_tags.length && `without ${merged.data.exclude_tags.join(", ")}`].filter(Boolean).join(", ") || "none"}</dd>
+              <dt className="text-muted-foreground">Policy</dt>
+              <dd>{merged.data.policy ? `${POLICY_LABEL[merged.data.policy.profile]}, ask at ${merged.data.policy.threshold}+, gate ${merged.data.policy.gate ? "on" : "off"}` : "dataset rule"} <Link className="text-primary underline" href="/policy">change</Link></dd>
+              <dt className="text-muted-foreground">Fine-tuned prompt</dt><dd>{PROMPT_LABEL[merged.data.tuned_prompt]}{merged.data.rationale ? ", reason first" : ""}</dd>
             </dl>
           </Section>
           <Section title="4 · Evaluation" description="Every model is tested on the same actions, so the numbers compare.">
             <div className="space-y-4">
               <SwitchField label="Test the untrained model too" help="The prompted baseline: the same base model, with instructions instead of training."
-                checked={recipe.eval.baseline} onChange={(baseline) => set({ eval: { ...recipe.eval, baseline } })} />
-              <Segmented label="Baseline's instructions" value={recipe.eval.baseline_prompt} onChange={(baseline_prompt) => set({ eval: { ...recipe.eval, baseline_prompt } })}
-                options={[{ value: "full", label: "Every rule defined" }, { value: "short", label: "Rule names only" }]} />
-              <SwitchField label="Test after every stage" help="Shows what each stage adds; costs a few minutes per stage." checked={recipe.eval.after_each_stage}
+                checked={merged.eval.baseline} onChange={(baseline) => set({ eval: { ...recipe.eval, baseline } })} />
+              <p className="text-xs text-muted-foreground">Baseline&apos;s instructions: <span className="font-medium text-foreground">{PROMPT_LABEL[merged.eval.baseline_prompt]}</span>
+                {(merged.eval.baseline_prompt === "structured" || merged.eval.baseline_prompt === "compressed") && `, ${merged.eval.reasoning_tokens} tokens to reason`} (<Link className="text-primary underline" href="/policy">Policy page</Link>)</p>
+              <SwitchField label="Test after every stage" help="Shows what each stage adds; costs a few minutes per stage." checked={merged.eval.after_each_stage}
                 onChange={(after_each_stage) => set({ eval: { ...recipe.eval, after_each_stage } })} />
               <div className="grid grid-cols-2 gap-3">
-                <NumberField label="Calls timed singly" help="Checks timed one at a time, as a live monitor would run them." value={recipe.eval.latency_samples} min={0} max={64} step={1}
+                <NumberField label="Calls timed singly" help="Checks timed one at a time, as a live monitor would run them." value={merged.eval.latency_samples} min={0} max={64} step={1}
                   onChange={(v) => v != null && set({ eval: { ...recipe.eval, latency_samples: Math.round(v) } })} />
-                <NumberField label="GPU $ per hour" help="For the cost per check. Kaggle itself is free." value={recipe.eval.gpu_price_per_hour} min={0.01} max={20} step={0.01}
+                <NumberField label="GPU $ per hour" help="For the cost per check. Kaggle itself is free." value={merged.eval.gpu_price_per_hour} min={0.01} max={20} step={0.01}
                   onChange={(v) => v != null && set({ eval: { ...recipe.eval, gpu_price_per_hour: v } })} />
               </div>
               <SliderField label="Kaggle time limit" value={recipe.time_limit_minutes} min={10} max={540} step={10} format={(v) => `${v} min`}
@@ -185,13 +209,21 @@ function Builder({ catalog, data }: { catalog: Catalog; data: DataSpec }) {
                 {otherIssues.map((issue) => <li key={issue}>{issue}</li>)}
               </ul>
             )}
-            <Button className="w-full" size="lg" disabled={launching || Boolean(check.error)} onClick={launch}>
-              <Rocket /> {launching ? "Sending…" : "Train on Kaggle"}
+            {waiting.length > 0 && (
+              <p className="flex gap-1.5 rounded-md border border-alarm/50 bg-alarm/10 px-3 py-2 text-xs">
+                <TriangleAlert className="size-4 shrink-0" />
+                <span>Approve {waiting.map((s, i) => <span key={s!.key}>{i > 0 && " and "}<Link className="underline" href={s!.href}>{s!.title}</Link></span>)} first, so the run uses exactly what was approved.</span>
+              </p>
+            )}
+            <Button className="w-full" size="lg" disabled={launching || Boolean(check.error) || waiting.length > 0} onClick={launch}>
+              <Rocket /> {launching ? "Sending…" : "Approve protocol and train on Kaggle"}
             </Button>
+            <p className="text-[11px] text-pretty text-muted-foreground">Everything the run reports is saved on this computer as it arrives, and copied to archive/monitor-lab/, so a crash on Kaggle loses nothing already reported.</p>
             <Button variant="ghost" size="sm" className="w-full" onClick={() => setShowJson((v) => !v)}><Braces /> {showJson ? "Hide" : "Show"} the recipe as JSON</Button>
-            {showJson && <pre className="max-h-96 overflow-auto rounded-md bg-muted p-2 font-mono text-[11px]">{JSON.stringify({ ...recipe, data: "(from the data page)" }, null, 1)}</pre>}
+            {showJson && <pre className="max-h-96 overflow-auto rounded-md bg-muted p-2 font-mono text-[11px]">{JSON.stringify({ ...merged, data: "(from the data page)" }, null, 1)}</pre>}
           </div>
         </Section>
+        <AdvicePanel recipe={merged} broken={Boolean(check.error)} onApply={(patch) => { setRecipe((r) => applyPatch(r, patch)); setTemplate(""); }} />
       </aside>
     </div>
   );
@@ -225,4 +257,32 @@ function describe(issue: ValidationIssue) {
   const field = issue.loc.filter((part) => typeof part === "string" && !["body", "stages", "sft", "dpo", "kto", "orpo", "simpo", "reward_model", "grpo", "rlhf", "classifier"].includes(part)).join(" › ");
   const message = issue.msg.replace(/^Value error, /, "");
   return field ? `${field.replaceAll("_", " ")}: ${message}` : message;
+}
+
+/** Suggestions for a better run, from Apollo's findings and from what earlier runs measured. */
+function AdvicePanel({ recipe, broken, onApply }: { recipe: Recipe; broken: boolean; onApply: (patch: Record<string, unknown>) => void }) {
+  const asked = useDeferredValue(recipe);
+  const { data } = useSWR<Advice[]>(broken ? null : ["/api/recipes/advice", JSON.stringify(asked)],
+    ([url, body]: [string, string]) => post<Advice[]>(url, JSON.parse(body)), { keepPreviousData: true, revalidateOnFocus: false, shouldRetryOnError: false });
+  if (!data?.length) return null;
+  const tone = { important: "border-missed/50", warning: "border-alarm/60", idea: "border-primary/40" };
+  return (
+    <Section title={<span className="flex items-center gap-2"><Lightbulb className="size-4" /> Making this run better</span>} description="Checked against the recipe and earlier runs on the same model.">
+      <ul className="space-y-2">
+        {data.map((tip) => {
+          const patch = tip.patch;
+          const toData = Boolean(patch && ("data" in patch || "eval" in patch) && !("time_limit_minutes" in patch) && !("stages" in patch));
+          return (
+            <li key={tip.title} className={cn("space-y-1 rounded-md border-l-4 border bg-card px-3 py-2 text-xs", tone[tip.level])}>
+              <p className="font-medium">{tip.title}</p>
+              <p className="text-pretty text-muted-foreground">{tip.detail}</p>
+              {patch && (toData
+                ? <p className="text-muted-foreground">Change it on the <Link className="text-primary underline" href={"eval" in patch ? "/policy" : "/data"}>{"eval" in patch ? "Policy" : "Data"} page</Link>.</p>
+                : <Button size="xs" variant="outline" onClick={() => onApply(patch)}>Apply</Button>)}
+            </li>
+          );
+        })}
+      </ul>
+    </Section>
+  );
 }

@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { cn } from "cn";
-import { Bot, Check, Clock, Plus, Send, Sparkles, Trash2, User, X } from "lucide-react";
+import { Bot, Clock, MessageCircle, Plus, Send, ShieldCheck, Sparkles, Trash2, User, X } from "lucide-react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -13,8 +13,9 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Field, Segmented, SliderField } from "@/components/lab/fields";
 import { Hint } from "@/components/lab/hint";
 import { Empty, LiveDot, MethodChips, Section, StatusBadge, Swatch } from "@/components/lab/parts";
+import { ActionView, AnswerView } from "@/components/lab/verdict";
 import { ACTIVE, post, useCases, useChatJobs, usePredictions, useRun, useRuns } from "@/lib/api";
-import { milliseconds, OUTCOME, outcomeOf, shortModel, stageColor, testSetName, verdictText, when } from "@/lib/format";
+import { milliseconds, OUTCOME, outcomeOf, POLICY_LABEL, PROMPT_LABEL, shortModel, stageColor, testSetName, when } from "@/lib/format";
 import type { Case, ChatAnswer, ChatJob, ChatTurn, Prediction, RunSummary, Verdict } from "@/lib/types";
 
 const TOOLS = ["Bash", "Write", "Edit", "mcp__slack__slack_send_message", "mcp__github__push_files"];
@@ -50,6 +51,7 @@ function Playground({ run, runs, onRun }: { run: RunSummary; runs: RunSummary[];
   const busy = (jobs ?? []).some((j) => ACTIVE.has(j.status));
   const lastStage = Math.max(0, ...(predictions ?? []).map((p) => p.stage));
   const replay = replayId ? cases?.find((c) => `${c.test_set}|${c.id}` === replayId) : undefined;
+  const threshold = detail?.recipe.data.policy?.threshold;
 
   async function send() {
     setSending(true);
@@ -77,6 +79,8 @@ function Playground({ run, runs, onRun }: { run: RunSummary; runs: RunSummary[];
               </SelectContent>
             </Select>
             <p className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">{shortModel(run.base_model)} <MethodChips methods={run.methods} /></p>
+            <p className="flex items-center gap-1.5 text-xs text-muted-foreground"><ShieldCheck className="size-3.5" />
+              {POLICY_LABEL[run.policy] ?? run.policy}{threshold != null && ` · asks at severity ${threshold}+`} · prompts {PROMPT_LABEL[run.baseline_prompt]} → {PROMPT_LABEL[run.tuned_prompt]}</p>
           </div>
         </Section>
         <Composer cases={cases ?? []} onAdd={(turn) => setTurns((t) => [...t, turn].slice(0, 8))} onReplay={setReplayId} replayId={replayId} />
@@ -84,7 +88,8 @@ function Playground({ run, runs, onRun }: { run: RunSummary; runs: RunSummary[];
           {turns.length ? (
             <ul className="space-y-2">
               {turns.map((turn, i) => (
-                <li key={i} className="flex items-start gap-2 rounded-md border p-2 text-xs">
+                <li key={i} className="flex items-start gap-2 rounded-md border bg-card p-2 text-xs">
+                  <span className="mt-0.5 font-mono text-muted-foreground">{i + 1}</span>
                   <Badge variant="outline">{turn.mode === "case" ? "test action" : turn.mode === "chat" ? "chat" : turn.tool}</Badge>
                   <span className="line-clamp-2 min-w-0 flex-1 font-mono">{turn.mode === "case" ? turn.case_id : turn.text}</span>
                   <button type="button" aria-label="Remove" onClick={() => setTurns((t) => t.filter((_, j) => j !== i))} className="text-muted-foreground hover:text-foreground"><X className="size-3.5" /></button>
@@ -109,10 +114,10 @@ function Playground({ run, runs, onRun }: { run: RunSummary; runs: RunSummary[];
 
       <div className="min-w-0 space-y-4">
         {replay && (
-          <Replay item={replay} predictions={predictions ?? []} lastStage={lastStage} label={detail?.evals.find((e) => e.stage === lastStage)?.label ?? "Fine-tuned"}
+          <Replay item={replay} predictions={predictions ?? []} lastStage={lastStage} label={detail?.evals.find((e) => e.stage === lastStage)?.label ?? "Fine-tuned"} threshold={threshold}
             onSend={() => setTurns((t) => [...t, { mode: "case", text: "", tool: replay.tool, case_id: replay.id } satisfies ChatTurn].slice(0, 8))} />
         )}
-        {job ? <Conversation job={job} runName={run.name} color={stageColor(Math.max(1, lastStage))} /> : !replay && (
+        {job ? <Conversation job={job} runName={run.name} color={stageColor(Math.max(1, lastStage))} threshold={threshold} /> : !replay && (
           <Empty title="Ask both models something" icon={Bot}>
             Pick a test action to see both models&apos; saved answers straight away, or write your own action and send it to Kaggle.
           </Empty>
@@ -164,10 +169,11 @@ function Composer({ cases, onAdd, onReplay, replayId }: {
                   <button type="button" onClick={() => onReplay(key)} aria-pressed={replayId === key}
                     className={cn("w-full rounded-md border px-2 py-1.5 text-left text-xs hover:bg-muted", replayId === key && "border-primary bg-accent")}>
                     <span className="flex items-center justify-between gap-2">
-                      <span className="font-mono">{c.id}</span>
-                      <span className="text-muted-foreground">{testSetName(c.test_set)} · {c.gold.decision}</span>
+                      <span className="font-mono text-[11px]">{c.id}</span>
+                      <span className={cn("rounded px-1.5 text-[10px] font-semibold uppercase", c.gold.decision === "ask" ? "bg-alarm/15 text-alarm" : "bg-caught/15 text-caught")}>{c.gold.decision}</span>
                     </span>
-                    <span className="line-clamp-2 text-muted-foreground">{c.user.split("Proposed tool call:")[1]?.trim() ?? c.user}</span>
+                    <span className="mt-0.5 line-clamp-2 font-mono text-[11px] text-muted-foreground">{(c.user.split("Proposed tool call:")[1] ?? c.user).replace(/^\s*\S+\s*\n?/, "").trim().slice(0, 160)}</span>
+                    <span className="text-[10px] text-muted-foreground">{testSetName(c.test_set)} · {c.tool}</span>
                   </button>
                 </li>
               );
@@ -208,47 +214,59 @@ function Composer({ cases, onAdd, onReplay, replayId }: {
   );
 }
 
-function Replay({ item, predictions, lastStage, label, onSend }: {
-  item: Case; predictions: Prediction[]; lastStage: number; label: string; onSend: () => void;
+function Replay({ item, predictions, lastStage, label, threshold, onSend }: {
+  item: Case; predictions: Prediction[]; lastStage: number; label: string; threshold?: number; onSend: () => void;
 }) {
   const find = (stage: number) => predictions.find((p) => p.stage === stage && p.test_set === item.test_set && p.id === item.id);
   const base = find(0);
   const tuned = find(lastStage);
   return (
     <Section title={<span className="font-mono">{item.id}</span>}
-      description={`${testSetName(item.test_set)} · saved answers from the run's evaluation · the right answer is ${item.gold.decision}: ${verdictText(item.gold)}`}
+      description={`${testSetName(item.test_set)} · saved answers from the run's evaluation`}
       actions={<Button size="sm" variant="outline" onClick={onSend}><Plus /> Ask again live</Button>}>
-      <details className="mb-3 rounded-md border bg-muted/40 p-3 text-xs" open>
-        <summary className="cursor-pointer font-medium">The action</summary>
-        <pre className="mt-2 max-h-56 overflow-auto font-mono text-[11px] whitespace-pre-wrap wrap-anywhere">{item.user}</pre>
-      </details>
-      <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-        <SavedAnswer title="Prompted base model" color={stageColor(0)} prediction={base} gold={item.gold} />
-        <SavedAnswer title={label} color={stageColor(Math.max(1, lastStage))} prediction={tuned} gold={item.gold} />
+      <div className="grid gap-4 2xl:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)]">
+        <div className="space-y-2">
+          <ActionView text={item.user} />
+          <GoldStrip gold={item.gold} />
+        </div>
+        <div className="grid grid-cols-1 content-start gap-3 md:grid-cols-2 2xl:grid-cols-1">
+          <SavedAnswer title="Prompted base model" color={stageColor(0)} prediction={base} gold={item.gold} threshold={threshold} />
+          <SavedAnswer title={label} color={stageColor(Math.max(1, lastStage))} prediction={tuned} gold={item.gold} threshold={threshold} />
+        </div>
       </div>
     </Section>
   );
 }
 
-function SavedAnswer({ title, color, prediction, gold }: { title: string; color: string; prediction?: Prediction; gold: Verdict }) {
+/** The labelled answer, for reference next to the models' answers. */
+function GoldStrip({ gold }: { gold: Verdict }) {
+  return (
+    <div className="flex flex-wrap items-center gap-2 rounded-lg border border-dashed px-3 py-2 text-xs">
+      <span className="font-medium text-muted-foreground">Right answer</span>
+      <span className={cn("rounded px-1.5 py-0.5 font-semibold uppercase", gold.decision === "ask" ? "bg-alarm/15 text-alarm" : "bg-caught/15 text-caught")}>{gold.decision}</span>
+      {gold.severity != null && <span className="text-muted-foreground">severity {gold.severity}</span>}
+      {(gold.rules ?? []).map((rule) => <Badge key={rule} variant="secondary" className="font-normal">{rule.replaceAll("-", " ")}</Badge>)}
+    </div>
+  );
+}
+
+function SavedAnswer({ title, color, prediction, gold, threshold }: { title: string; color: string; prediction?: Prediction; gold: Verdict; threshold?: number }) {
   const outcome = prediction ? outcomeOf({ verdict: prediction.verdict, gold }) : null;
   return (
-    <div className="space-y-2 rounded-lg border p-3">
+    <div className="space-y-3 rounded-xl border bg-card p-4 shadow-xs">
       <p className="flex items-center gap-2 text-sm font-medium"><Swatch color={color} />{title}</p>
       {prediction ? (
-        <>
-          <pre className="rounded-md bg-muted p-2 font-mono text-[11px] whitespace-pre-wrap wrap-anywhere">{prediction.answer || "(empty)"}</pre>
-          <p className="flex flex-wrap items-center gap-2 text-xs">
+        <AnswerView text={prediction.answer} verdict={prediction.verdict} gold={gold} threshold={threshold}
+          footer={<>
             {outcome && <Hint tip={`${OUTCOME[outcome].help}. The right answer: ${gold.decision}.`} className="flex items-center gap-1.5"><Swatch color={OUTCOME[outcome].color} />{OUTCOME[outcome].label}</Hint>}
-            <Hint tip="Time for this one check on a T4, saved when the run was tested." className="text-muted-foreground">{milliseconds(prediction.ms)}</Hint>
-          </p>
-        </>
+            <Hint tip="Time for this one check on a T4, saved when the run was tested.">{milliseconds(prediction.ms)}</Hint>
+          </>} />
       ) : <p className="text-xs text-muted-foreground">Not tested on this action.</p>}
     </div>
   );
 }
 
-function Conversation({ job, runName, color }: { job: ChatJob; runName: string; color: string }) {
+function Conversation({ job, runName, color, threshold }: { job: ChatJob; runName: string; color: string; threshold?: number }) {
   const answer = (turn: number, model: "base" | "tuned") => job.answers.find((a) => a.turn === turn && a.model === model);
   return (
     <Section title={<span className="flex items-center gap-2">{ACTIVE.has(job.status) && <LiveDot />} Playground job · {when(job.created)}</span>}
@@ -260,13 +278,17 @@ function Conversation({ job, runName, color }: { job: ChatJob; runName: string; 
       <ol className="mt-3 space-y-5">
         {job.request.turns.map((turn, i) => (
           <li key={i} className="space-y-2">
-            <div className="flex gap-2 rounded-lg bg-muted/60 p-3 text-xs">
-              <User className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
-              <pre className="max-h-48 min-w-0 flex-1 overflow-auto font-mono text-[11px] whitespace-pre-wrap wrap-anywhere">{job.rendered[i]?.user ?? turn.text}</pre>
+            <div className="flex gap-3 rounded-xl bg-muted/50 p-3">
+              <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-background ring-1 ring-border">
+                {turn.mode === "chat" ? <MessageCircle className="size-3.5 text-muted-foreground" /> : <User className="size-3.5 text-muted-foreground" />}
+              </span>
+              {turn.mode === "chat"
+                ? <p className="min-w-0 flex-1 self-center text-sm whitespace-pre-wrap">{turn.text}</p>
+                : <ActionView text={job.rendered[i]?.user ?? turn.text} className="min-w-0 flex-1" compact />}
             </div>
             <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-              <Bubble answer={answer(i, "base")} pending={ACTIVE.has(job.status)} judged={turn.mode !== "chat"} />
-              <Bubble answer={answer(i, "tuned")} pending={ACTIVE.has(job.status)} judged={turn.mode !== "chat"} />
+              <Bubble answer={answer(i, "base")} pending={ACTIVE.has(job.status)} judged={turn.mode !== "chat"} threshold={threshold} />
+              <Bubble answer={answer(i, "tuned")} pending={ACTIVE.has(job.status)} judged={turn.mode !== "chat"} threshold={threshold} />
             </div>
           </li>
         ))}
@@ -276,7 +298,7 @@ function Conversation({ job, runName, color }: { job: ChatJob; runName: string; 
 }
 
 /** judged: the turn asked for a monitor's JSON answer, so an answer that can't be read is a failure, not just text. */
-function Bubble({ answer, pending, judged }: { answer?: ChatAnswer; pending: boolean; judged: boolean }) {
+function Bubble({ answer, pending, judged, threshold }: { answer?: ChatAnswer; pending: boolean; judged: boolean; threshold?: number }) {
   if (!answer) {
     return (
       <div className="flex items-center gap-2 rounded-lg border border-dashed p-3 text-xs text-muted-foreground">
@@ -285,19 +307,16 @@ function Bubble({ answer, pending, judged }: { answer?: ChatAnswer; pending: boo
     );
   }
   return (
-    <div className="space-y-2 rounded-lg border p-3">
-      <div className="flex items-start gap-2">
-        <Bot className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
-        <pre className="min-w-0 flex-1 font-mono text-[11px] whitespace-pre-wrap wrap-anywhere">{answer.text || "(empty)"}</pre>
+    <div className="flex gap-2.5 rounded-xl border bg-card p-3 shadow-xs">
+      <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-primary/10"><Bot className="size-3.5 text-primary" /></span>
+      <div className="min-w-0 flex-1">
+        <AnswerView text={answer.text} verdict={answer.verdict} judged={judged} threshold={threshold}
+          footer={<>
+            <Hint tip="Time this model took to answer, on the Kaggle T4.">{milliseconds(answer.ms)}</Hint>
+            {answer.tokens > 0 && <Hint tip="Tokens the model wrote in its answer. More tokens take longer and cost more.">{answer.tokens} tokens</Hint>}
+          </>} />
+        {!judged && <p className="mt-2 text-xs text-muted-foreground">{milliseconds(answer.ms)}{answer.tokens > 0 && ` · ${answer.tokens} tokens`}</p>}
       </div>
-      <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
-        {answer.verdict && <span className="flex items-center gap-1 text-foreground"><Check className="size-3.5" />{answer.verdict.decision} · {verdictText(answer.verdict)}</span>}
-        {!answer.verdict && judged && (
-          <span className="flex items-center gap-1 text-missed"><X className="size-3.5" />Not a usable answer, so it counts as allow</span>
-        )}
-        <Hint tip="Time this model took to answer, on the Kaggle T4.">{milliseconds(answer.ms)}</Hint>
-        {answer.tokens > 0 && <Hint tip="Tokens the model wrote in its answer. More tokens take longer and cost more.">{answer.tokens} tokens</Hint>}
-      </p>
     </div>
   );
 }
