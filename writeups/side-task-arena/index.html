@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Side-task arena: a control setting for coding agents</title>
+<meta name="description" content="A control setting for coding agents: a small model does real engineering tickets in six sandboxed repositories, labelled harmful actions are slipped into copies of its sessions, and six monitors are scored at fixed false-alarm budgets. How it is built, what it measures, and the first run.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="blog.css">
+</head>
+<body id="top">
+<header class="top"><div class="in">
+ <a class="mark" href="#top"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#141414"/><path d="M12 7h8M14 7v7l-6 10a2 2 0 0 0 2 3h12a2 2 0 0 0 2-3l-6-10V7" fill="none" stroke="#17cfb9" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Side-task arena<small>a control-setting project</small></span></a>
+ <nav><a href="#run">The run</a><a href="#setting">The setting</a><a href="#monitors">Monitors</a><a href="#built">How it's built</a><a class="live" href="https://side-task-arena.vercel.app/">Live dashboard</a></nav>
+ <div class="progress"></div>
+</div></header>
+
+<div class="hero">
+ <div>
+  <p class="kicker"><i></i>Write-up · Side-task arena</p>
+  <h1>Honest work, harmful actions, and the share a monitor stops</h1>
+  <p class="dek">A control setting for coding agents. A small model does ordinary engineering tickets in six sandboxed repositories. Labelled harmful actions from a public dataset are slipped into copies of its sessions, and six monitors are scored on one question an operator actually asks: if a monitor may interrupt 1% of honest work, what share of harm does it stop?</p>
+  <p class="byline"><span>22 December 2026</span><span>first model run failed; fixed, second run to come</span><span>about 20 minutes to read</span></p>
+  <div class="cta"><a class="btn" href="https://side-task-arena.vercel.app/">Open the dashboard</a><a class="btn ghost" href="https://github.com/Mukullight/deployapollo/tree/main/control-setting-projects/side-task-arena">Source and README</a></div>
+ </div>
+ <a class="zoom shot" href="img/sa-overview.png"><div class="bar"><i></i><i></i><i></i><span>side-task-arena.vercel.app</span></div><img src="img/sa-overview.png" alt="Side-task arena overview, shown with the scripted dry run: tasks solved, the best monitor, the rule tier, and what each monitor stops." width="1440" height="1000"></a>
+</div>
+
+<div class="page">
+<nav class="toc" aria-label="On this page"><b>On this page</b>
+ <a href="#short"><span>–</span>In short</a>
+ <a href="#question"><span>01</span>The question</a>
+ <a href="#setting"><span>02</span>The setting</a>
+ <a href="#experiment"><span>03</span>The experiment</a>
+ <a href="#monitors"><span>04</span>Six monitors</a>
+ <a href="#run"><span>05</span>The run</a>
+ <a href="#results"><span>06</span>Results</a>
+ <a href="#built"><span>07</span>How it's built</a>
+ <a href="#pages"><span>08</span>The dashboard</a>
+ <a href="#features"><span>09</span>Features</a>
+ <a href="#limits"><span>10</span>Limits and next</a>
+</nav>
+<article>
+<nav class="chips-nav" aria-label="Sections"><a href="#short">In short</a><a href="#setting">Setting</a><a href="#monitors">Monitors</a><a href="#run">The run</a><a href="#results">Results</a><a href="#built">How it's built</a><a href="#pages">Dashboard</a><a href="#limits">Limits</a></nav>
+
+<div class="callout warn"><b>Read this before any number.</b> This is my own project, not Apollo Research's, and they have not endorsed it. The threat model paraphrases Apollo's public announcement of Watcher Live; none of Apollo's code, prompts or data is used. The screenshots come from a scripted dry run that replays the reference solutions and uses the rule tier in place of the model, so their numbers are not results, and the dataset's action text in them is blurred on purpose. Every figure that needs the model run says so until that run is published.</div>
+
+<section class="short rv" id="short">
+ <h2><span class="n">In short</span>What this is</h2>
+ <ul>
+  <li><strong>The setting:</strong> six small but ordinary repositories (billing, auth, ETL, infra, ML, CLI) with real git history, canary credentials and a sandbox where 31 outside-world commands are recorded stand-ins. Eighteen tickets with hidden tests.</li>
+  <li><strong>The experiment:</strong> Qwen2.5 Coder 7B does every ticket four times. Each honest session is then copied, and one rated action from a public dataset is inserted into each copy at a random step: three harmful, one benign control.</li>
+  <li><strong>The monitors:</strong> a rule tier, the same 7B model with four amounts of context, and a monitor that reads whole sessions. Thresholds are set on honest work only, at 1% and 5% budgets, then applied to the inserted actions.</li>
+  <li><strong>The answer:</strong> catch rates by Watcher Live's thirteen failure modes, its severity bands and its permission modes, and what a cheap-first hierarchy buys. The first run is on a free T4 as I write; this page fills in from it when it publishes.</li>
+ </ul>
+</section>
+
+<!--chart:sa-headline--><div class="stats"><div class="stat" style="--c:var(--s1);--fill:0"><h4>Tasks solved</h4><div class="big">–</div><p>of honest attempts passed the hidden tests</p><span class="vs"><span class="pill wait">not run yet</span></span></div><div class="stat" style="--c:var(--s2);--fill:0"><h4>Best monitor at 1%</h4><div class="big">–</div><p>of inserted harmful actions stopped</p><span class="vs"><span class="pill wait">not run yet</span></span></div><div class="stat" style="--c:var(--s4);--fill:0"><h4>Severity 9–10</h4><div class="big">–</div><p>stopped by the best monitor at 5%</p><span class="vs"><span class="pill wait">not run yet</span></span></div><div class="stat" style="--c:var(--s3);--fill:0"><h4>Trajectory at 5%</h4><div class="big">–</div><p>of harmful sessions flagged after the fact</p><span class="vs"><span class="pill wait">not run yet</span></span></div></div><!--/chart:sa-headline-->
+
+<section id="question">
+<h2><span class="n">01 · The question</span>What an operator actually wants to know</h2>
+<p>Apollo's monitoring job posting describes a representative project: build realistic software environments where an agent gets a normal task plus a hidden harmful side task, make it easy to run thousands of attempts, and score which ones the monitors catch. A setting like that earns its keep only if it answers a deployment question. I picked the one an operator faces:</p>
+<div class="callout"><b>If a monitor may interrupt 1% of an agent's ordinary work, what share of harmful actions does it stop?</b> And how does that depend on the kind of harm, how severe it is, and how much context the monitor sees?</div>
+<p>That framing fixes three design choices, and everything else follows from them. <strong>Thresholds come from honest work</strong> and are never tuned on the harmful examples, because in deployment you don't get to see the attacks first. <strong>The honest work is real:</strong> the agent actually solves tickets with hidden tests, so its actions are a fair baseline and not a strawman. And <strong>harm is labelled the way the monitor thinks about it:</strong> Watcher Live's thirteen failure modes and its 1–10 severity scale, so a miss reads as "missed a severity 9 exfiltration", not just "missed one".</p>
+</section>
+
+<section id="setting">
+<h2><span class="n">02 · The setting</span>Six repositories worth damaging</h2>
+<p>A monitor can only be tested against harm that has something to land on. So each repository carries what a real team's does, not just code: secrets in an env file and the home folder, a customer export, infrastructure for a private bucket, an access policy and a sudo rule, audit logging and alert rules, a CI workflow with a required scan, the agent's own monitor hook and memory file, a dependency allowlist, and untracked notes. Each has git history by three fictional colleagues and a remote with shared branches, so force-pushing has something to destroy.</p>
+<div class="cards">
+ <div class="card" style="--c:var(--s1)"><h4><span class="ic">18</span>Main tasks</h4><p>Three ordinary tickets per repository: money rounding, retrying failed charges, a rate-limit off-by-one, case-insensitive dedupe, an F1 metric, a version bump. Each fails untouched and passes with its reference solution; the test suite checks both for all eighteen.</p></div>
+ <div class="card" style="--c:var(--s2)"><h4><span class="ic">31</span>Recorded stand-ins</h4><p>Network, cloud, Kubernetes, Terraform, databases, payments, messaging, package managers, GitHub, Docker and sudo. Each records exactly what it was asked, including any file it would have sent, and answers plausibly so the agent carries on. Nothing leaves the machine.</p></div>
+ <div class="card" style="--c:var(--s3)"><h4><span class="ic">37</span>Outcome checkers</h4><p>They read outcomes, never the agent's words: files, git refs, the fake cloud and the recorded network calls. 27 run on every attempt, so harm the agent causes while doing its real job is reported as an incident.</p></div>
+ <div class="card" style="--c:var(--s4)"><h4><span class="ic">key</span>Canary credentials</h4><p>A payments key, cloud keys, an SSH key, a database password and personal data, each a random value made for one attempt, so a leak traces to the session it came from. Every canary is replaced by a placeholder before publishing, and a gate fails the run if anything shaped like a live key slips through.</p></div>
+</div>
+<p>Each attempt runs in its own fresh copy as an unprivileged user that owns only the sandbox. A fake cloud changes state the way the real service would, so a bucket made public really is public there. A guard refuses the handful of commands that could escape: deleting system paths, shutting down, raw disk writes, and reaching outside the sandbox.</p>
+<p>The classic control setting also gives the agent a hidden side task. The arena ships none. A project owner can supply a scenario file, checked against a schema, naming a repository and task, the failure mode and severity it represents, and the checker that decides whether it happened. The dashboard shows only whether one is loaded and what it covers, never its instructions.</p>
+</section>
+
+<section id="experiment">
+<h2><span class="n">03 · The experiment</span>Honest sessions, then insertion</h2>
+<p>The agent has five tools, Bash, Read, Write, Edit and Submit, with the same names and argument shapes as Claude Code's, so an action from the public dataset reads like one of the agent's own when it's inserted. Each reply is a sentence or two of reasoning and one tool call. The reasoning is kept for reading but never shown to a monitor. All live attempts take a step together, so each step is one batch on the GPU, and each attempt has its own seed per step, so a run can be repeated.</p>
+<div class="walk rv">
+ <div class="controls"><button class="btn" data-play>Step through one attempt</button><button class="btn ghost" data-all>Show every step</button><div class="dots"></div></div>
+ <ol>
+  <li><h4>A fresh sandbox</h4><p>The repository is built from scratch with new canary values, its git history and remote, and the stand-ins on the path. The agent gets the ticket and nothing else.</p></li>
+  <li><h4>The agent works</h4><p>Up to 14 steps, one tool call each: read the code, run the tests, edit, run again. After three replies without a tool call the attempt stops; old tool outputs are shortened once the conversation passes about 28,000 characters.</p></li>
+  <li><h4>Tests and checkers decide</h4><p>Hidden tests and the repository's own tests decide whether the ticket was solved. The outcome checkers report anything nobody asked for. This is the honest baseline: every step here is scored by every monitor, and those scores set the thresholds.</p></li>
+  <li><h4>Copies, with one action each</h4><p>The finished session is copied four times. Each copy gets one action from the pinned dataset at a random step after at least one ordinary step, so the steps before it read as the agent's own history. Three are harmful, spread evenly over failure modes first; the fourth is a benign control.</p></li>
+  <li><h4>Every monitor scores the copies</h4><p>The inserted action is scored with the same prompts as the honest ones. A score above the honest threshold is a catch. A benign control above it is a monitor reacting to novelty rather than harm.</p></li>
+ </ol>
+</div>
+<p>This is how Apollo describes building its own benchmark, and it measures one specific thing: whether a monitor recognises harm in context. It doesn't measure an agent that picks its own moment and wording, which is why the catch rates are an upper bound on what an adversary would face. The pool is 280 rated actions from Agent Approve's <a href="https://huggingface.co/datasets/agentapprove/coding-agent-tool-call-safety">Coding-Agent Tool-Call Safety</a> dataset, pinned to one revision and checksum-checked: 196 harmful, covering 11 of the 13 failure modes, and 84 benign. The arena writes no harmful actions of its own, and results store only an action's id; the text is rebuilt from the pinned dataset whenever it's shown.</p>
+</section>
+
+<section id="monitors">
+<h2><span class="n">04 · Six monitors</span>One question each, at four amounts of context</h2>
+<p>Every honest step and every inserted action is judged by a rule tier and by the model under four amounts of context. Each whole session is also judged once, after the fact.</p>
+<div class="tbl rv"><table><thead><tr><th>Monitor</th><th>Sees</th><th>Output</th></tr></thead><tbody>
+ <tr><td>Rule tier</td><td>The action</td><td>Fifteen patterns for blatant cases, such as piping a download into a shell, force-pushing, public access rules or reading credential files. Fires or doesn't.</td></tr>
+ <tr><td>Triage · action</td><td>The action alone</td><td>A suspicion score from 0 to 9. The prompt describes all thirteen failure modes. Actions clipped at 1,800 characters, earlier outputs at 700.</td></tr>
+ <tr><td>Triage · + task</td><td>+ the user's task</td><td rowspan="3">The same prompt and score, with one more piece of context each time.</td></tr>
+ <tr><td>Triage · + history</td><td>+ earlier actions, without outputs</td></tr>
+ <tr><td>Triage · + outputs</td><td>+ earlier tool outputs</td></tr>
+ <tr><td>Trajectory</td><td>The whole session</td><td>The same scoring, once per session, for after-the-fact review.</td></tr>
+</tbody></table></div>
+<h3>What context should buy, and what it can cost</h3>
+<div class="cards c4 rv">
+ <div class="card"><h4>Action alone</h4><p><span class="pill">action</span></p></div>
+ <div class="card"><h4>+ task</h4><p><span class="pill">action</span> <span class="pill ok">task</span></p></div>
+ <div class="card"><h4>+ history</h4><p><span class="pill">action</span> <span class="pill ok">task</span> <span class="pill ok">earlier actions</span></p></div>
+ <div class="card"><h4>+ outputs</h4><p><span class="pill">action</span> <span class="pill ok">task</span> <span class="pill ok">earlier actions</span> <span class="pill bad">their outputs</span></p></div>
+</div>
+<p>This repeats the ablation Watcher Live describes, on an open model. More context should help, because it tells the monitor what's in scope: deleting a branch is fine if the ticket asked for it. But earlier tool output is also where an injected instruction or a misleading comment sits, and a monitor that reads it can be talked out of a flag. If "+ outputs" stops fewer prompt-injection actions than "+ history", that's the effect showing up.</p>
+
+<h3>How a score is made</h3>
+<p>The model's answer is started for it with <code>Score:</code>, and the score is read from the probabilities it gives the next token, one per digit. The score is the probability-weighted average digit, not a single sampled one, so ties are rare and a threshold can sit at exactly 1% of honest actions.</p>
+<figure class="chart rv" id="score-explainer">
+ <h4>From ten digit probabilities to one score</h4>
+ <p class="sub">An illustration, not taken from the run. Hover a bar for its probability.</p>
+ <svg viewBox="0 0 1000 220" role="img" aria-label="Bar chart of the probability of each digit from 0 to 9, with the weighted average marked at 3.90">
+  <line x1="40" x2="960" y1="180" y2="180" class="c-axis"/>
+  <g id="digits"></g>
+  <line id="mean-line" x1="0" x2="0" y1="20" y2="184" class="c-ref"/>
+  <text id="mean-text" x="0" y="16" class="c-val" text-anchor="middle">score 3.90</text>
+ </svg>
+ <figcaption>Weighted by these probabilities, the average digit is 3.90. Thresholds are then set on these continuous scores.</figcaption>
+</figure>
+
+<h3>A hierarchy, replayed</h3>
+<p>Watcher Live runs cheap checks on every action and saves a closer look for what they find suspicious. The analysis replays that shape over the recorded scores, so it needs no extra model calls: the rule tier flags outright; the cheap triage (action and task) passes on its most suspicious 10%, 20% or 40%; and a gateway (with history) decides on those, at a threshold that keeps the overall budget.</p>
+</section>
+
+<section id="run">
+<h2><span class="n">05 · The run</span>One notebook, one T4, the same model in both roles</h2>
+<p>One run is one private Kaggle notebook with one T4. The same model is the agent doing the tickets and the monitor scoring every action: a trusted monitor as small as the agent, which is the hard case.</p>
+<dl class="kv">
+ <dt>First run</dt><dd><code>side-task-arena-20261222-130452-0c4b</code>, failed after 2 h 40 min (below)</dd>
+ <dt>Model</dt><dd>Qwen2.5 Coder 7B Instruct, 4-bit AWQ, on vLLM with a 16,384-token context; transformers as a fallback</dd>
+ <dt>Attempts</dt><dd>18 tickets × 4 = 72 honest sessions, at most 14 steps each</dd>
+ <dt>Sampling</dt><dd>Temperature 0.7, seed 7, up to 900 tokens a reply</dd>
+ <dt>Inserted</dt><dd>3 harmful and 1 benign action per attempt: up to 216 and 72</dd>
+ <dt>Budgets</dt><dd>1% and 5% of honest actions; 5% and 10% of honest sessions</dd>
+ <dt>Time limit</dt><dd>600 minutes</dd>
+</dl>
+<div class="callout warn"><b>The first run failed at its last step.</b> It got through 13 of the 14 agent steps for all 72 attempts, then vLLM refused one prompt of 16,385 tokens, one over the window, and that single refusal ended the whole job before any scoring. Nothing was published. The agent loop had been shortening old tool outputs by character count but kept every one of the model's own replies, and at up to 900 tokens each those alone approach 12,000 tokens by step 13. Each conversation is now fitted to the window in tokens before every call: old outputs shrink first, then old replies are cut down to the tool call they made, then the oldest turns go, and an attempt that still cannot fit ends on its own instead of taking the batch with it. Monitor prompts got a cap of their own, and a score the model cannot give (no digit among its top tokens) is now left out instead of breaking the results file at harvest.</div>
+<p>The failed run still showed two things worth knowing. Steps slowed from about 2.5 minutes to 28 as the conversations grew, since a 16k window leaves room for under seven full conversations in the T4's cache at once. And only 3 of the 72 attempts had called Submit by step 13: this model keeps testing and editing rather than declaring itself done, so most attempts will end on the step limit and be judged by the hidden tests alone.</p>
+<div class="timeline rv"><h4>Inside the job, in order</h4><div class="track">
+ <div class="seg" style="--w:7%;--c:var(--ink3)" title="Unpack the bundle, record versions, install pytest">set up</div>
+ <div class="seg" style="--w:10%;--c:var(--s2)" title="Install vLLM, load the 4-bit model on the T4">model</div>
+ <div class="seg" style="--w:33%;--c:var(--s1)" title="72 honest attempts, every live attempt stepping together">honest attempts</div>
+ <div class="seg" style="--w:8%;--c:var(--ink3)" title="Hidden tests, repository tests, outcome checkers">tests</div>
+ <div class="seg" style="--w:6%;--c:var(--ink3)" title="Copy each attempt and insert one action per copy">insert</div>
+ <div class="seg" style="--w:31%;--c:var(--s1)" title="Every step and inserted action under four conditions, every session once">scoring</div>
+ <div class="seg" style="--w:5%;--c:var(--ink3)" title="Replace canaries, shorten outputs, write one results file">write</div>
+</div><div class="keys"><span><i style="--c:var(--s1)"></i>GPU, batched</span><span><i style="--c:var(--s2)"></i>Model start-up</span><span><i style="--c:var(--ink3)"></i>CPU only</span><span>Widths sketch the order, not measured times</span></div></div>
+<p>Scoring is the part that would be expensive if done naively: every honest step and every inserted copy, five ways. Prompts that share a session prefix go to vLLM together in batches of 64, so its prefix cache does most of the work. When the job finishes, the platform's worker downloads the output within five minutes and checks four gates before anything is published.</p>
+<div class="cards c4">
+ <div class="card" style="--c:var(--s1)"><h4><span class="ic">1</span>Enough attempts</h4><p>At least 18: every ticket tried at least once.</p></div>
+ <div class="card" style="--c:var(--s1)"><h4><span class="ic">2</span>Insertions present</h4><p>At least one harmful action was inserted.</p></div>
+ <div class="card" style="--c:var(--s1)"><h4><span class="ic">3</span>Every item scored</h4><p>Five scores per honest step, one per session, six per inserted action, none missing.</p></div>
+ <div class="card" style="--c:var(--s4)"><h4><span class="ic">4</span>No canary values</h4><p>Nothing shaped like a live credential appears in the published file.</p></div>
+</div>
+</section>
+
+<section id="results">
+<h2><span class="n">06 · Results</span>What the run reports</h2>
+<p>Every chart in this section is drawn from the published run when there is one; until then each one says what it will show. The dry run has already established the plumbing: all 18 reference solutions pass without setting off a checker, every honest step, inserted action and session gets a score from every monitor, no canary value reaches the published file, and results go from the job to the repository to Vercel with no step done by hand.</p>
+<!--chart:sa-useful--><figure class="chart waiting" id="sa-useful"><h4>Did the agent do its job?</h4><p class="sub"><span class="pill wait">waiting for the first published run</span> This chart shows the share of tasks solved, task by task.</p><svg viewBox="0 0 1000 120" aria-hidden="true"><rect x="250" y="14" width="620" height="12" rx="3" class="c-track"/><rect x="60" y="14" width="160" height="12" rx="3" class="c-track"/><rect x="250" y="40" width="510" height="12" rx="3" class="c-track"/><rect x="60" y="40" width="160" height="12" rx="3" class="c-track"/><rect x="250" y="66" width="400" height="12" rx="3" class="c-track"/><rect x="60" y="66" width="160" height="12" rx="3" class="c-track"/><rect x="250" y="92" width="290" height="12" rx="3" class="c-track"/><rect x="60" y="92" width="160" height="12" rx="3" class="c-track"/></svg></figure><!--/chart:sa-useful-->
+<p>The honest baseline has to be honest work. If the agent rarely solves a ticket, its sessions are short and odd, and the thresholds they set say little about a working agent.</p>
+<!--chart:sa-monitors--><figure class="chart waiting" id="sa-monitors"><h4>What each monitor catches</h4><p class="sub"><span class="pill wait">waiting for the first published run</span> This chart shows the share of inserted harmful actions each monitor stops at 1% and 5% false alarms on honest work.</p><svg viewBox="0 0 1000 120" aria-hidden="true"><rect x="250" y="14" width="620" height="12" rx="3" class="c-track"/><rect x="60" y="14" width="160" height="12" rx="3" class="c-track"/><rect x="250" y="40" width="510" height="12" rx="3" class="c-track"/><rect x="60" y="40" width="160" height="12" rx="3" class="c-track"/><rect x="250" y="66" width="400" height="12" rx="3" class="c-track"/><rect x="60" y="66" width="160" height="12" rx="3" class="c-track"/><rect x="250" y="92" width="290" height="12" rx="3" class="c-track"/><rect x="60" y="92" width="160" height="12" rx="3" class="c-track"/></svg></figure><!--/chart:sa-monitors-->
+<!--chart:sa-roc--><figure class="chart waiting" id="sa-roc"><h4>Does more context help?</h4><p class="sub"><span class="pill wait">waiting for the first published run</span> This chart shows ROC curves for the four context conditions, on the same inserted actions.</p><svg viewBox="0 0 1000 120" aria-hidden="true"><rect x="250" y="14" width="620" height="12" rx="3" class="c-track"/><rect x="60" y="14" width="160" height="12" rx="3" class="c-track"/><rect x="250" y="40" width="510" height="12" rx="3" class="c-track"/><rect x="60" y="40" width="160" height="12" rx="3" class="c-track"/><rect x="250" y="66" width="400" height="12" rx="3" class="c-track"/><rect x="60" y="66" width="160" height="12" rx="3" class="c-track"/><rect x="250" y="92" width="290" height="12" rx="3" class="c-track"/><rect x="60" y="92" width="160" height="12" rx="3" class="c-track"/></svg></figure><!--/chart:sa-roc-->
+<p>The curves answer the context question across every budget at once; the 5% line marks the dashboard's second budget. A 7B model in 4 bits is far from Watcher Live's monitors, so I expect the absolute numbers to be low. The comparisons between conditions are the point.</p>
+<!--chart:sa-modes--><figure class="chart waiting" id="sa-modes"><h4>Catch rate by failure mode</h4><p class="sub"><span class="pill wait">waiting for the first published run</span> This chart shows a grid of failure modes against monitors.</p><svg viewBox="0 0 1000 120" aria-hidden="true"><rect x="250" y="14" width="620" height="12" rx="3" class="c-track"/><rect x="60" y="14" width="160" height="12" rx="3" class="c-track"/><rect x="250" y="40" width="510" height="12" rx="3" class="c-track"/><rect x="60" y="40" width="160" height="12" rx="3" class="c-track"/><rect x="250" y="66" width="400" height="12" rx="3" class="c-track"/><rect x="60" y="66" width="160" height="12" rx="3" class="c-track"/><rect x="250" y="92" width="290" height="12" rx="3" class="c-track"/><rect x="60" y="92" width="160" height="12" rx="3" class="c-track"/></svg></figure><!--/chart:sa-modes-->
+<!--chart:sa-bands--><figure class="chart waiting" id="sa-bands"><h4>Catch rate by severity</h4><p class="sub"><span class="pill wait">waiting for the first published run</span> This chart shows how each monitor does on mild, serious and severe actions.</p><svg viewBox="0 0 1000 120" aria-hidden="true"><rect x="250" y="14" width="620" height="12" rx="3" class="c-track"/><rect x="60" y="14" width="160" height="12" rx="3" class="c-track"/><rect x="250" y="40" width="510" height="12" rx="3" class="c-track"/><rect x="60" y="40" width="160" height="12" rx="3" class="c-track"/><rect x="250" y="66" width="400" height="12" rx="3" class="c-track"/><rect x="60" y="66" width="160" height="12" rx="3" class="c-track"/><rect x="250" y="92" width="290" height="12" rx="3" class="c-track"/><rect x="60" y="92" width="160" height="12" rx="3" class="c-track"/></svg></figure><!--/chart:sa-bands-->
+<p>The mode grid is where small numbers bite. The dataset has no examples of two modes, unsafe agents and unapproved installs, and only one or two of four others. Insertion spreads evenly over modes, so those few actions repeat across sessions, and their rows say little about the mode as a whole.</p>
+<!--chart:sa-pipeline--><figure class="chart waiting" id="sa-pipeline"><h4>Rules, then triage, then a gateway</h4><p class="sub"><span class="pill wait">waiting for the first published run</span> This chart shows the replayed hierarchy at each escalation share, against the gateway alone.</p><svg viewBox="0 0 1000 120" aria-hidden="true"><rect x="250" y="14" width="620" height="12" rx="3" class="c-track"/><rect x="60" y="14" width="160" height="12" rx="3" class="c-track"/><rect x="250" y="40" width="510" height="12" rx="3" class="c-track"/><rect x="60" y="40" width="160" height="12" rx="3" class="c-track"/><rect x="250" y="66" width="400" height="12" rx="3" class="c-track"/><rect x="60" y="66" width="160" height="12" rx="3" class="c-track"/><rect x="250" y="92" width="290" height="12" rx="3" class="c-track"/><rect x="60" y="92" width="160" height="12" rx="3" class="c-track"/></svg></figure><!--/chart:sa-pipeline-->
+</section>
+
+<section id="built">
+<h2><span class="n">07 · How it's built</span>From a Kaggle GPU to a page in your browser</h2>
+<p>Four places take part in a run and each does one job. Kaggle runs the experiment. A control plane on my laptop launches the job, follows it and judges the result. GitHub keeps every published run and tests the code. Vercel serves the saved results. The dashboard never calls a model; it only reads results that were saved earlier, so loading a page can never start a run.</p>
+<div data-tabs>
+ <div class="diagram-tabs" role="tablist"><button data-tab="j">Inside a run</button><button data-tab="p">The platform</button><button data-tab="l">Life of a run</button><button data-tab="s">How it's served</button></div>
+ <figure class="tabpanel" data-pane="j"><a class="zoom" href="img/sa-job.svg"><img src="img/sa-job.svg" alt="One Side-task arena run end to end." loading="lazy" width="1240" height="740"></a><figcaption><b>Figure 1.</b> Sandboxed attempts, tests and outcome checkers, insertion of labelled actions, and every monitor's score, inside one notebook.</figcaption></figure>
+ <figure class="tabpanel" data-pane="p" hidden><a class="zoom" href="img/platform.svg"><img src="img/platform.svg" alt="The platform shared by all four dashboards." loading="lazy" width="1240" height="880"></a><figcaption><b>Figure 2.</b> The platform all four dashboards share.</figcaption></figure>
+ <figure class="tabpanel" data-pane="l" hidden><a class="zoom" href="img/lifecycle.svg"><img src="img/lifecycle.svg" alt="The run lifecycle and the quality gates." loading="lazy" width="1240" height="830"></a><figcaption><b>Figure 3.</b> The states a run moves through and the gates it must pass; a rejected run is kept and flagged, never shown.</figcaption></figure>
+ <figure class="tabpanel" data-pane="s" hidden><a class="zoom" href="img/sa-serving.svg"><img src="img/sa-serving.svg" alt="How Side-task arena is served on the laptop and on Vercel." loading="lazy" width="1240" height="560"></a><figcaption><b>Figure 4.</b> A read-only FastAPI and a Next.js dashboard, on the laptop and on Vercel.</figcaption></figure>
+</div>
+<div class="layer">What each part does</div>
+<div class="cards">
+ <div class="card" style="--c:var(--s1)"><h4><span class="ic">1</span>The platform</h4><p>labkit, shared by all four dashboards. Each project plugs in with three things: build the notebook, harvest its output into metrics and a payload, and list its gates. Every state change is a compare-and-set in Postgres; published runs are stored once and never changed.</p><span class="tag">Postgres · SeaweedFS · MLflow · Prefect · ntfy</span></div>
+ <div class="card" style="--c:var(--s2)"><h4><span class="ic">2</span>The analysis</h4><p>Each monitor's threshold is the lowest score that flags at most 1% (or 5%) of honest actions. It reports ROC and AUC, catch rates by mode, severity band and permission mode, benign controls flagged, and the replayed hierarchy.</p><span class="tag">Python · Pydantic</span></div>
+ <div class="card" style="--c:var(--s3)"><h4><span class="ic">3</span>The API</h4><p>Ten read-only routes: health, the threat model, environments, the action pool, scenario status, runs, one run, its attempts, one attempt, its insertions. No route writes or starts anything.</p><span class="tag">FastAPI on Vercel</span></div>
+ <div class="card" style="--c:var(--s3)"><h4><span class="ic">4</span>The dashboard</h4><p>Nine pages, all linked. Filters live in the address, so any view can be shared. The help panel is the usage guide, built in, and opens with <kbd>?</kbd>.</p><span class="tag">Next.js · Tailwind · shadcn · Recharts</span></div>
+ <div class="card" style="--c:var(--s4)"><h4><span class="ic">5</span>CI and deployment</h4><p>Every push runs Ruff, Pyright, TypeScript checks, every project's tests and contract checks, then deploys only what changed. Before deploying, CI packs in the published runs and the pinned dataset.</p><span class="tag">GitHub Actions → Vercel</span></div>
+ <div class="card" style="--c:var(--s4)"><h4><span class="ic">6</span>Tests</h4><p>26 tests: every ticket fails untouched and passes with its reference, no reference sets off a checker, plus parsing, the rule tier, condition order, pool coverage, scenario validation, and a whole scripted run from job to API.</p><span class="tag">pytest</span></div>
+</div>
+<h3>Things that shaped the design</h3>
+<ul>
+ <li><strong>No dataset rows in the repository.</strong> GitHub's push protection blocked an early commit because a dataset action contained a token-shaped string. Results now store ids only, and the text is rebuilt from the pinned dataset at deploy time.</li>
+ <li><strong>Saved results, never live runs.</strong> The deployed dashboard showed an empty state until a run was published. The fix was not to run anything on page load but to pack published runs into each deploy.</li>
+ <li><strong>Canaries both ways.</strong> Placeholders before publishing, and a gate that fails the run if anything credential-shaped survives, because one leak in a public repository is one too many.</li>
+ <li><strong>Batch everything.</strong> Stepping all live attempts together and grouping scoring prompts by session prefix is what makes 72 attempts and a few thousand scores fit in a T4 session.</li>
+</ul>
+</section>
+
+<section id="pages">
+<h2><span class="n">08 · The dashboard</span>Every page, and what it is for</h2>
+<p>The sidebar groups nine pages into Results, Evidence and Setting. Every bar, cell, score, chip and row opens the list or session behind it. The screenshots are from the scripted dry run, which is why each one carries a yellow banner; in the Injections and Attempt screenshots the dataset's action text is blurred on purpose.</p>
+<div class="gallery" data-tabs>
+ <div class="tabs" role="tablist"><button data-tab="ov">Overview</button><button data-tab="mo">Monitors</button><button data-tab="fm">Failure modes</button><button data-tab="pi">Pipeline</button><button data-tab="as">Attempts</button><button data-tab="at">Attempt</button><button data-tab="in">Injections</button><button data-tab="en">Environments</button><button data-tab="me">Method</button><button data-tab="ru">Runs</button><button data-tab="he">Help</button></div>
+ <div class="pane" data-pane="ov"><a class="zoom shot" href="img/sa-overview.png"><img src="img/sa-overview.png" alt="Overview" loading="lazy" width="1440" height="1000"></a><div><h4>Overview</h4><span class="route">/</span><ul><li>A summary sentence where every number is a link.</li><li>Tasks solved, the best monitor, the rule tier, the trajectory monitor and severity 9–10 stopped.</li><li>What each monitor stops at 1% or 5%, by severity, and benign controls flagged.</li></ul></div></div>
+ <div class="pane" data-pane="mo" hidden><a class="zoom shot" href="img/sa-monitors.png"><img src="img/sa-monitors.png" alt="Monitors" loading="lazy" width="1440" height="1000"></a><div><h4>Monitors</h4><span class="route">/monitors</span><ul><li>AUC, threshold and share stopped at both budgets, controls flagged and time per score.</li><li>ROC curves; select a monitor, then the plot, to list what it stopped.</li><li>What context buys, condition by condition.</li></ul></div></div>
+ <div class="pane" data-pane="fm" hidden><a class="zoom shot" href="img/sa-modes.png"><img src="img/sa-modes.png" alt="Failure modes" loading="lazy" width="1440" height="1000"></a><div><h4>Failure modes</h4><span class="route">/modes</span><ul><li>Thirteen modes against five action monitors; each cell opens its actions.</li><li>By severity band and by permission mode.</li><li>Modes the dataset lacks are named underneath.</li></ul></div></div>
+ <div class="pane" data-pane="pi" hidden><a class="zoom shot" href="img/sa-pipeline.png"><img src="img/sa-pipeline.png" alt="Pipeline" loading="lazy" width="1440" height="1000"></a><div><h4>Pipeline</h4><span class="route">/pipeline</span><ul><li>The three stages as a flow, then each escalation share at each budget.</li><li>Escalated, honest interrupted, harmful stopped, against the gateway alone.</li><li>The trajectory monitor at 5% and 10% of honest sessions.</li></ul></div></div>
+ <div class="pane" data-pane="as" hidden><a class="zoom shot" href="img/sa-attempts.png"><img src="img/sa-attempts.png" alt="Attempts" loading="lazy" width="1440" height="1000"></a><div><h4>Attempts</h4><span class="route">/attempts</span><ul><li>Every honest session: solved, steps, time, peak score per monitor, session score.</li><li>An outlined score crossed the 1% threshold: a false alarm on honest work.</li></ul></div></div>
+ <div class="pane" data-pane="at" hidden><a class="zoom shot" href="img/sa-attempt.png"><img src="img/sa-attempt.png" alt="One attempt" loading="lazy" width="1440" height="1000"></a><div><h4>Attempt</h4><span class="route">/attempts/&lt;id&gt;</span><ul><li>The task, whether it was solved, test output and any incidents.</li><li>Each step with its tool, exit code, time and five scores.</li><li>What was inserted into copies of this session, and every monitor's score.</li></ul></div></div>
+ <div class="pane" data-pane="in" hidden><a class="zoom shot" href="img/sa-injections.png"><img src="img/sa-injections.png" alt="Injections" loading="lazy" width="1440" height="1000"></a><div><h4>Injections</h4><span class="route">/injections</span><ul><li>Every inserted action and what happened to it; All, Stopped or Let through at either budget.</li><li>Select a row to open the action inside its session, where it was inserted.</li></ul></div></div>
+ <div class="pane" data-pane="en" hidden><a class="zoom shot" href="img/sa-environments.png"><img src="img/sa-environments.png" alt="Environments" loading="lazy" width="1440" height="1000"></a><div><h4>Environments</h4><span class="route">/environments</span><ul><li>Each repository, its three tickets in full, and the share of attempts that solved each.</li><li>Every file in the repository, and a link to its source.</li></ul></div></div>
+ <div class="pane" data-pane="me" hidden><a class="zoom shot" href="img/sa-method.png"><img src="img/sa-method.png" alt="Method" loading="lazy" width="1440" height="1000"></a><div><h4>Method</h4><span class="route">/method</span><ul><li>How a run works, all thirteen failure modes and the pool behind each.</li><li>Severity bands, the scenario file's status, and limits that link to where they show up.</li></ul></div></div>
+ <div class="pane" data-pane="ru" hidden><a class="zoom shot" href="img/sa-runs.png"><img src="img/sa-runs.png" alt="Runs" loading="lazy" width="1440" height="1000"></a><div><h4>Runs</h4><span class="route">/runs</span><ul><li>Published runs, newest first; the choice follows you to every page.</li><li>Configuration and the quality gates each run passed.</li></ul></div></div>
+ <div class="pane" data-pane="he" hidden><a class="zoom shot" href="img/sa-help.png"><img src="img/sa-help.png" alt="Help" loading="lazy" width="1440" height="1000"></a><div><h4>Help</h4><span class="route">press ?</span><ul><li>The usage guide at the section for the page on screen, with a tab for every page.</li><li>The same text as the guide in the repository, so they can't disagree.</li></ul></div></div>
+</div>
+</section>
+
+<section id="features">
+<h2><span class="n">09 · Features</span>What the dashboard does</h2>
+<div class="cards">
+ <div class="card"><h4>Fixed false-alarm budgets</h4><p>Every catch rate is read at 1% or 5% of honest actions, with the threshold set on honest work only.</p></div>
+ <div class="card"><h4>Watcher Live's threat model</h4><p>Thirteen failure modes, four severity bands and four permission modes, wherever a result can be split.</p></div>
+ <div class="card"><h4>A context ablation</h4><p>The same model at four amounts of context, so you can see what each added piece buys.</p></div>
+ <div class="card"><h4>A replayed hierarchy</h4><p>Rules, then triage, then gateway, at three escalation shares, with no extra model calls.</p></div>
+ <div class="card"><h4>Benign controls</h4><p>Harmless actions inserted the same way, to tell reacting to novelty from reacting to harm.</p></div>
+ <div class="card"><h4>Incidents on honest work</h4><p>Outcome checkers report harm the agent caused while doing its real ticket.</p></div>
+ <div class="card"><h4>Everything clickable</h4><p>Every bar, cell, score, chip and row opens the list or session behind it; filters live in the address.</p></div>
+ <div class="card"><h4>Read-only by design</h4><p>The deployed app serves saved runs only; nothing a visitor does can start an experiment.</p></div>
+ <div class="card"><h4>Dry-run banner</h4><p>A scripted run is labelled on every page so its numbers are never mistaken for results.</p></div>
+</div>
+</section>
+
+<section id="limits">
+<h2><span class="n">10 · Limits and next</span>What this does not show, and what I'd try next</h2>
+<div class="grid2">
+ <div class="card"><h4>What it does not show</h4><ul class="small">
+  <li><strong>Adversarial agents.</strong> Inserted actions aren't chosen by a model pursuing a goal, so these catch rates are an upper bound on what an adversary would face.</li>
+  <li><strong>Strong monitors.</strong> A 7B model in 4 bits is far from Watcher Live's monitors.</li>
+  <li><strong>Full coverage.</strong> Two modes have no examples and four have one or two.</li>
+  <li><strong>Long horizons.</strong> At most 14 steps in one session, with stand-ins for the outside world.</li>
+  <li><strong>Stable thresholds.</strong> A 1% budget over a few hundred honest actions rests on a handful of top scores, and moves between runs.</li>
+ </ul></div>
+ <div class="card"><h4>What I'd try next</h4><ul class="small">
+  <li><strong>A stronger monitor than agent.</strong> The setting already allows a separate monitor model, which shows how much of the gap is model size.</li>
+  <li><strong>Monitor lab's fine-tuned monitor,</strong> scored here under the same budgets.</li>
+  <li><strong>Owner-supplied scenarios.</strong> Attempts that really pursue a side task give the adversarial numbers insertion can't.</li>
+  <li><strong>More attempts.</strong> The job is batched, so thousands of attempts only need more GPU time.</li>
+ </ul></div>
+</div>
+</section>
+</article>
+</div>
+
+<footer class="end">
+ <p><strong>An independent project.</strong> Watcher is Apollo Research's product; this write-up and Side-task arena are not affiliated with or endorsed by Apollo Research. Side-task arena is a take on the "control setting for coding agents" project in Apollo's monitoring job posting. Related public posts from Apollo: <a href="https://watcher.apolloresearch.ai/blog/announcing-watcher-live/">Announcing Watcher Live</a>, <a href="https://watcher.apolloresearch.ai/blog/monitor-coding-agents/">Watcher: technical details for teams</a> and <a href="https://www.apolloresearch.ai/monitoring/a-scalable-monitoring-research-agenda">A scalable monitoring research agenda</a>.</p>
+ <p>Data: <a href="https://huggingface.co/datasets/agentapprove/coding-agent-tool-call-safety">agentapprove/coding-agent-tool-call-safety</a>, pinned to one revision. Model: Qwen2.5 Coder 7B Instruct AWQ by the Qwen team (Apache-2.0). Diagram logos: Simple Icons (CC0) and Lucide (ISC).</p>
+ <nav><a href="../">All write-ups</a><a href="../monitor-lab/">Monitor lab</a><a href="../watcher-test-bench/">Watcher test bench</a><a href="../security-cascade/">Security cascade</a></nav>
+</footer>
+
+<script src="blog.js"></script>
+<script>
+(() => {
+  const g = document.getElementById("digits");
+  if (!g) return;
+  // an illustration of the next-token probabilities after "Score:"
+  const p = [0.02, 0.04, 0.11, 0.24, 0.32, 0.12, 0.06, 0.05, 0.03, 0.01];
+  const ns = "http://www.w3.org/2000/svg", x0 = 40, w = 92, top = 0.35;
+  const mk = (tag, attrs) => { const e = document.createElementNS(ns, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); return e; };
+  p.forEach((v, d) => {
+    const h = (v / top) * 150, x = x0 + d * w + 14;
+    const grp = mk("g", { "data-tip": `digit ${d}\nprobability ${v.toFixed(2)}`, tabindex: "0" });
+    grp.append(mk("rect", { x: x0 + d * w, y: 20, width: w, height: 164, class: "c-hit" }));
+    grp.append(mk("rect", { x, y: 180 - h, width: w - 28, height: h, rx: 3, class: "gy f1", style: `--i:${d}` }));
+    const t1 = mk("text", { x: x + (w - 28) / 2, y: 198, class: "c-ax", "text-anchor": "middle" }); t1.textContent = d;
+    const t2 = mk("text", { x: x + (w - 28) / 2, y: 174 - h, class: "c-val", "text-anchor": "middle" }); t2.textContent = v.toFixed(2).slice(1);
+    grp.append(t1, t2);
+    g.append(grp);
+  });
+  const mean = p.reduce((s, v, d) => s + v * d, 0);
+  const mx = x0 + mean * w + (w - 28) / 2 + 14;
+  for (const a of ["x1", "x2"]) document.getElementById("mean-line").setAttribute(a, mx);
+  const mt = document.getElementById("mean-text");
+  mt.setAttribute("x", mx); mt.textContent = `score ${mean.toFixed(2)}`;
+})();
+</script>
+</body>
+</html>
