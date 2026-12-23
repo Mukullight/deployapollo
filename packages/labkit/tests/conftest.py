@@ -11,7 +11,8 @@ import pytest
 from pydantic import BaseModel
 
 from labkit.adapter import Backfill, GateResult, JobBundle, RunResult
-from labkit.kaggle import KernelStatus
+from labkit.archive import LocalArchive
+from labkit.kaggle import KaggleError, KernelStatus
 from labkit.manifest import RunManifest, stable_hash
 from labkit.notify import LogNotifier
 from labkit.orchestrator import Orchestrator
@@ -79,6 +80,7 @@ class FakeRunner:
 
     statuses: dict[str, KernelStatus] = field(default_factory=dict)
     outputs: dict[str, dict[str, Any]] = field(default_factory=dict)
+    files: dict[str, dict[str, str]] = field(default_factory=dict)  # other output files, e.g. a crashed job's log
     submitted: list[str] = field(default_factory=list)
 
     def submit(self, slug: str, bundle: JobBundle) -> str:
@@ -90,9 +92,15 @@ class FakeRunner:
         return self.statuses[slug]
 
     def download(self, slug: str, dest: Path) -> list[Path]:
+        if slug not in self.outputs and slug not in self.files:
+            raise KaggleError(f"{slug} has no output")
         dest.mkdir(parents=True, exist_ok=True)
-        (dest / "results.json").write_text(json.dumps(self.outputs[slug]))
-        return [dest / "results.json"]
+        if slug in self.outputs:
+            (dest / "results.json").write_text(json.dumps(self.outputs[slug]))
+        for name, text in self.files.get(slug, {}).items():
+            (dest / name).parent.mkdir(parents=True, exist_ok=True)
+            (dest / name).write_text(text)
+        return sorted(p for p in dest.rglob("*") if p.is_file())
 
 
 @pytest.fixture
@@ -109,6 +117,7 @@ def make(tmp_path: Path):
             adapters={"toy": adapter or ToyAdapter()},
             repo_root=tmp_path,
             work_dir=tmp_path / "work",
+            archive=LocalArchive(tmp_path / "archive"),
         )
         return orchestrator, runner
 

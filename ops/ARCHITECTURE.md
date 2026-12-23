@@ -76,6 +76,12 @@ Each project's write-up and README add two more: what happens inside one of its 
    GitHub token, passed to child processes only through environment variables, never argv. GitHub Actions holds
    the Vercel token.
 10. **Reproducibility.** `uv.lock`, `package-lock.json`, pinned images, and the git SHA in every manifest.
+11. **A local copy of every run.** Nothing on Kaggle outlives its session, so every run that ends (published,
+    rejected, crashed, cancelled or past its deadline) is downloaded into `archive/<project>/<run_id>/` on the laptop
+    (git-ignored; `LABKIT_ARCHIVE_DIR` moves it): `output/` as Kaggle kept it, `manifest.json`, a readable
+    `run.yaml`, `history.json`, the job's progress in `events.jsonl` and each status the worker saw in
+    `status.jsonl`. The worker writes there through a bind mount; `labkit archive RUN_ID` (or `--all`) fetches any
+    run again. A crashed run's outputs also go to the store, so nothing it saved depends on the laptop alone.
 
 ## Running it
 

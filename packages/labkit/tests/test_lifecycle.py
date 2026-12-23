@@ -229,3 +229,54 @@ def test_republish_reharvests_stored_outputs(make, tmp_path: Path):
 
     with pytest.raises(ValueError, match="not published"):
         orchestrator.republish("toy-unknown", "nope")
+
+
+def test_every_ended_run_is_kept_locally(make, tmp_path: Path):
+    orchestrator, runner = make()
+    good = orchestrator.launch("toy", {}).run_id
+    crashed = orchestrator.launch("toy", {}).run_id
+    runner.statuses[good] = KernelStatus.COMPLETE
+    runner.outputs[good] = GOOD
+    runner.statuses[crashed] = KernelStatus.ERROR
+    runner.files[crashed] = {
+        "failure.json": '{"error": "boom"}',
+        "run/agent.json": '{"step": 13}',
+        "job.log": '[{"data": "@@{\\"kind\\": \\"agent_step\\", \\"step\\": 13}\\n"}]',
+    }
+    assert orchestrator.reconcile() == {good: "published", crashed: "failed"}
+
+    kept = tmp_path / "archive" / "toy" / crashed
+    assert json.loads((kept / "output" / "run" / "agent.json").read_text()) == {"step": 13}
+    assert (kept / "output" / "failure.json").exists() and (kept / "manifest.json").exists()
+    assert "state: failed" in (kept / "run.yaml").read_text()
+    assert [json.loads(line)["kaggle"] for line in (kept / "status.jsonl").read_text().splitlines()] == ["error"]
+    assert json.loads((kept / "events.jsonl").read_text().splitlines()[0])["step"] == 13
+    assert [e["to"] for e in json.loads((kept / "history.json").read_text())] == ["queued", "failed"]
+    assert orchestrator.store.exists(f"runs/toy/{crashed}/output/run/agent.json")  # and in the object store
+
+    published = tmp_path / "archive" / "toy" / good
+    assert json.loads((published / "output" / "results.json").read_text()) == GOOD
+    assert "state: published" in (published / "run.yaml").read_text()
+
+
+def test_a_run_with_no_outputs_still_fails_cleanly(make, tmp_path: Path):
+    orchestrator, runner = make()
+    run_id = orchestrator.launch("toy", {}).run_id
+    runner.statuses[run_id] = KernelStatus.CANCELLED
+    assert orchestrator.reconcile() == {run_id: "failed"}
+    assert "state: failed" in (tmp_path / "archive" / "toy" / run_id / "run.yaml").read_text()
+    assert any("outputs not downloaded" in e.message for e in orchestrator.registry.events(run_id))
+
+
+def test_archive_run_fetches_a_past_run_again(make, tmp_path: Path):
+    orchestrator, runner = make()
+    run_id = orchestrator.launch("toy", {}).run_id
+    runner.statuses[run_id] = KernelStatus.COMPLETE
+    runner.outputs[run_id] = GOOD
+    orchestrator.reconcile()
+    folder = tmp_path / "archive" / "toy" / run_id
+    import shutil
+
+    shutil.rmtree(folder)
+    assert orchestrator.archive_run(run_id) == folder
+    assert json.loads((folder / "output" / "results.json").read_text()) == GOOD  # from the store, not Kaggle

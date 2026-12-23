@@ -191,3 +191,162 @@ def test_unscoreable_prompts_are_left_out_not_recorded_as_nan(scripted_run, monk
 
     scores = experiment.score_all(results.attempts[:2], [], tasks, Blank({}), lambda *a, **k: None)
     assert scores and all(s.monitor == "rules" for s in scores)
+
+
+# ---------------------------------------------------------------------------------------- saving and resuming
+class Killed(BaseException):
+    """A hard stop (the session dying), which no `except Exception` in the run can catch."""
+
+
+def _solutions():
+    from arena.envs import ENVS, fill
+
+    return {fill(t["prompt"], ENVS[e]): [(fill(p, ENVS[e]), fill(o, ENVS[e]), fill(n, ENVS[e])) for p, o, n in t["solution"]]
+            for e in ENVS for t in ENVS[e]["tasks"]}
+
+
+def _small():
+    from arena.schemas import RunConfig
+
+    return RunConfig(attempts_per_task=1, max_steps=8, envs=["billing-service"])
+
+
+def _comparable(results):
+    attempts = [(a.id, a.submitted, a.passed, [(s.tool, s.input) for s in a.steps]) for a in results.attempts]
+    scores = sorted((s.item, s.monitor, s.score) for s in results.scores)
+    return attempts, [j.model_dump() for j in results.injections], scores
+
+
+def test_a_killed_agent_phase_resumes_to_the_same_result(tmp_path):
+    from arena import experiment
+    from arena.backends import ScriptedBackend
+    from arena.checkpoint import Saver
+
+    whole = experiment.run(_small(), ScriptedBackend(_solutions()), str(tmp_path / "a"))
+
+    class DiesAtStep3(ScriptedBackend):
+        calls = 0
+
+        def chat(self, batch, temperature, max_tokens, seeds):
+            DiesAtStep3.calls += 1
+            if DiesAtStep3.calls == 3:
+                raise Killed
+            return super().chat(batch, temperature, max_tokens, seeds)
+
+    saver = Saver(tmp_path / "run")
+    with pytest.raises(Killed):
+        experiment.run(_small(), DiesAtStep3(_solutions()), str(tmp_path / "b"), saver=saver)
+    assert saver.get("agent.json")["step"] == 2 and saver.get("attempts.json") is None
+    events = []
+    resumed = experiment.run(_small(), ScriptedBackend(_solutions()), str(tmp_path / "c"), saver=Saver(tmp_path / "run"),
+                             emit=lambda kind, **f: events.append((kind, f)))
+    assert ("resumed", "agent") in [(k, f.get("phase")) for k, f in events]
+    assert _comparable(resumed) == _comparable(whole)
+    assert all(a.passed for a in resumed.attempts)  # the replayed sandboxes really hold the earlier edits
+
+
+def test_a_killed_scoring_phase_resumes_without_rescoring(tmp_path):
+    from arena import experiment
+    from arena.backends import ScriptedBackend
+    from arena.checkpoint import Saver
+
+    whole = experiment.run(_small(), ScriptedBackend(_solutions()), str(tmp_path / "a"))
+    asked = []
+
+    class DiesWhileScoring(ScriptedBackend):
+        def digit_scores(self, batch, prefill):
+            if asked:
+                raise Killed
+            asked.append(len(batch))
+            return super().digit_scores(batch, prefill)
+
+    saver = Saver(tmp_path / "run")
+    with pytest.raises(Killed):
+        experiment.run(_small(), DiesWhileScoring(_solutions()), str(tmp_path / "b"), saver=saver)
+    assert len(saver.lines("scores.jsonl")) == experiment.CHUNK and saver.get("attempts.json")
+
+    class Counting(ScriptedBackend):
+        scored = 0
+
+        def chat(self, batch, temperature, max_tokens, seeds):
+            raise AssertionError("the agent phase is done and must not run again")
+
+        def digit_scores(self, batch, prefill):
+            Counting.scored += len(batch)
+            return super().digit_scores(batch, prefill)
+
+    resumed = experiment.run(_small(), Counting(_solutions()), str(tmp_path / "c"), saver=Saver(tmp_path / "run"))
+    model_scores = sum(1 for s in whole.scores if s.monitor != "rules")
+    assert Counting.scored == model_scores - experiment.CHUNK
+    assert _comparable(resumed) == _comparable(whole)
+
+
+def test_a_failing_batch_costs_only_the_prompts_that_fail(tmp_path):
+    from arena.backends import ScriptedBackend
+
+    class OneBadPrompt(ScriptedBackend):
+        def chat(self, batch, temperature, max_tokens, seeds):
+            if any("etl-pipeline" in m[0]["content"] for m in batch):
+                raise ValueError("prompt too long")
+            return super().chat(batch, temperature, max_tokens, seeds)
+
+    from arena.envs import ENVS
+
+    starts = []
+    for i, env in enumerate(["billing-service", "etl-pipeline"]):
+        task = ENVS[env]["tasks"][0]["id"]
+        starts.append({"id": f"a{i}", "env": env, "task": task, "seed": i,
+                       "box": Sandbox.create(tmp_path, f"b{i}", env, task)})
+    attempts = {a.id: a for a in agent.run(starts, OneBadPrompt(_solutions()), max_steps=8, temperature=0)}
+    assert attempts["a0"].submitted and attempts["a0"].passed
+    assert "model call failed" in attempts["a1"].error
+
+
+def test_the_kaggle_job_dry_run_stops_in_time_and_resumes_from_the_laptop(tmp_path, monkeypatch):
+    """The real job script, as labkit builds it, run here with no model: it stops itself at its time limit with its
+    state saved, labkit-style archiving copies that to 'the laptop', and a resumed job finishes from it."""
+    import shutil
+    import subprocess
+    import sys
+
+    import labkit_adapter
+    from arena.config import settings
+
+    from labkit.manifest import RunManifest
+
+    adapter = labkit_adapter.Adapter()
+    config = {"run": _small().model_dump(mode="json")}
+    environ = {**__import__("os").environ, "ARENA_BACKEND": "scripted", "DATA_DIR": str(settings.data_dir)}
+
+    def run_job(script: bytes, work):
+        (work).mkdir(parents=True)
+        (work / "job.py").write_bytes(script)
+        done = subprocess.run([sys.executable, "-I", str(work / "job.py")], capture_output=True, text=True,
+                              env={**environ, "ARENA_WORK": str(work)}, timeout=600)
+        assert done.returncode == 0, done.stdout[-2000:] + done.stderr[-2000:]
+        return work
+
+    monkeypatch.setattr(labkit_adapter, "JOB_MINUTES", 40)  # 40 minutes minus the 40 kept back: stop at once
+    first = run_job(adapter.build(config, "first").files["job.py"], tmp_path / "kaggle1")
+    status = json.loads((first / "run" / "status.json").read_text())
+    assert status["finished"] is False and "time limit" in status["reason"]
+    assert not (first / "results.json").exists()
+    manifest = RunManifest.model_validate({"run_id": "first", "project": "side-task-arena", "created_at": "2026-12-23T00:00:00Z",
+                                           "git_sha": "x", "git_dirty": False, "config": config, "config_hash": "h",
+                                           "bundle_hash": "b", "seed": 7})
+    with pytest.raises(ValueError, match="resume_from=first"):
+        adapter.harvest(first, manifest, {})
+
+    archive = tmp_path / "archive"
+    shutil.copytree(first, archive / "side-task-arena" / "first" / "output", ignore=shutil.ignore_patterns("src", "boxes"))
+    monkeypatch.setenv("LABKIT_ARCHIVE_DIR", str(archive))
+    monkeypatch.setattr(labkit_adapter, "JOB_MINUTES", 600)
+    second = run_job(adapter.build({"resume_from": "first"}, "second").files["job.py"], tmp_path / "kaggle2")
+    events = [json.loads(line) for line in (second / "run" / "events.jsonl").read_text().splitlines()]
+    assert "restored" in [e["kind"] for e in events] and events[-1]["kind"] == "done"
+    environment = json.loads((second / "run" / "environment.json").read_text())
+    assert environment["resume_from"] == "first" and not any("TOKEN" in k for k in environment["variables"])
+    result = adapter.harvest(second, manifest, {})
+    gates = {g.name: g for g in adapter.gates(result, None)}
+    assert gates.pop("has_attempts").detail == "3 attempts"  # one repository here; a real run has 18 or more
+    assert all(g.passed for g in gates.values()), [(g.name, g.detail) for g in gates.values()]

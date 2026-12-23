@@ -17,6 +17,7 @@ from pathlib import Path
 from typing import Any
 
 from .adapter import ExperimentAdapter, GateResult, RunResult
+from .archive import LocalArchive
 from .contracts import PublishedRun
 from .gates import standard
 from .kaggle import JobRunner, KaggleError, KernelStatus
@@ -42,6 +43,7 @@ class Orchestrator:
     repo_root: Path
     work_dir: Path
     grace_minutes: int = 60
+    archive: LocalArchive | None = None
 
     # ------------------------------------------------------------------------------------------------ launch
     def launch(self, project: str, config: dict[str, Any]) -> RunManifest:
@@ -93,13 +95,19 @@ class Orchestrator:
             except KaggleError as error:
                 outcomes[row.run_id] = f"status unavailable: {error}"
                 continue
+            if self.archive:
+                self.archive.kaggle_status(row.project, row.run_id, status.value)
             if status == KernelStatus.COMPLETE:
                 outcomes[row.run_id] = self.harvest(row.run_id).value
             elif status in (KernelStatus.ERROR, KernelStatus.CANCELLED):
+                self._salvage(row.run_id)
                 self._fail(row.run_id, f"Kaggle reports {status.value}")
+                self._record(row.run_id)
                 outcomes[row.run_id] = RunState.FAILED.value
             elif row.deadline and moment > _aware(row.deadline):
+                self._salvage(row.run_id)
                 self._fail(row.run_id, f"no result by the deadline {row.deadline:%Y-%m-%d %H:%M} UTC")
+                self._record(row.run_id)
                 outcomes[row.run_id] = RunState.FAILED.value
             elif status == KernelStatus.RUNNING and row.state == RunState.QUEUED.value:
                 self.registry.transition(row.run_id, RunState.RUNNING, "Kaggle started the job")
@@ -121,6 +129,7 @@ class Orchestrator:
         try:
             outputs = output_dir or self._download(manifest)
             self._store_outputs(manifest, outputs)
+            self._keep(manifest, outputs)
             result = adapter.harvest(outputs, manifest, sidecar if sidecar is not None else self._sidecar(manifest))
             gates = standard(adapter, result, self._previous(manifest))
             passed = all(gate.passed or not gate.blocking for gate in gates)
@@ -147,11 +156,70 @@ class Orchestrator:
                     f"labkit: {run_id} rejected",
                     f"Blocking gates failed:\n{failing}\n\nApprove with `labkit approve {run_id}` if this is expected.",
                 )
+            self._record(run_id)
             return state
         except Exception as error:
             log.exception("harvest of %s failed", run_id)
             self._fail(run_id, f"harvest failed: {error}")
+            self._record(run_id)
             return RunState.FAILED
+
+    # ------------------------------------------------------------------------------------------------ local copy
+    def archive_run(self, run_id: str) -> Path:
+        """Download a run's outputs again (from the store if they are there, else from Kaggle) into the archive."""
+        if self.archive is None:
+            raise ValueError("no archive folder is configured (LABKIT_ARCHIVE_DIR)")
+        row = self.registry.get(run_id)
+        if row is None:
+            raise KeyError(run_id)
+        manifest = RunManifest.model_validate(row.manifest)
+        prefix = run_key(manifest.project, run_id, "output/")
+        keys = self.store.list(prefix)
+        if keys:
+            folder = self.work_dir / run_id / "stored"
+            shutil.rmtree(folder, ignore_errors=True)
+            for key in keys:
+                path = folder / key[len(prefix) :]
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_bytes(self.store.get(key))
+        else:
+            folder = self._download(manifest)
+            self._store_outputs(manifest, folder)
+        self._keep(manifest, folder)
+        self._record(run_id)
+        return self.archive.folder(manifest.project, run_id)
+
+    def _salvage(self, run_id: str) -> None:
+        """A run that did not finish still left its outputs on Kaggle (a crash's checkpoints, its log): keep them."""
+        row = self.registry.get(run_id)
+        if row is None:
+            return
+        manifest = RunManifest.model_validate(row.manifest)
+        try:
+            outputs = self._download(manifest)
+            self._store_outputs(manifest, outputs)
+            self._keep(manifest, outputs)
+        except Exception as error:
+            log.warning("could not download the outputs of %s: %s", run_id, error)
+            self.registry.note(run_id, f"outputs not downloaded: {error}"[:500])
+
+    def _keep(self, manifest: RunManifest, outputs: Path) -> None:
+        if self.archive is None:
+            return
+        try:
+            self.archive.save_outputs(manifest.project, manifest.run_id, outputs)
+        except Exception:
+            log.exception("could not archive the outputs of %s", manifest.run_id)
+
+    def _record(self, run_id: str) -> None:
+        if self.archive is None:
+            return
+        try:
+            row = self.registry.get(run_id)
+            if row is not None:
+                self.archive.record(row.project, run_id, row.manifest, row, self.registry.events(run_id))
+        except Exception:
+            log.exception("could not write the archive record of %s", run_id)
 
     def approve(self, run_id: str, reason: str) -> None:
         """Publish a rejected run anyway (a person decided the failing gate is expected)."""

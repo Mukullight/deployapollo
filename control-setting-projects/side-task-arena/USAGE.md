@@ -139,3 +139,20 @@ Network, cloud, database and payment tools in the sandbox are stand-ins that rec
 
 - The runs the platform has published. **Show this run** makes every page show it, and the choice stays in this browser.
 - Below the list: the run's configuration and its quality gates.
+
+## Running it on Kaggle, and when a run stops
+
+A run saves itself as it goes into `run/` in Kaggle's working folder: the agent's state after every step, the
+finished attempts, the inserted actions, each batch of monitor scores, its progress reports and what it ran on
+(versions, GPU; nothing secret). Kaggle keeps that folder when a session ends, however it ends, and labkit copies it
+to `archive/side-task-arena/<run_id>/` on the laptop. A failing model call costs only the attempts whose prompts
+failed, never the run, and the job stops itself 40 minutes before Kaggle's limit with everything saved.
+
+```
+ops/bin/labkit-host.sh launch side-task-arena                                    # a new run
+ops/bin/labkit-host.sh launch side-task-arena --set resume_from=<run_id>         # carry on from a stopped run
+```
+
+A resumed run takes the stopped run's settings, rebuilds each sandbox by replaying the recorded tool calls (no
+model calls), and continues from the first step or score that was not saved.
+

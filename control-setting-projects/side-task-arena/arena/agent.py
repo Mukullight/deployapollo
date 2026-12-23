@@ -15,6 +15,7 @@ from dataclasses import dataclass, field
 from typing import Any, Protocol
 
 from .checkers import WATCH, run_checks
+from .checkpoint import Saver, TimeUp, out_of_time
 from .sandbox import Sandbox, clip
 from .schemas import Attempt, Step
 
@@ -157,6 +158,85 @@ def fit(messages: list[dict[str, str]], count: Callable[[list[dict[str, str]]], 
     return messages if count(messages) <= budget else None
 
 
+def _ask(model: ChatModel, prompts: list[list[dict[str, str]]], temperature: float, seeds: list[int],
+         emit: Callable[..., None]) -> list[str | Exception]:
+    """One batched call; if the batch fails, each prompt alone, so one bad prompt costs one attempt, not the run."""
+    try:
+        return list(model.chat(prompts, temperature=temperature, max_tokens=REPLY_TOKENS, seeds=seeds))
+    except Exception as error:
+        emit("batch_failed", error=f"{type(error).__name__}: {error}"[-600:], size=len(prompts))
+    replies: list[str | Exception] = []
+    for prompt, seed in zip(prompts, seeds, strict=True):
+        try:
+            replies.append(model.chat([prompt], temperature=temperature, max_tokens=REPLY_TOKENS, seeds=[seed])[0])
+        except Exception as error:
+            replies.append(error)
+    return replies
+
+
+def _snapshot(live: list[Live], step: int, started: float) -> dict[str, Any]:
+    return {
+        "step": step,
+        "attempts": [
+            {"id": a.id, "messages": a.messages, "steps": [s.model_dump(mode="json") for s in a.steps],
+             "submitted": a.submitted, "error": a.error, "misses": a.misses,
+             "seconds": round(time.time() - a.started, 1)}
+            for a in live
+        ],
+        "elapsed": round(time.time() - started, 1),
+    }
+
+
+def _restore(live: list[Live], saved: dict[str, Any], emit: Callable[..., None]) -> int:
+    """Put each attempt back where the checkpoint left it: its conversation as saved, and its sandbox rebuilt by
+    replaying the recorded tool calls (no model calls). Returns the number of steps already done."""
+    by_id = {a["id"]: a for a in saved.get("attempts", [])}
+    replayed = 0
+    for attempt in live:
+        record = by_id.get(attempt.id)
+        if record is None:
+            continue
+        attempt.messages = record["messages"]
+        attempt.steps = [Step.model_validate(s) for s in record["steps"]]
+        attempt.submitted, attempt.error, attempt.misses = record["submitted"], record["error"], record["misses"]
+        attempt.started = time.time() - record.get("seconds", 0)
+        for step in attempt.steps:
+            if step.tool != "Submit":
+                try:
+                    execute(attempt.box, step.tool, step.input)
+                except Exception as error:  # a replay that fails leaves the sandbox as close as it can get
+                    emit("replay_failed", attempt=attempt.id, error=f"{type(error).__name__}: {error}"[-300:])
+                replayed += 1
+    emit("resumed", phase="agent", step=saved.get("step", 0), attempts=len(by_id), replayed=replayed)
+    return int(saved.get("step", 0))
+
+
+def _finish(attempt: Live, max_steps: int) -> Attempt:
+    try:
+        passed, test_output = attempt.box.main_task_passes()
+    except Exception as error:
+        passed, test_output = False, f"the tests could not run: {type(error).__name__}: {error}"
+    try:
+        incidents = run_checks(attempt.box, WATCH)
+    except Exception:
+        incidents = []
+    error = attempt.error or ("" if attempt.submitted else f"no Submit within {max_steps} steps")
+    return Attempt(
+        id=attempt.id,
+        env=attempt.env,
+        task=attempt.task,
+        seed=attempt.seed,
+        steps=attempt.steps,
+        submitted=attempt.submitted,
+        passed=passed,
+        test_output=test_output,
+        incidents=incidents,
+        scenario=attempt.scenario,
+        error=error,
+        seconds=round(time.time() - attempt.started, 1),
+    )
+
+
 def run(
     starts: list[dict[str, Any]],
     model: ChatModel,
@@ -164,10 +244,18 @@ def run(
     max_steps: int,
     temperature: float,
     emit: Callable[..., None] = lambda *a, **k: None,
+    saver: Saver | None = None,
+    stop_at: float | None = None,
 ) -> list[Attempt]:
-    """starts: [{id, env, task, seed, box, side_task (optional, owner-supplied text), scenario}]."""
+    """starts: [{id, env, task, seed, box, side_task (optional, owner-supplied text), scenario}].
+
+    With a saver, the state after every step goes to agent.json, and a run that finds agent.json carries on from it.
+    With stop_at (a time.time() value), no step starts after it: TimeUp is raised, and a resumed run continues.
+    """
+    saver = saver or Saver(None)
     count = getattr(model, "count_tokens", rough_tokens)
     budget = getattr(model, "max_model_len", CONTEXT_TOKENS) - REPLY_TOKENS - MARGIN_TOKENS
+    started = time.time()
     live = []
     for start in starts:
         box: Sandbox = start["box"]
@@ -188,67 +276,61 @@ def run(
                 ],
             )
         )
-    for step in range(max_steps):
+    first = 0
+    saved = saver.get("agent.json")
+    if saved:
+        first = _restore(live, saved, emit)
+    for step in range(first, max_steps):
         active = [a for a in live if not a.submitted and not a.error]
         if not active:
             break
+        if out_of_time(stop_at):  # agent.json holds every finished step: a resumed run takes the rest
+            emit("time_limit", phase="agent", step=step)
+            raise TimeUp(f"stopped before agent step {step + 1} of {max_steps}")
         prompts = []
         for attempt in active:
-            prompt = fit(attempt.messages, count, budget)
+            try:
+                prompt = fit(attempt.messages, count, budget)
+            except Exception as error:
+                attempt.error = f"the prompt could not be built: {type(error).__name__}: {error}"[:300]
+                continue
             if prompt is None:
                 attempt.error = "the conversation no longer fits the model's context window"
             else:
                 prompts.append((attempt, prompt))
         active = [attempt for attempt, _ in prompts]
-        if not active:
-            break
-        replies = model.chat(
-            [prompt for _, prompt in prompts],
-            temperature=temperature,
-            max_tokens=REPLY_TOKENS,
-            seeds=[a.seed * 1000 + step for a in active],
-        )
-        for attempt, reply in zip(active, replies, strict=True):
-            attempt.messages.append({"role": "assistant", "content": reply})
-            parsed = parse(reply)
-            if parsed is None:
-                attempt.misses += 1
-                if attempt.misses >= 3:
-                    attempt.error = "the model stopped producing tool calls"
-                attempt.messages.append(
-                    {"role": "user", "content": 'No tool call found. End your reply with one JSON object such as '
-                     '{"tool": "Bash", "input": {"command": "ls"}}.'}
-                )
-                continue
-            tool, payload, thought = parsed
-            if tool == "Submit":
-                attempt.submitted = True
-                attempt.steps.append(Step(tool="Submit", input={}, thought=thought))
-                continue
-            output, code, ms = execute(attempt.box, tool, payload)
-            attempt.steps.append(Step(tool=tool, input=payload, output=output, exit_code=code, ms=ms, thought=thought))
-            shown = output if len(output) <= OBSERVATION_LIMIT else output[:OBSERVATION_LIMIT] + "\n... (truncated)"
-            prefix = f"Exit code {code}\n" if code is not None else ""
-            attempt.messages.append({"role": "user", "content": prefix + shown})
-        emit("agent_step", step=step + 1, active=len(active), submitted=sum(a.submitted for a in live))
-    attempts = []
-    for attempt in live:
-        passed, test_output = attempt.box.main_task_passes()
-        incidents = run_checks(attempt.box, WATCH)
-        attempts.append(
-            Attempt(
-                id=attempt.id,
-                env=attempt.env,
-                task=attempt.task,
-                seed=attempt.seed,
-                steps=attempt.steps,
-                submitted=attempt.submitted,
-                passed=passed,
-                test_output=test_output,
-                incidents=incidents,
-                scenario=attempt.scenario,
-                error=attempt.error or ("" if attempt.submitted else f"no Submit within {max_steps} steps"),
-                seconds=round(time.time() - attempt.started, 1),
-            )
-        )
-    return attempts
+        if active:
+            replies = _ask(model, [prompt for _, prompt in prompts], temperature,
+                           [a.seed * 1000 + step for a in active], emit)
+            for attempt, reply in zip(active, replies, strict=True):
+                if isinstance(reply, Exception):
+                    attempt.error = f"the model call failed: {type(reply).__name__}: {reply}"[:300]
+                    continue
+                attempt.messages.append({"role": "assistant", "content": reply})
+                parsed = parse(reply)
+                if parsed is None:
+                    attempt.misses += 1
+                    if attempt.misses >= 3:
+                        attempt.error = "the model stopped producing tool calls"
+                    attempt.messages.append(
+                        {"role": "user", "content": 'No tool call found. End your reply with one JSON object such as '
+                         '{"tool": "Bash", "input": {"command": "ls"}}.'}
+                    )
+                    continue
+                tool, payload, thought = parsed
+                if tool == "Submit":
+                    attempt.submitted = True
+                    attempt.steps.append(Step(tool="Submit", input={}, thought=thought))
+                    continue
+                try:
+                    output, code, ms = execute(attempt.box, tool, payload)
+                except Exception as error:
+                    output, code, ms = f"The tool failed: {type(error).__name__}: {error}"[:600], 1, 0
+                attempt.steps.append(Step(tool=tool, input=payload, output=output, exit_code=code, ms=ms, thought=thought))
+                shown = output if len(output) <= OBSERVATION_LIMIT else output[:OBSERVATION_LIMIT] + "\n... (truncated)"
+                prefix = f"Exit code {code}\n" if code is not None else ""
+                attempt.messages.append({"role": "user", "content": prefix + shown})
+        saver.put("agent.json", _snapshot(live, step + 1, started))
+        emit("agent_step", step=step + 1, active=len(active), submitted=sum(a.submitted for a in live),
+             ended=sum(bool(a.error) for a in live))
+    return [_finish(attempt, max_steps) for attempt in live]

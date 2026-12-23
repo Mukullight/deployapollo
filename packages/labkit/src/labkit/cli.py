@@ -92,6 +92,9 @@ def main(argv: list[str] | None = None) -> int:
         "--run", dest="run_ids", action="append", metavar="RUN_ID", help="default: every published run"
     )
     republish.add_argument("--reason", required=True)
+    archive = sub.add_parser("archive", help="download runs' outputs into the local archive folder")
+    archive.add_argument("run_ids", nargs="*", metavar="RUN_ID")
+    archive.add_argument("--all", action="store_true", help="every run the registry knows")
     status = sub.add_parser("status")
     status.add_argument("--project")
     contracts = sub.add_parser("contracts")
@@ -146,6 +149,16 @@ def main(argv: list[str] | None = None) -> int:
             orchestrator.republish(run_id, args.reason)
             print(f"{run_id}: republished")
         return 0
+    if args.command == "archive":
+        targets = [row.run_id for row in orchestrator.registry.list()] if args.all else args.run_ids
+        failed = 0
+        for run_id in targets:
+            try:
+                print(f"{run_id}: {orchestrator.archive_run(run_id)}")
+            except Exception as error:
+                failed += 1
+                print(f"{run_id}: not archived ({error})")
+        return 1 if failed else 0
     if args.command == "status":
         for row in orchestrator.registry.list(project=args.project):
             print(f"{row.run_id:<45} {row.state:<11} {row.updated_at:%Y-%m-%d %H:%M}  {row.message[:70]}")

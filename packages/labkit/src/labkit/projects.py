@@ -9,6 +9,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from .adapter import ExperimentAdapter
+from .archive import LocalArchive
 from .config import Settings
 from .kaggle import KaggleRunner
 from .notify import FanOut, GitHubIssueNotifier, LogNotifier, Notifier, NtfyNotifier
@@ -106,4 +107,5 @@ def build(settings: Settings, only: list[str] | None = None, commit: bool = True
         adapters=adapters,
         repo_root=settings.repo_root,
         work_dir=settings.work_dir,
+        archive=LocalArchive(settings.archive_dir),
     )

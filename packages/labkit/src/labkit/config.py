@@ -48,6 +48,7 @@ class Settings(BaseModel):
     publish_push: bool = False
     ntfy_url: str | None = None
     work_dir: Path
+    archive_dir: Path = Field(Path("archive"), description="a local copy of every run's outputs, kept whatever happens")
 
     @property
     def results_dir(self) -> Path:
@@ -86,4 +87,5 @@ class Settings(BaseModel):
             publish_push=env.get("LABKIT_PUBLISH_PUSH", "false").lower() in ("1", "true", "yes"),
             ntfy_url=env.get("LABKIT_NTFY_URL"),
             work_dir=Path(env.get("LABKIT_WORK_DIR", str(state / "work"))),
+            archive_dir=Path(env.get("LABKIT_ARCHIVE_DIR", str(root / "archive"))),
         )

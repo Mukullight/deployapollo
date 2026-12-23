@@ -11,6 +11,7 @@ import base64
 import io
 import json
 import math
+import os
 import sys
 import zipfile
 from collections.abc import Iterator
@@ -31,6 +32,32 @@ from arena.schemas import Results, RunConfig  # noqa: E402
 
 VLLM_VERSION = ""  # empty: the newest vLLM Kaggle's image can install
 JOB_MINUTES = 600
+RESUME_FILES = ("config.json", "agent.json", "attempts.json", "injections.json", "scores.jsonl")
+
+
+def archive_dir() -> Path:
+    """Where labkit keeps every run's outputs on this machine (LABKIT_ARCHIVE_DIR, else <repo>/archive)."""
+    return Path(os.environ.get("LABKIT_ARCHIVE_DIR") or HERE.parents[1] / "archive")
+
+
+def saved_run(run_id: str) -> Path:
+    """The run/ folder an earlier run left in the local archive."""
+    folder = archive_dir() / "side-task-arena" / run_id / "output"
+    found = next((p.parent for p in sorted(folder.rglob("config.json")) if p.parent.name == "run"), None)
+    if found is None:
+        raise ValueError(f"no saved run folder for {run_id} under {folder}: run `labkit archive {run_id}` first")
+    return found
+
+
+def resume_bundle(run_id: str) -> tuple[bytes, dict[str, Any]]:
+    """The saved state of an earlier run as a zip, and that run's settings."""
+    folder = saved_run(run_id)
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as archive:
+        for name in RESUME_FILES:
+            if (folder / name).exists():
+                archive.write(folder / name, name)
+    return buffer.getvalue(), json.loads((folder / "config.json").read_text())
 
 
 class ArenaPayload(BaseModel):
@@ -56,11 +83,28 @@ class Adapter:
     regression_metrics: ClassVar[dict[str, float]] = {}
 
     def build(self, config: dict[str, Any], run_id: str) -> JobBundle:
-        run = RunConfig.model_validate(config.get("run", {}))
+        """config: {"run": RunConfig fields, "resume_from": an earlier run id (optional)}. A resumed run takes the
+        earlier run's settings (given ones must match) and continues from its saved state."""
+        resume, resume_from = b"", config.get("resume_from")
+        if resume_from:
+            resume, saved = resume_bundle(resume_from)
+            given = config.get("run")
+            if given and RunConfig.model_validate(given).model_dump(mode="json") != saved:
+                raise ValueError(f"{resume_from} ran with other settings; leave run out to reuse them")
+            run = RunConfig.model_validate(saved)
+        else:
+            run = RunConfig.model_validate(config.get("run", {}))
         template = (HERE / "kaggle" / "job.py").read_text()
-        job_config = {"run": run.model_dump(mode="json"), "vllm": VLLM_VERSION}
-        script = template.replace("__CONFIG__", json.dumps(job_config)).replace(
-            "__BUNDLE__", base64.b64encode(bundle()).decode()
+        job_config = {
+            "run": run.model_dump(mode="json"),
+            "vllm": VLLM_VERSION,
+            "minutes": JOB_MINUTES,
+            "resume_from": resume_from,
+        }
+        script = (
+            template.replace("__CONFIG__", json.dumps(job_config))
+            .replace("__BUNDLE__", base64.b64encode(bundle()).decode())
+            .replace("__RESUME__", base64.b64encode(resume).decode())
         )
         return JobBundle(
             files={"job.py": script.encode()},
@@ -73,11 +117,21 @@ class Adapter:
         )
 
     def harvest(self, output_dir: Path, manifest: RunManifest, sidecar: dict[str, bytes]) -> RunResult:
-        failure = next(output_dir.rglob("failure.json"), None)
-        if failure is not None:
-            raise ValueError(f"the job failed: {json.loads(failure.read_text())['error']}")
         found = next(output_dir.rglob("results.json"), None)
+        failure = next(output_dir.rglob("failure.json"), None)
+        status_file = next(output_dir.rglob("run/status.json"), None)
+        status = json.loads(status_file.read_text()) if status_file else {}
+        resumable = f"; its progress is saved: launch with resume_from={manifest.run_id} to continue"
+        if failure is not None and found is None:
+            raise ValueError(
+                f"the job failed in phase {status.get('phase', '?')}: {json.loads(failure.read_text())['error']}"[:600]
+                + resumable
+            )
         if found is None:
+            if status:
+                raise ValueError(
+                    f"the job stopped in phase {status.get('phase', '?')} ({status.get('reason', '')})" + resumable
+                )
             raise ValueError("the job wrote no results.json")
         results = Results.model_validate_json(found.read_text())
         summary = analyse(results)

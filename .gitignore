@@ -9,5 +9,8 @@ __pycache__/
 ops/.env
 ops/state/
 
+# Every run's full outputs, kept on the laptop (holds sandbox canaries and agent transcripts: never committed)
+archive/
+
 # Results vendored into a project at deploy time (the source of truth is results/)
 **/published/
