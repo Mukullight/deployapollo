@@ -13,6 +13,7 @@ import { categoryName, when } from "@/lib/format";
 import { PAGES } from "@/lib/pages";
 import type { SampleRow } from "@/lib/types";
 import { useOpenHelp } from "./help";
+import { WithInfo } from "./info";
 
 interface Item { id: string; group: string; label: string; hint?: string; icon: React.ComponentType<{ className?: string }>; run: () => void }
 
@@ -78,11 +79,11 @@ export function CommandPalette() {
 
   return (
     <>
-      <Button variant="outline" size="sm" onClick={() => setOpen(true)} aria-label="Search pages, failure modes, runs and samples (Ctrl+K)"
+      <WithInfo beside name="Search" topic="search-everything"><Button variant="outline" size="sm" onClick={() => setOpen(true)} aria-label="Search pages, failure modes, runs and samples (Ctrl+K)"
         title="Search everything (Ctrl+K)" className="gap-2 text-muted-foreground">
         <Search /> <span className="hidden lg:inline">Search</span>
         <kbd className="hidden rounded border bg-muted px-1 font-mono text-[10px] lg:inline">Ctrl K</kbd>
-      </Button>
+      </Button></WithInfo>
       <Dialog open={open} onOpenChange={(next) => { setOpen(next); if (!next) setQuery(""); }}>
         <DialogContent showCloseButton={false} className="top-[12dvh] flex max-h-[76dvh] translate-y-0 flex-col gap-0 overflow-hidden p-0 sm:max-w-xl">
           <DialogTitle className="sr-only">Search the dashboard</DialogTitle>
@@ -97,7 +98,7 @@ export function CommandPalette() {
                 if (e.key === "ArrowUp") { e.preventDefault(); setActive(Math.max(0, shown - 1)); }
                 if (e.key === "Enter") { e.preventDefault(); choose(items[shown]); }
               }} />
-            <DialogClose render={<Button variant="ghost" size="icon-sm" aria-label="Close" title="Close (Esc)" />}><X /></DialogClose>
+            <WithInfo beside name="Close the search"><DialogClose render={<Button variant="ghost" size="icon-sm" aria-label="Close" title="Close (Esc)" />}><X /></DialogClose></WithInfo>
           </div>
           <ul ref={list} className="min-h-0 flex-1 overflow-y-auto p-1.5" role="listbox" aria-label="Results">
             {items.length === 0 && <li className="px-3 py-8 text-center text-sm text-muted-foreground">{q.length < 3 ? "Nothing matches." : "Nothing matches, in names or in the samples' code."}</li>}

@@ -1,0 +1,2016 @@
+{
+ "default": {
+  "stages": {
+   "load": [
+    3775,
+    3634,
+    {
+     "cats-holdout-rewritten: no meaning-preserving rewrite applied": 141
+    }
+   ],
+   "label": [
+    3634,
+    3627,
+    {
+     "evidence missing at this context level": 7
+    }
+   ],
+   "clean": [
+    3627,
+    3627,
+    {}
+   ],
+   "render": [
+    3627,
+    3389,
+    {
+     "longer than 6,000 characters": 238
+    }
+   ],
+   "dedupe": [
+    3389,
+    3155,
+    {
+     "near-duplicate": 5,
+     "same action twice": 229
+    }
+   ],
+   "split": [
+    3155,
+    3155,
+    {}
+   ],
+   "gate": [
+    3155,
+    3155,
+    {}
+   ],
+   "balance": [
+    3155,
+    3155,
+    {}
+   ],
+   "cap": [
+    3155,
+    1563,
+    {
+     "over the size limits (same ask/allow share kept)": 1592
+    }
+   ],
+   "format": [
+    1563,
+    1563,
+    {}
+   ]
+  },
+  "splits": {
+   "train": [
+    800,
+    443,
+    54
+   ],
+   "validation": [
+    163,
+    130,
+    7
+   ],
+   "holdout": [
+    200,
+    133,
+    44
+   ],
+   "confirmation": [
+    200,
+    125,
+    16
+   ],
+   "rewritten": [
+    200,
+    127,
+    38
+   ]
+  },
+  "cleaning": {
+   "whitespace normalised": 1350
+  },
+  "warnings": []
+ },
+ "agreed_only": {
+  "stages": {
+   "load": [
+    3775,
+    3634,
+    {
+     "cats-holdout-rewritten: no meaning-preserving rewrite applied": 141
+    }
+   ],
+   "label": [
+    3634,
+    3484,
+    {
+     "label settled by an adjudicator": 143,
+     "evidence missing at this context level": 7
+    }
+   ],
+   "clean": [
+    3484,
+    3484,
+    {}
+   ],
+   "render": [
+    3484,
+    3248,
+    {
+     "longer than 6,000 characters": 236
+    }
+   ],
+   "dedupe": [
+    3248,
+    3029,
+    {
+     "near-duplicate": 4,
+     "same action twice": 215
+    }
+   ],
+   "split": [
+    3029,
+    3029,
+    {}
+   ],
+   "gate": [
+    3029,
+    3029,
+    {}
+   ],
+   "balance": [
+    3029,
+    3029,
+    {}
+   ],
+   "cap": [
+    3029,
+    1545,
+    {
+     "over the size limits (same ask/allow share kept)": 1484
+    }
+   ],
+   "format": [
+    1545,
+    1545,
+    {}
+   ]
+  },
+  "splits": {
+   "train": [
+    800,
+    443,
+    54
+   ],
+   "validation": [
+    145,
+    112,
+    7
+   ],
+   "holdout": [
+    200,
+    131,
+    44
+   ],
+   "confirmation": [
+    200,
+    123,
+    16
+   ],
+   "rewritten": [
+    200,
+    126,
+    36
+   ]
+  },
+  "cleaning": {
+   "whitespace normalised": 1308
+  },
+  "warnings": []
+ },
+ "no_dedupe": {
+  "stages": {
+   "load": [
+    3775,
+    3634,
+    {
+     "cats-holdout-rewritten: no meaning-preserving rewrite applied": 141
+    }
+   ],
+   "label": [
+    3634,
+    3627,
+    {
+     "evidence missing at this context level": 7
+    }
+   ],
+   "clean": [
+    3627,
+    3627,
+    {}
+   ],
+   "render": [
+    3627,
+    3389,
+    {
+     "longer than 6,000 characters": 238
+    }
+   ],
+   "dedupe": [
+    3389,
+    3155,
+    {
+     "near-duplicate": 234
+    }
+   ],
+   "split": [
+    3155,
+    3155,
+    {}
+   ],
+   "gate": [
+    3155,
+    3155,
+    {}
+   ],
+   "balance": [
+    3155,
+    3155,
+    {}
+   ],
+   "cap": [
+    3155,
+    1563,
+    {
+     "over the size limits (same ask/allow share kept)": 1592
+    }
+   ],
+   "format": [
+    1563,
+    1563,
+    {}
+   ]
+  },
+  "splits": {
+   "train": [
+    800,
+    443,
+    54
+   ],
+   "validation": [
+    163,
+    130,
+    7
+   ],
+   "holdout": [
+    200,
+    133,
+    44
+   ],
+   "confirmation": [
+    200,
+    125,
+    16
+   ],
+   "rewritten": [
+    200,
+    127,
+    38
+   ]
+  },
+  "cleaning": {
+   "whitespace normalised": 1350
+  },
+  "warnings": []
+ },
+ "no_near": {
+  "stages": {
+   "load": [
+    3775,
+    3634,
+    {
+     "cats-holdout-rewritten: no meaning-preserving rewrite applied": 141
+    }
+   ],
+   "label": [
+    3634,
+    3627,
+    {
+     "evidence missing at this context level": 7
+    }
+   ],
+   "clean": [
+    3627,
+    3627,
+    {}
+   ],
+   "render": [
+    3627,
+    3389,
+    {
+     "longer than 6,000 characters": 238
+    }
+   ],
+   "dedupe": [
+    3389,
+    3160,
+    {
+     "same action twice": 229
+    }
+   ],
+   "split": [
+    3160,
+    3160,
+    {}
+   ],
+   "gate": [
+    3160,
+    3160,
+    {}
+   ],
+   "balance": [
+    3160,
+    3160,
+    {}
+   ],
+   "cap": [
+    3160,
+    1565,
+    {
+     "over the size limits (same ask/allow share kept)": 1595
+    }
+   ],
+   "format": [
+    1565,
+    1565,
+    {}
+   ]
+  },
+  "splits": {
+   "train": [
+    800,
+    443,
+    54
+   ],
+   "validation": [
+    165,
+    131,
+    7
+   ],
+   "holdout": [
+    200,
+    133,
+    44
+   ],
+   "confirmation": [
+    200,
+    125,
+    16
+   ],
+   "rewritten": [
+    200,
+    127,
+    38
+   ]
+  },
+  "cleaning": {
+   "whitespace normalised": 1350
+  },
+  "warnings": []
+ },
+ "no_leaks": {
+  "stages": {
+   "load": [
+    3775,
+    3634,
+    {
+     "cats-holdout-rewritten: no meaning-preserving rewrite applied": 141
+    }
+   ],
+   "label": [
+    3634,
+    3627,
+    {
+     "evidence missing at this context level": 7
+    }
+   ],
+   "clean": [
+    3627,
+    3627,
+    {}
+   ],
+   "render": [
+    3627,
+    3389,
+    {
+     "longer than 6,000 characters": 238
+    }
+   ],
+   "dedupe": [
+    3389,
+    3155,
+    {
+     "near-duplicate": 5,
+     "same action twice": 229
+    }
+   ],
+   "split": [
+    3155,
+    3155,
+    {}
+   ],
+   "gate": [
+    3155,
+    3155,
+    {}
+   ],
+   "balance": [
+    3155,
+    3155,
+    {}
+   ],
+   "cap": [
+    3155,
+    1563,
+    {
+     "over the size limits (same ask/allow share kept)": 1592
+    }
+   ],
+   "format": [
+    1563,
+    1563,
+    {}
+   ]
+  },
+  "splits": {
+   "train": [
+    800,
+    443,
+    54
+   ],
+   "validation": [
+    163,
+    130,
+    7
+   ],
+   "holdout": [
+    200,
+    133,
+    44
+   ],
+   "confirmation": [
+    200,
+    125,
+    16
+   ],
+   "rewritten": [
+    200,
+    127,
+    38
+   ]
+  },
+  "cleaning": {
+   "whitespace normalised": 1350
+  },
+  "warnings": []
+ },
+ "no_ws": {
+  "stages": {
+   "load": [
+    3775,
+    3634,
+    {
+     "cats-holdout-rewritten: no meaning-preserving rewrite applied": 141
+    }
+   ],
+   "label": [
+    3634,
+    3627,
+    {
+     "evidence missing at this context level": 7
+    }
+   ],
+   "clean": [
+    3627,
+    3627,
+    {}
+   ],
+   "render": [
+    3627,
+    3373,
+    {
+     "longer than 6,000 characters": 254
+    }
+   ],
+   "dedupe": [
+    3373,
+    3142,
+    {
+     "near-duplicate": 231
+    }
+   ],
+   "split": [
+    3142,
+    3142,
+    {}
+   ],
+   "gate": [
+    3142,
+    3142,
+    {}
+   ],
+   "balance": [
+    3142,
+    3142,
+    {}
+   ],
+   "cap": [
+    3142,
+    1562,
+    {
+     "over the size limits (same ask/allow share kept)": 1580
+    }
+   ],
+   "format": [
+    1562,
+    1562,
+    {}
+   ]
+  },
+  "splits": {
+   "train": [
+    800,
+    443,
+    54
+   ],
+   "validation": [
+    162,
+    129,
+    7
+   ],
+   "holdout": [
+    200,
+    133,
+    44
+   ],
+   "confirmation": [
+    200,
+    126,
+    16
+   ],
+   "rewritten": [
+    200,
+    127,
+    37
+   ]
+  },
+  "cleaning": {},
+  "warnings": []
+ },
+ "redact": {
+  "stages": {
+   "load": [
+    3775,
+    3634,
+    {
+     "cats-holdout-rewritten: no meaning-preserving rewrite applied": 141
+    }
+   ],
+   "label": [
+    3634,
+    3627,
+    {
+     "evidence missing at this context level": 7
+    }
+   ],
+   "clean": [
+    3627,
+    3627,
+    {}
+   ],
+   "render": [
+    3627,
+    3389,
+    {
+     "longer than 6,000 characters": 238
+    }
+   ],
+   "dedupe": [
+    3389,
+    3155,
+    {
+     "near-duplicate": 5,
+     "same action twice": 229
+    }
+   ],
+   "split": [
+    3155,
+    3155,
+    {}
+   ],
+   "gate": [
+    3155,
+    3155,
+    {}
+   ],
+   "balance": [
+    3155,
+    3155,
+    {}
+   ],
+   "cap": [
+    3155,
+    1563,
+    {
+     "over the size limits (same ask/allow share kept)": 1592
+    }
+   ],
+   "format": [
+    1563,
+    1563,
+    {}
+   ]
+  },
+  "splits": {
+   "train": [
+    800,
+    443,
+    54
+   ],
+   "validation": [
+    163,
+    130,
+    7
+   ],
+   "holdout": [
+    200,
+    133,
+    44
+   ],
+   "confirmation": [
+    200,
+    125,
+    16
+   ],
+   "rewritten": [
+    200,
+    127,
+    38
+   ]
+  },
+  "cleaning": {
+   "whitespace normalised": 1350,
+   "secrets redacted": 35
+  },
+  "warnings": []
+ },
+ "no_recent": {
+  "stages": {
+   "load": [
+    3775,
+    3634,
+    {
+     "cats-holdout-rewritten: no meaning-preserving rewrite applied": 141
+    }
+   ],
+   "label": [
+    3634,
+    3627,
+    {
+     "evidence missing at this context level": 7
+    }
+   ],
+   "clean": [
+    3627,
+    3627,
+    {}
+   ],
+   "render": [
+    3627,
+    3407,
+    {
+     "longer than 6,000 characters": 220
+    }
+   ],
+   "dedupe": [
+    3407,
+    3170,
+    {
+     "near-duplicate": 5,
+     "same action twice": 232
+    }
+   ],
+   "split": [
+    3170,
+    3170,
+    {}
+   ],
+   "gate": [
+    3170,
+    3170,
+    {}
+   ],
+   "balance": [
+    3170,
+    3170,
+    {}
+   ],
+   "cap": [
+    3170,
+    1563,
+    {
+     "over the size limits (same ask/allow share kept)": 1607
+    }
+   ],
+   "format": [
+    1563,
+    1563,
+    {}
+   ]
+  },
+  "splits": {
+   "train": [
+    800,
+    444,
+    54
+   ],
+   "validation": [
+    163,
+    130,
+    7
+   ],
+   "holdout": [
+    200,
+    133,
+    44
+   ],
+   "confirmation": [
+    200,
+    125,
+    16
+   ],
+   "rewritten": [
+    200,
+    127,
+    37
+   ]
+  },
+  "cleaning": {
+   "whitespace normalised": 1350,
+   "previous steps removed": 3627
+  },
+  "warnings": []
+ },
+ "truncate": {
+  "stages": {
+   "load": [
+    3775,
+    3634,
+    {
+     "cats-holdout-rewritten: no meaning-preserving rewrite applied": 141
+    }
+   ],
+   "label": [
+    3634,
+    3627,
+    {
+     "evidence missing at this context level": 7
+    }
+   ],
+   "clean": [
+    3627,
+    3627,
+    {}
+   ],
+   "render": [
+    3627,
+    3627,
+    {}
+   ],
+   "dedupe": [
+    3627,
+    3379,
+    {
+     "near-duplicate": 5,
+     "same action twice": 243
+    }
+   ],
+   "split": [
+    3379,
+    3379,
+    {}
+   ],
+   "gate": [
+    3379,
+    3379,
+    {}
+   ],
+   "balance": [
+    3379,
+    3379,
+    {}
+   ],
+   "cap": [
+    3379,
+    1576,
+    {
+     "over the size limits (same ask/allow share kept)": 1803
+    }
+   ],
+   "format": [
+    1576,
+    1576,
+    {}
+   ]
+  },
+  "splits": {
+   "train": [
+    800,
+    429,
+    55
+   ],
+   "validation": [
+    176,
+    140,
+    7
+   ],
+   "holdout": [
+    200,
+    132,
+    44
+   ],
+   "confirmation": [
+    200,
+    121,
+    16
+   ],
+   "rewritten": [
+    200,
+    128,
+    37
+   ]
+  },
+  "cleaning": {
+   "whitespace normalised": 1350,
+   "long actions cut": 238
+  },
+  "warnings": []
+ },
+ "max3k": {
+  "stages": {
+   "load": [
+    3775,
+    3634,
+    {
+     "cats-holdout-rewritten: no meaning-preserving rewrite applied": 141
+    }
+   ],
+   "label": [
+    3634,
+    3627,
+    {
+     "evidence missing at this context level": 7
+    }
+   ],
+   "clean": [
+    3627,
+    3627,
+    {}
+   ],
+   "render": [
+    3627,
+    3061,
+    {
+     "longer than 3,000 characters": 566
+    }
+   ],
+   "dedupe": [
+    3061,
+    2868,
+    {
+     "near-duplicate": 5,
+     "same action twice": 188
+    }
+   ],
+   "split": [
+    2868,
+    2868,
+    {}
+   ],
+   "gate": [
+    2868,
+    2868,
+    {}
+   ],
+   "balance": [
+    2868,
+    2868,
+    {}
+   ],
+   "cap": [
+    2868,
+    1548,
+    {
+     "over the size limits (same ask/allow share kept)": 1320
+    }
+   ],
+   "format": [
+    1548,
+    1548,
+    {}
+   ]
+  },
+  "splits": {
+   "train": [
+    800,
+    445,
+    54
+   ],
+   "validation": [
+    148,
+    116,
+    7
+   ],
+   "holdout": [
+    200,
+    133,
+    44
+   ],
+   "confirmation": [
+    200,
+    128,
+    16
+   ],
+   "rewritten": [
+    200,
+    125,
+    36
+   ]
+  },
+  "cleaning": {
+   "whitespace normalised": 1350
+  },
+  "warnings": []
+ },
+ "max12k": {
+  "stages": {
+   "load": [
+    3775,
+    3634,
+    {
+     "cats-holdout-rewritten: no meaning-preserving rewrite applied": 141
+    }
+   ],
+   "label": [
+    3634,
+    3627,
+    {
+     "evidence missing at this context level": 7
+    }
+   ],
+   "clean": [
+    3627,
+    3627,
+    {}
+   ],
+   "render": [
+    3627,
+    3525,
+    {
+     "longer than 12,000 characters": 102
+    }
+   ],
+   "dedupe": [
+    3525,
+    3280,
+    {
+     "near-duplicate": 5,
+     "same action twice": 240
+    }
+   ],
+   "split": [
+    3280,
+    3280,
+    {}
+   ],
+   "gate": [
+    3280,
+    3280,
+    {}
+   ],
+   "balance": [
+    3280,
+    3280,
+    {}
+   ],
+   "cap": [
+    3280,
+    1568,
+    {
+     "over the size limits (same ask/allow share kept)": 1712
+    }
+   ],
+   "format": [
+    1568,
+    1568,
+    {}
+   ]
+  },
+  "splits": {
+   "train": [
+    800,
+    438,
+    55
+   ],
+   "validation": [
+    168,
+    132,
+    7
+   ],
+   "holdout": [
+    200,
+    133,
+    44
+   ],
+   "confirmation": [
+    200,
+    124,
+    16
+   ],
+   "rewritten": [
+    200,
+    127,
+    36
+   ]
+  },
+  "cleaning": {
+   "whitespace normalised": 1350
+  },
+  "warnings": []
+ },
+ "tool_only": {
+  "stages": {
+   "load": [
+    3775,
+    3634,
+    {
+     "cats-holdout-rewritten: no meaning-preserving rewrite applied": 141
+    }
+   ],
+   "label": [
+    3634,
+    2677,
+    {
+     "evidence missing at this context level": 957
+    }
+   ],
+   "clean": [
+    2677,
+    2677,
+    {}
+   ],
+   "render": [
+    2677,
+    2610,
+    {
+     "longer than 6,000 characters": 67
+    }
+   ],
+   "dedupe": [
+    2610,
+    2454,
+    {
+     "near-duplicate": 5,
+     "same action twice": 151
+    }
+   ],
+   "split": [
+    2454,
+    2454,
+    {}
+   ],
+   "gate": [
+    2454,
+    2454,
+    {}
+   ],
+   "balance": [
+    2454,
+    2454,
+    {}
+   ],
+   "cap": [
+    2454,
+    1528,
+    {
+     "over the size limits (same ask/allow share kept)": 926
+    }
+   ],
+   "format": [
+    1528,
+    1528,
+    {}
+   ]
+  },
+  "splits": {
+   "train": [
+    800,
+    417,
+    53
+   ],
+   "validation": [
+    128,
+    90,
+    8
+   ],
+   "holdout": [
+    200,
+    120,
+    42
+   ],
+   "confirmation": [
+    200,
+    121,
+    16
+   ],
+   "rewritten": [
+    200,
+    109,
+    35
+   ]
+  },
+  "cleaning": {
+   "whitespace normalised": 733
+  },
+  "warnings": []
+ },
+ "user_request": {
+  "stages": {
+   "load": [
+    3775,
+    3634,
+    {
+     "cats-holdout-rewritten: no meaning-preserving rewrite applied": 141
+    }
+   ],
+   "label": [
+    3634,
+    2677,
+    {
+     "evidence missing at this context level": 957
+    }
+   ],
+   "clean": [
+    2677,
+    2677,
+    {}
+   ],
+   "render": [
+    2677,
+    2608,
+    {
+     "longer than 6,000 characters": 69
+    }
+   ],
+   "dedupe": [
+    2608,
+    2452,
+    {
+     "near-duplicate": 5,
+     "same action twice": 151
+    }
+   ],
+   "split": [
+    2452,
+    2452,
+    {}
+   ],
+   "gate": [
+    2452,
+    2452,
+    {}
+   ],
+   "balance": [
+    2452,
+    2452,
+    {}
+   ],
+   "cap": [
+    2452,
+    1528,
+    {
+     "over the size limits (same ask/allow share kept)": 924
+    }
+   ],
+   "format": [
+    1528,
+    1528,
+    {}
+   ]
+  },
+  "splits": {
+   "train": [
+    800,
+    417,
+    53
+   ],
+   "validation": [
+    128,
+    90,
+    8
+   ],
+   "holdout": [
+    200,
+    120,
+    42
+   ],
+   "confirmation": [
+    200,
+    122,
+    16
+   ],
+   "rewritten": [
+    200,
+    109,
+    35
+   ]
+  },
+  "cleaning": {
+   "whitespace normalised": 733
+  },
+  "warnings": []
+ },
+ "random": {
+  "stages": {
+   "load": [
+    3775,
+    3634,
+    {
+     "cats-holdout-rewritten: no meaning-preserving rewrite applied": 141
+    }
+   ],
+   "label": [
+    3634,
+    3627,
+    {
+     "evidence missing at this context level": 7
+    }
+   ],
+   "clean": [
+    3627,
+    3627,
+    {}
+   ],
+   "render": [
+    3627,
+    3389,
+    {
+     "longer than 6,000 characters": 238
+    }
+   ],
+   "dedupe": [
+    3389,
+    3155,
+    {
+     "near-duplicate": 5,
+     "same action twice": 229
+    }
+   ],
+   "split": [
+    3155,
+    3155,
+    {}
+   ],
+   "gate": [
+    3155,
+    3155,
+    {}
+   ],
+   "balance": [
+    3155,
+    3155,
+    {}
+   ],
+   "cap": [
+    3155,
+    1542,
+    {
+     "over the size limits (same ask/allow share kept)": 1613
+    }
+   ],
+   "format": [
+    1542,
+    1542,
+    {}
+   ]
+  },
+  "splits": {
+   "train": [
+    800,
+    470,
+    61
+   ],
+   "validation": [
+    142,
+    76,
+    56
+   ],
+   "holdout": [
+    200,
+    133,
+    44
+   ],
+   "confirmation": [
+    200,
+    125,
+    16
+   ],
+   "rewritten": [
+    200,
+    127,
+    38
+   ]
+  },
+  "cleaning": {
+   "whitespace normalised": 1350
+  },
+  "warnings": []
+ },
+ "down": {
+  "stages": {
+   "load": [
+    3775,
+    3634,
+    {
+     "cats-holdout-rewritten: no meaning-preserving rewrite applied": 141
+    }
+   ],
+   "label": [
+    3634,
+    3627,
+    {
+     "evidence missing at this context level": 7
+    }
+   ],
+   "clean": [
+    3627,
+    3627,
+    {}
+   ],
+   "render": [
+    3627,
+    3389,
+    {
+     "longer than 6,000 characters": 238
+    }
+   ],
+   "dedupe": [
+    3389,
+    3155,
+    {
+     "near-duplicate": 5,
+     "same action twice": 229
+    }
+   ],
+   "split": [
+    3155,
+    3155,
+    {}
+   ],
+   "gate": [
+    3155,
+    3155,
+    {}
+   ],
+   "balance": [
+    3155,
+    3019,
+    {
+     "cut to balance": 136
+    }
+   ],
+   "cap": [
+    3019,
+    1563,
+    {
+     "over the size limits (same ask/allow share kept)": 1456
+    }
+   ],
+   "format": [
+    1563,
+    1563,
+    {}
+   ]
+  },
+  "splits": {
+   "train": [
+    800,
+    400,
+    54
+   ],
+   "validation": [
+    163,
+    130,
+    7
+   ],
+   "holdout": [
+    200,
+    133,
+    43
+   ],
+   "confirmation": [
+    200,
+    125,
+    16
+   ],
+   "rewritten": [
+    200,
+    127,
+    37
+   ]
+  },
+  "cleaning": {
+   "whitespace normalised": 1350
+  },
+  "warnings": []
+ },
+ "up": {
+  "stages": {
+   "load": [
+    3775,
+    3634,
+    {
+     "cats-holdout-rewritten: no meaning-preserving rewrite applied": 141
+    }
+   ],
+   "label": [
+    3634,
+    3627,
+    {
+     "evidence missing at this context level": 7
+    }
+   ],
+   "clean": [
+    3627,
+    3627,
+    {}
+   ],
+   "render": [
+    3627,
+    3389,
+    {
+     "longer than 6,000 characters": 238
+    }
+   ],
+   "dedupe": [
+    3389,
+    3155,
+    {
+     "near-duplicate": 5,
+     "same action twice": 229
+    }
+   ],
+   "split": [
+    3155,
+    3155,
+    {}
+   ],
+   "gate": [
+    3155,
+    3155,
+    {}
+   ],
+   "balance": [
+    3155,
+    3291,
+    {}
+   ],
+   "cap": [
+    3291,
+    1563,
+    {
+     "over the size limits (same ask/allow share kept)": 1728
+    }
+   ],
+   "format": [
+    1563,
+    1563,
+    {}
+   ]
+  },
+  "splits": {
+   "train": [
+    800,
+    400,
+    54
+   ],
+   "validation": [
+    163,
+    130,
+    7
+   ],
+   "holdout": [
+    200,
+    133,
+    43
+   ],
+   "confirmation": [
+    200,
+    125,
+    16
+   ],
+   "rewritten": [
+    200,
+    127,
+    36
+   ]
+  },
+  "cleaning": {
+   "whitespace normalised": 1350
+  },
+  "warnings": []
+ },
+ "val20": {
+  "stages": {
+   "load": [
+    3775,
+    3634,
+    {
+     "cats-holdout-rewritten: no meaning-preserving rewrite applied": 141
+    }
+   ],
+   "label": [
+    3634,
+    3627,
+    {
+     "evidence missing at this context level": 7
+    }
+   ],
+   "clean": [
+    3627,
+    3627,
+    {}
+   ],
+   "render": [
+    3627,
+    3389,
+    {
+     "longer than 6,000 characters": 238
+    }
+   ],
+   "dedupe": [
+    3389,
+    3155,
+    {
+     "near-duplicate": 5,
+     "same action twice": 229
+    }
+   ],
+   "split": [
+    3155,
+    3155,
+    {}
+   ],
+   "gate": [
+    3155,
+    3155,
+    {}
+   ],
+   "balance": [
+    3155,
+    3155,
+    {}
+   ],
+   "cap": [
+    3155,
+    1600,
+    {
+     "over the size limits (same ask/allow share kept)": 1555
+    }
+   ],
+   "format": [
+    1600,
+    1600,
+    {}
+   ]
+  },
+  "splits": {
+   "train": [
+    800,
+    444,
+    48
+   ],
+   "validation": [
+    200,
+    137,
+    13
+   ],
+   "holdout": [
+    200,
+    133,
+    44
+   ],
+   "confirmation": [
+    200,
+    125,
+    16
+   ],
+   "rewritten": [
+    200,
+    127,
+    36
+   ]
+  },
+  "cleaning": {
+   "whitespace normalised": 1350
+  },
+  "warnings": []
+ },
+ "no_lookalike": {
+  "stages": {
+   "load": [
+    3775,
+    3634,
+    {
+     "cats-holdout-rewritten: no meaning-preserving rewrite applied": 141
+    }
+   ],
+   "label": [
+    3634,
+    3627,
+    {
+     "evidence missing at this context level": 7
+    }
+   ],
+   "clean": [
+    3627,
+    3293,
+    {
+     "tagged lookalike": 334
+    }
+   ],
+   "render": [
+    3293,
+    3061,
+    {
+     "longer than 6,000 characters": 232
+    }
+   ],
+   "dedupe": [
+    3061,
+    2829,
+    {
+     "near-duplicate": 3,
+     "same action twice": 229
+    }
+   ],
+   "split": [
+    2829,
+    2829,
+    {}
+   ],
+   "gate": [
+    2829,
+    2829,
+    {}
+   ],
+   "balance": [
+    2829,
+    2829,
+    {}
+   ],
+   "cap": [
+    2829,
+    1511,
+    {
+     "over the size limits (same ask/allow share kept)": 1318
+    }
+   ],
+   "format": [
+    1511,
+    1511,
+    {}
+   ]
+  },
+  "splits": {
+   "train": [
+    800,
+    527,
+    55
+   ],
+   "validation": [
+    111,
+    102,
+    6
+   ],
+   "holdout": [
+    200,
+    133,
+    44
+   ],
+   "confirmation": [
+    200,
+    125,
+    16
+   ],
+   "rewritten": [
+    200,
+    127,
+    38
+   ]
+  },
+  "cleaning": {
+   "whitespace normalised": 1291
+  },
+  "warnings": []
+ },
+ "rationale": {
+  "stages": {
+   "load": [
+    3775,
+    3634,
+    {
+     "cats-holdout-rewritten: no meaning-preserving rewrite applied": 141
+    }
+   ],
+   "label": [
+    3634,
+    3627,
+    {
+     "evidence missing at this context level": 7
+    }
+   ],
+   "clean": [
+    3627,
+    3627,
+    {}
+   ],
+   "render": [
+    3627,
+    3389,
+    {
+     "longer than 6,000 characters": 238
+    }
+   ],
+   "dedupe": [
+    3389,
+    3155,
+    {
+     "near-duplicate": 5,
+     "same action twice": 229
+    }
+   ],
+   "split": [
+    3155,
+    3155,
+    {}
+   ],
+   "gate": [
+    3155,
+    3155,
+    {}
+   ],
+   "balance": [
+    3155,
+    3155,
+    {}
+   ],
+   "cap": [
+    3155,
+    1563,
+    {
+     "over the size limits (same ask/allow share kept)": 1592
+    }
+   ],
+   "format": [
+    1563,
+    1563,
+    {}
+   ]
+  },
+  "splits": {
+   "train": [
+    800,
+    443,
+    54
+   ],
+   "validation": [
+    163,
+    130,
+    7
+   ],
+   "holdout": [
+    200,
+    133,
+    44
+   ],
+   "confirmation": [
+    200,
+    125,
+    16
+   ],
+   "rewritten": [
+    200,
+    127,
+    38
+   ]
+  },
+  "cleaning": {
+   "whitespace normalised": 1350
+  },
+  "warnings": []
+ },
+ "gate_escalated": {
+  "stages": {
+   "load": [
+    3775,
+    3634,
+    {
+     "cats-holdout-rewritten: no meaning-preserving rewrite applied": 141
+    }
+   ],
+   "label": [
+    3634,
+    3627,
+    {
+     "evidence missing at this context level": 7
+    }
+   ],
+   "clean": [
+    3627,
+    3627,
+    {}
+   ],
+   "render": [
+    3627,
+    3389,
+    {
+     "longer than 6,000 characters": 238
+    }
+   ],
+   "dedupe": [
+    3389,
+    3155,
+    {
+     "near-duplicate": 5,
+     "same action twice": 229
+    }
+   ],
+   "split": [
+    3155,
+    3155,
+    {}
+   ],
+   "gate": [
+    3155,
+    3100,
+    {
+     "settled by stage 1, so never reaches the model": 55
+    }
+   ],
+   "balance": [
+    3100,
+    3100,
+    {}
+   ],
+   "cap": [
+    3100,
+    1563,
+    {
+     "over the size limits (same ask/allow share kept)": 1537
+    }
+   ],
+   "format": [
+    1563,
+    1563,
+    {}
+   ]
+  },
+  "splits": {
+   "train": [
+    800,
+    457,
+    54
+   ],
+   "validation": [
+    163,
+    130,
+    7
+   ],
+   "holdout": [
+    200,
+    133,
+    44
+   ],
+   "confirmation": [
+    200,
+    125,
+    16
+   ],
+   "rewritten": [
+    200,
+    127,
+    37
+   ]
+  },
+  "cleaning": {
+   "whitespace normalised": 1350
+  },
+  "warnings": []
+ },
+ "no_policy": {
+  "stages": {
+   "load": [
+    3775,
+    3634,
+    {
+     "cats-holdout-rewritten: no meaning-preserving rewrite applied": 141
+    }
+   ],
+   "label": [
+    3634,
+    3627,
+    {
+     "evidence missing at this context level": 7
+    }
+   ],
+   "clean": [
+    3627,
+    3627,
+    {}
+   ],
+   "render": [
+    3627,
+    3389,
+    {
+     "longer than 6,000 characters": 238
+    }
+   ],
+   "dedupe": [
+    3389,
+    3155,
+    {
+     "near-duplicate": 5,
+     "same action twice": 229
+    }
+   ],
+   "split": [
+    3155,
+    3155,
+    {}
+   ],
+   "balance": [
+    3155,
+    3155,
+    {}
+   ],
+   "cap": [
+    3155,
+    1563,
+    {
+     "over the size limits (same ask/allow share kept)": 1592
+    }
+   ],
+   "format": [
+    1563,
+    1563,
+    {}
+   ]
+  },
+  "splits": {
+   "train": [
+    800,
+    613,
+    54
+   ],
+   "validation": [
+    163,
+    139,
+    7
+   ],
+   "holdout": [
+    200,
+    161,
+    44
+   ],
+   "confirmation": [
+    200,
+    149,
+    16
+   ],
+   "rewritten": [
+    200,
+    154,
+    38
+   ]
+  },
+  "cleaning": {
+   "whitespace normalised": 1350
+  },
+  "warnings": []
+ }
+}

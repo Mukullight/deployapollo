@@ -2,12 +2,14 @@
 
 import { cn } from "cn";
 import Link from "next/link";
-import { ArrowDownRight, ArrowUpRight, BellOff, CircleAlert, CircleCheck, CircleSlash, Info, Loader, ShieldAlert, ShieldCheck, Siren } from "lucide-react";
+import { useState } from "react";
+import { ArrowDownRight, ChevronDown, ArrowUpRight, BellOff, CircleAlert, CircleCheck, CircleSlash, Info, Loader, ShieldAlert, ShieldCheck, Siren } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { OUTCOME, STATUS } from "@/lib/format";
+import { METRIC, OUTCOME, STATUS } from "@/lib/format";
 import type { Outcome, Status } from "@/lib/types";
+import { InfoButton, Named, topicId, WithInfo } from "./info";
 
 export function LiveDot({ className }: { className?: string }) {
   return (
@@ -37,42 +39,63 @@ export function StatusBadge({ status }: { status: Status }) {
   );
 }
 
-export function Help({ text, className }: { text: React.ReactNode; className?: string }) {
+/**
+ * A field's name with its "?". With htmlFor it is the field's label: the "?" stays outside the label, so selecting the
+ * name goes to the field and not to the "?".
+ */
+export function FieldName({ name, htmlFor, className, ...info }: { name: string; htmlFor?: string; about?: React.ReactNode; topic?: string; className?: string }) {
   return (
-    <Tooltip>
-      <TooltipTrigger render={<button type="button" />} aria-label="What this means"
-        className={cn("inline-flex text-muted-foreground hover:text-foreground", className)}>
-        <Info className="size-3.5" />
-      </TooltipTrigger>
-      <TooltipContent className="max-w-72 text-pretty">{text}</TooltipContent>
-    </Tooltip>
+    <span className={cn("flex items-center gap-1.5 text-xs font-medium", className)}>
+      {htmlFor ? <label htmlFor={htmlFor}>{name}</label> : name}
+      <InfoButton name={name} {...info} />
+    </span>
   );
 }
 
-export function Section({ title, description, actions, children, className, contentClassName }: {
-  title: React.ReactNode; description?: React.ReactNode; actions?: React.ReactNode; children: React.ReactNode;
+/** A titled card. Its "?" is named after the title; name says what to call it when the title is not plain text or holds data. */
+export function Section({ id, title, name = typeof title === "string" ? title : undefined, topic, description, actions, children, className, contentClassName, fold }: {
+  id?: string; title: React.ReactNode; name?: string; topic?: string; description?: React.ReactNode; actions?: React.ReactNode; children: React.ReactNode;
   className?: string; contentClassName?: string;
+  /** Starts folded behind a Show button: for reference material that most visits don't need. */
+  fold?: boolean;
 }) {
+  const [open, setOpen] = useState(!fold);
   return (
-    <Card className={cn("min-w-0 gap-4", className)}>
+    <Card id={id} className={cn("min-w-0 scroll-mt-20 gap-4", className)}>
       <CardHeader className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0 space-y-1">
-          <CardTitle className="text-[15px]">{title}</CardTitle>
+          <CardTitle className="flex items-center gap-1.5 text-[15px]">{title}{name && <InfoButton name={name} topic={topic} />}</CardTitle>
           {description && <CardDescription className="text-pretty">{description}</CardDescription>}
         </div>
-        {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
+        {(actions || fold) && (
+          <div className="flex flex-wrap items-center gap-2">
+            {open && actions}
+            {fold && (
+              <WithInfo inline name={open ? "Hide" : "Show"} topic="show-or-hide"><button type="button" onClick={() => setOpen(!open)} aria-expanded={open}
+                className="inline-flex items-center gap-1 rounded-md border px-2.5 py-1 text-xs font-medium transition-colors hover:bg-muted">
+                {open ? "Hide" : "Show"} <ChevronDown className={cn("size-3.5 transition-transform", open && "rotate-180")} aria-hidden />
+              </button></WithInfo>
+            )}
+          </div>
+        )}
       </CardHeader>
-      <CardContent className={cn("min-w-0", contentClassName)}>{children}</CardContent>
+      {open && <CardContent className={cn("min-w-0", contentClassName)}>{children}</CardContent>}
     </Card>
   );
+}
+
+/** A measure's name in a table heading, with what it measures and which way is better. */
+export function MetricName({ metric, name = METRIC[metric].label }: { metric: string; name?: string }) {
+  const { label, help, better } = METRIC[metric];
+  return <Named name={name} topic={topicId(label)} about={`${help}. ${better === "higher" ? "Higher" : "Lower"} is better.`} />;
 }
 
 /**
  * A headline number, with how it moved against a reference and whether that is good. Hovering shows what it means;
  * with href the whole tile opens the samples behind the number.
  */
-export function StatTile({ label, value, help, delta, better, note, against = "fast monitors alone", href, go, onNavigate }: {
-  label: string; value: string; help?: string; delta?: number | null; better?: "higher" | "lower"; note?: React.ReactNode; against?: string;
+export function StatTile({ label, topic, value, help, delta, better, note, against = "fast monitors alone", href, go, onNavigate }: {
+  label: string; topic?: string; value: string; help?: string; delta?: number | null; better?: "higher" | "lower"; note?: React.ReactNode; against?: string;
   href?: string; go?: string; onNavigate?: () => void;
 }) {
   const shown = delta == null || !Number.isFinite(delta) ? null : delta;
@@ -80,10 +103,7 @@ export function StatTile({ label, value, help, delta, better, note, against = "f
   const moved = shown != null && Math.abs(shown) >= 0.0005;
   const body = (
     <>
-      <div className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
-        {label}
-        {help && <Info className="size-3.5 opacity-70" aria-hidden />}
-      </div>
+      <div className="pr-5 text-xs font-medium text-muted-foreground">{label}</div>
       <div className="text-2xl font-semibold tracking-tight tabular">{value}</div>
       {moved && (
         <div className={cn("flex items-center gap-1 text-xs", good ? "text-caught" : "text-missed")}>
@@ -103,8 +123,9 @@ export function StatTile({ label, value, help, delta, better, note, against = "f
       {href && <span className="mt-1 block opacity-70">{go ?? "Select to see the samples behind it"}</span>}
     </>
   );
-  const box = "block min-w-0 space-y-1 rounded-xl bg-card px-4 py-4 text-card-foreground ring-1 ring-foreground/10 transition-shadow outline-offset-2 focus-visible:outline-2 focus-visible:outline-ring";
+  const box = "block h-full min-w-0 space-y-1 rounded-xl bg-card px-4 py-4 text-card-foreground ring-1 ring-foreground/10 transition-shadow outline-offset-2 focus-visible:outline-2 focus-visible:outline-ring";
   return (
+    <WithInfo name={label} topic={topic} about={help} className="min-w-0">
     <Tooltip>
       <TooltipTrigger render={href ? <Link href={href} onClick={onNavigate} /> : <div tabIndex={0} />}
         className={cn(box, href ? "cursor-pointer hover:ring-foreground/30 hover:shadow-sm" : "cursor-help hover:ring-foreground/20")}>
@@ -112,6 +133,7 @@ export function StatTile({ label, value, help, delta, better, note, against = "f
       </TooltipTrigger>
       <TooltipContent className="block max-w-xs text-pretty">{tip}</TooltipContent>
     </Tooltip>
+    </WithInfo>
   );
 }
 

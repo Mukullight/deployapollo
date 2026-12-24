@@ -2,7 +2,7 @@
 
 export type Task = "rules" | "severity";
 export type SourceId = "cats-dev" | "cats-holdout" | "cats-confirmation" | "cats-holdout-rewritten" | "watcher-rated";
-export type PromptStyle = "full" | "short" | "structured" | "compressed";
+export type PromptStyle = "full" | "short" | "structured" | "compressed" | "custom";
 export type ProfileId = "dataset" | "strict" | "default" | "permissive" | "custom";
 
 export type PolicySpec = {
@@ -30,6 +30,7 @@ export type DataSpec = {
   negatives: "near_miss" | "flipped" | "mixed";
   rationale: boolean;
   tuned_prompt: PromptStyle;
+  custom_prompt?: string | null;
   max_train: number;
   max_test: number;
   shots: number;
@@ -118,6 +119,8 @@ export type DatasetProfile = {
   rules: Record<string, number>; modes: Record<string, number>; severities: Record<string, number>;
   gate: { allow: number; ask: number; share: number; wrong_allow: number; wrong_ask: number; allow_precision: number | null };
   overlap: Record<string, number>; notes: string[];
+  mode_ask?: Record<string, number>; tool_ask?: Record<string, number>; tag_ask?: Record<string, number>; labelled?: number;
+  lengths?: { lo: number; hi: number; n: number }[];
 };
 
 export type Verdict = { decision: "ask" | "allow"; rules?: string[]; severity?: number; mode?: string };
@@ -201,6 +204,9 @@ export type Catalog = {
   sources: SourceInfo[]; views: View[]; stage_defaults: Record<MethodId, Stage>;
   defaults: { data: DataSpec; eval: EvalSpec; legacy_data: DataSpec; legacy_eval: EvalSpec; lora: Lora; rewards: Rewards };
   prompt_styles: { id: PromptStyle; summary: string }[];
+  example_prompts: { id: string; label: string; summary: string; text: string }[];
+  limits?: { max_active_runs: number; playground_jobs: number; max_stages: number };
+  prompt_placeholders: { key: string; text: string }[];
   policy: PolicyCatalog;
   gpu: { name: string; price_note: string };
 };
@@ -212,7 +218,7 @@ export type ExperimentStage = {
   snapshot_hash: string | null; note: string; run_id: string | null;
 };
 /** policy null: the dataset's own ask/allow, as runs before the severity policy used. */
-export type PolicyDraft = { policy: PolicySpec | null; baseline_prompt: PromptStyle; tuned_prompt: PromptStyle; reasoning_tokens: number };
+export type PolicyDraft = { policy: PolicySpec | null; baseline_prompt: PromptStyle; tuned_prompt: PromptStyle; reasoning_tokens: number; custom_prompt?: string | null };
 export type Experiment = {
   id: string; name: string; created: number; runs: string[]; finished: number | null; stages: ExperimentStage[];
   drafts: { data?: DataSpec; policy?: PolicyDraft; recipe?: Recipe; compare?: Record<string, unknown> };

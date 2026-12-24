@@ -12,6 +12,7 @@ import { SidebarTrigger } from "@/components/ui/sidebar";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { actionText, duration, OUTCOMES, modeName, promptName, runName, type Action } from "@/lib/data";
 import { HelpButton } from "./help";
+import { InfoButton, WithInfo } from "./info";
 import { RunBuilder } from "./run-builder";
 import { send, useRuns } from "./run-context";
 
@@ -53,12 +54,12 @@ export function TopBar() {
   return (
     <header className="sticky top-0 z-20 border-b bg-card">
       <div className="flex min-h-14 flex-wrap items-center gap-2 px-4 py-2 md:px-6">
-        <Tooltip>
+        <WithInfo beside name="Show or hide the menu"><Tooltip>
           <TooltipTrigger render={<SidebarTrigger />} />
           <TooltipContent side="bottom">Show or hide the menu (Ctrl+B)</TooltipContent>
-        </Tooltip>
+        </Tooltip></WithInfo>
         {summary && (
-          <Select value={summary.id} onValueChange={(id) => id && select(id)}>
+          <span className="inline-flex min-w-0 items-center gap-1.5"><Select value={summary.id} onValueChange={(id) => id && select(id)}>
             <SelectTrigger aria-label="Run on screen" title="The run every page shows. Select to switch." className="max-w-[min(26rem,70vw)] bg-background font-medium">
               <span className="truncate">{runName(summary)}</span>
             </SelectTrigger>
@@ -75,7 +76,7 @@ export function TopBar() {
                 </SelectItem>
               ))}
             </SelectContent>
-          </Select>
+          </Select><InfoButton name="Run on screen" topic="score-cards" /></span>
         )}
         {summary && (
           <p className="hidden text-sm text-muted-foreground lg:block">
@@ -85,14 +86,14 @@ export function TopBar() {
         )}
         <div className="ml-auto flex items-center gap-2">
           <HelpButton />
-          <Tooltip>
+          <WithInfo beside name="Light or dark"><Tooltip>
             <TooltipTrigger render={<Button variant="ghost" size="icon" aria-label="Switch between light and dark" onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")} />}>
               <Sun className="hidden dark:block" />
               <Moon className="dark:hidden" />
             </TooltipTrigger>
             <TooltipContent side="bottom">Switch between light and dark</TooltipContent>
-          </Tooltip>
-          <DropdownMenu>
+          </Tooltip></WithInfo>
+          <WithInfo beside name="Export" topic="export-the-run"><DropdownMenu>
             <Tooltip>
               <TooltipTrigger render={<DropdownMenuTrigger render={<Button variant="outline" disabled={!run} />} />}>
                 <Download /> <span className="hidden sm:inline">Export</span>
@@ -107,8 +108,8 @@ export function TopBar() {
                 Full data (JSON)
               </DropdownMenuItem>
             </DropdownMenuContent>
-          </DropdownMenu>
-          <Tooltip>
+          </DropdownMenu></WithInfo>
+          <WithInfo inline on={!running} name={running ? "Stop run" : "New run"} topic={running ? "stop-the-run" : "start-a-run"}><Tooltip>
             {running ? (
               <TooltipTrigger render={<Button variant="destructive" onClick={() => setStopping(true)} />}><Square /> Stop run</TooltipTrigger>
             ) : (
@@ -117,7 +118,7 @@ export function TopBar() {
             <TooltipContent side="bottom" className="max-w-xs">
               {running ? `${runName(running)}: ${running.checked} of ${running.total} checked. Stopping keeps the results so far.` : "Choose actions and a scorer, and send a new run to Kaggle"}
             </TooltipContent>
-          </Tooltip>
+          </Tooltip></WithInfo>
         </div>
       </div>
       {offline && (
@@ -136,8 +137,8 @@ export function TopBar() {
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
-            <DialogClose render={<Button variant="outline" />}>Keep running</DialogClose>
-            <Button variant="destructive" onClick={stop}>Stop run</Button>
+            <WithInfo inline name="Keep running"><DialogClose render={<Button variant="outline" />}>Keep running</DialogClose></WithInfo>
+            <WithInfo inline name="Stop run" topic="stop-the-run"><Button variant="destructive" onClick={stop}>Stop run</Button></WithInfo>
           </DialogFooter>
         </DialogContent>
       </Dialog>

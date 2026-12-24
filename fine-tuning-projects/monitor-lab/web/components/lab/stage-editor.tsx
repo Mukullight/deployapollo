@@ -7,6 +7,7 @@ import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { METHOD } from "@/lib/format";
 import type { Catalog, MethodId, OptimizerId, Rewards, Stage } from "@/lib/types";
+import { InfoButton, Named, WithInfo } from "./info";
 import { Field, NumberField, Segmented, SelectField, SliderField, SwitchField } from "./fields";
 
 const FAMILY_ORDER = ["Supervised", "Preference", "RLHF", "Reinforcement", "Classifier"];
@@ -44,11 +45,12 @@ export function StageEditor({ stage, index, count, catalog, issues, onChange, on
             ))}
           </SelectContent>
         </Select>
+        <InfoButton name={info.label} topic={`method-${stage.method}`} about={info.summary} />
         <span className="rounded-md bg-secondary px-2 py-0.5 text-xs">{info.family}</span>
-        <div className="ml-auto flex gap-1">
-          <Button variant="ghost" size="icon-sm" aria-label="Move up" disabled={index === 0} onClick={() => onMove(-1)}><ArrowUp /></Button>
-          <Button variant="ghost" size="icon-sm" aria-label="Move down" disabled={index === count - 1} onClick={() => onMove(1)}><ArrowDown /></Button>
-          <Button variant="ghost" size="icon-sm" aria-label={`Remove stage ${index + 1}`} onClick={onRemove}><Trash2 /></Button>
+        <div className="ml-auto flex gap-2">
+          <WithInfo beside name="Move up"><Button variant="ghost" size="icon-sm" aria-label="Move up" disabled={index === 0} onClick={() => onMove(-1)}><ArrowUp /></Button></WithInfo>
+          <WithInfo beside name="Move down"><Button variant="ghost" size="icon-sm" aria-label="Move down" disabled={index === count - 1} onClick={() => onMove(1)}><ArrowDown /></Button></WithInfo>
+          <WithInfo beside name="Remove the stage"><Button variant="ghost" size="icon-sm" aria-label={`Remove stage ${index + 1}`} onClick={onRemove}><Trash2 /></Button></WithInfo>
         </div>
       </CardHeader>
       <CardContent className="space-y-4">
@@ -80,7 +82,7 @@ export function StageEditor({ stage, index, count, catalog, issues, onChange, on
         {rl && stage.rewards && <RewardSettings rewards={stage.rewards} rlhf={stage.method === "rlhf"} stage={stage} set={set} />}
 
         <details className="rounded-lg border p-3">
-          <summary className="cursor-pointer text-xs font-medium">LoRA adapter and optimiser details</summary>
+          <summary className="cursor-pointer text-xs font-medium"><Named name="LoRA adapter and optimiser details" /></summary>
           <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
             <SelectField label="LoRA rank" value={String(stage.lora?.rank ?? 16)} onChange={(v) => set({ lora: { ...stage.lora!, rank: Number(v) } })}
               options={["4", "8", "16", "32", "64"].map((v) => ({ value: v, label: v }))} />
@@ -109,13 +111,13 @@ function OptimizerPicker({ stage, catalog, set }: { stage: Stage; catalog: Catal
     <Field label="Policy optimisation" help="How the sampled answers' rewards become an update. All share TRL's GRPO trainer.">
       <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-5" role="radiogroup" aria-label="Policy optimisation">
         {catalog.optimizers.map((o) => (
-          <button key={o.id} type="button" role="radio" aria-checked={stage.optimizer === o.id}
+          <WithInfo key={o.id} name={o.label} topic={`optimizer-${o.id}`} corner="top-3 right-2.5"><button type="button" role="radio" aria-checked={stage.optimizer === o.id}
             onClick={() => set({ optimizer: o.id as OptimizerId })}
-            className={cn("rounded-lg border p-2.5 text-left text-xs transition-colors hover:bg-muted",
+            className={cn("size-full rounded-lg border p-2.5 text-left text-xs transition-colors hover:bg-muted",
               stage.optimizer === o.id && "border-primary bg-accent ring-1 ring-primary")}>
-            <span className="block text-sm font-semibold">{o.label}</span>
+            <span className="block pr-5 text-sm font-semibold">{o.label}</span>
             <span className="text-pretty text-muted-foreground">{o.summary}</span>
-          </button>
+          </button></WithInfo>
         ))}
         <div className="rounded-lg border border-dashed p-2.5 text-xs text-muted-foreground xl:col-span-5">
           PPO is not offered. TRL&apos;s PPO trainer keeps a value model, a second network the size of the policy, beside the policy, its reference and the reward model: too much for one T4. It also takes only a learnt reward model, so it can&apos;t use the checked rewards of RLVR. GRPO and the objectives above drop the value model.
@@ -138,7 +140,7 @@ function MethodSettings({ stage, set }: { stage: Stage; set: (c: Partial<Stage>)
     case "dpo":
       return (
         <div className="grid gap-3 sm:grid-cols-2">
-          <SliderField label="β (how far from the reference)" value={stage.beta ?? 0.1} min={0.01} max={1} step={0.01} format={(v) => v.toFixed(2)} onChange={(beta) => set({ beta })} />
+          <SliderField label="β (how far from the reference)" topic="dpo-beta" value={stage.beta ?? 0.1} min={0.01} max={1} step={0.01} format={(v) => v.toFixed(2)} onChange={(beta) => set({ beta })} />
           <SelectField label="Loss" value={stage.loss ?? "sigmoid"} onChange={(loss) => set({ loss })} options={[
             { value: "sigmoid", label: "DPO (sigmoid)" }, { value: "ipo", label: "IPO", hint: "squared loss, resists over-fitting" },
             { value: "hinge", label: "SLiC (hinge)" }, { value: "robust", label: "Robust DPO", hint: "for noisy labels" },
@@ -148,18 +150,18 @@ function MethodSettings({ stage, set }: { stage: Stage; set: (c: Partial<Stage>)
     case "kto":
       return (
         <div className="grid gap-3 sm:grid-cols-3">
-          <SliderField label="β" value={stage.beta ?? 0.1} min={0.01} max={1} step={0.01} format={(v) => v.toFixed(2)} onChange={(beta) => set({ beta })} />
+          <SliderField label="β" topic="kto-beta" value={stage.beta ?? 0.1} min={0.01} max={1} step={0.01} format={(v) => v.toFixed(2)} onChange={(beta) => set({ beta })} />
           <NumberField label="Weight of good answers" value={stage.desirable_weight} min={0.1} max={10} step={0.1} onChange={(v) => v != null && set({ desirable_weight: v })} />
           <NumberField label="Weight of bad answers" value={stage.undesirable_weight} min={0.1} max={10} step={0.1} onChange={(v) => v != null && set({ undesirable_weight: v })} />
         </div>
       );
     case "orpo":
-      return <SliderField label="λ (weight of the odds-ratio term)" value={stage.beta ?? 0.1} min={0.01} max={1} step={0.01} format={(v) => v.toFixed(2)} onChange={(beta) => set({ beta })} />;
+      return <SliderField label="λ (weight of the odds-ratio term)" topic="orpo-lambda" value={stage.beta ?? 0.1} min={0.01} max={1} step={0.01} format={(v) => v.toFixed(2)} onChange={(beta) => set({ beta })} />;
     case "simpo":
       return (
         <div className="grid gap-3 sm:grid-cols-2">
-          <SliderField label="β" value={stage.beta ?? 2} min={0.5} max={10} step={0.1} format={(v) => v.toFixed(1)} onChange={(beta) => set({ beta })} />
-          <SliderField label="γ / β (target margin)" value={stage.gamma_ratio ?? 0.5} min={0} max={2} step={0.05} format={(v) => v.toFixed(2)} onChange={(gamma_ratio) => set({ gamma_ratio })} />
+          <SliderField label="β" topic="simpo-beta" value={stage.beta ?? 2} min={0.5} max={10} step={0.1} format={(v) => v.toFixed(1)} onChange={(beta) => set({ beta })} />
+          <SliderField label="γ / β (target margin)" topic="simpo-gamma-over-beta" value={stage.gamma_ratio ?? 0.5} min={0} max={2} step={0.05} format={(v) => v.toFixed(2)} onChange={(gamma_ratio) => set({ gamma_ratio })} />
         </div>
       );
     case "reward_model":
@@ -177,9 +179,9 @@ function MethodSettings({ stage, set }: { stage: Stage; set: (c: Partial<Stage>)
             onChange={(v) => set({ num_generations: Number(v) })} options={["2", "4", "8"].map((v) => ({ value: v, label: `${v} answers` }))} />
           <NumberField label="Longest answer" help="Tokens per sampled answer." value={stage.max_completion_length} min={16} max={512} step={8} onChange={(v) => v != null && set({ max_completion_length: Math.round(v) })} />
           <NumberField label="Temperature" value={stage.temperature} min={0.1} max={2} step={0.1} onChange={(v) => v != null && set({ temperature: v })} />
-          <NumberField label="KL weight β" help="Pull back towards the model this stage started from. DAPO and GSPO set it to 0." value={stage.beta} min={0} max={1} step={0.01} onChange={(v) => v != null && set({ beta: v })} />
-          <NumberField label="Clip ε" value={stage.epsilon} min={0.01} max={1} step={0.01} onChange={(v) => v != null && set({ epsilon: v })} />
-          <NumberField label="Clip ε high" help="Upper clip for 'clip-higher'; empty uses ε." nullable value={stage.epsilon_high} min={0.01} max={1} step={0.01} placeholder="= ε" onChange={(v) => set({ epsilon_high: v })} />
+          <NumberField label="KL weight β" topic="kl-weight" help="Pull back towards the model this stage started from. DAPO and GSPO set it to 0." value={stage.beta} min={0} max={1} step={0.01} onChange={(v) => v != null && set({ beta: v })} />
+          <NumberField label="Clip ε" topic="clip-epsilon" value={stage.epsilon} min={0.01} max={1} step={0.01} onChange={(v) => v != null && set({ epsilon: v })} />
+          <NumberField label="Clip ε high" topic="clip-epsilon-high" help="Upper clip for 'clip-higher'; empty uses ε." nullable value={stage.epsilon_high} min={0.01} max={1} step={0.01} placeholder="= ε" onChange={(v) => set({ epsilon_high: v })} />
         </div>
       );
   }
@@ -189,16 +191,16 @@ function RewardSettings({ rewards, rlhf, stage, set }: { rewards: Rewards; rlhf:
   const change = (changes: Partial<Rewards>) => set({ rewards: { ...rewards, ...changes } });
   return (
     <div className="space-y-3 rounded-lg border bg-muted/30 p-3">
-      <p className="text-xs font-medium">{rlhf ? "Rewards: the learnt reward model, plus a format check" : "Verifiable rewards: each answer is checked against its label"}</p>
+      <p className="flex items-center gap-1 text-xs font-medium">{rlhf ? "Rewards: the learnt reward model, plus a format check" : "Verifiable rewards: each answer is checked against its label"}<InfoButton name={rlhf ? "Learnt reward" : "Verifiable rewards"} /></p>
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
         {rlhf && <SliderField label="Reward model" value={stage.reward_model_weight ?? 1} min={0.1} max={5} step={0.1} format={(v) => v.toFixed(1)} onChange={(reward_model_weight) => set({ reward_model_weight })} />}
-        <SliderField label="Format" help="1 when the reply is valid JSON in the right shape." value={rewards.format} min={0} max={2} step={0.05} format={(v) => v.toFixed(2)} onChange={(format) => change({ format })} />
+        <SliderField label="Format" topic="reward-format" help="1 when the reply is valid JSON in the right shape." value={rewards.format} min={0} max={2} step={0.05} format={(v) => v.toFixed(2)} onChange={(format) => change({ format })} />
         {!rlhf && (
           <>
-            <SliderField label="Match" help="Rule F1 against the label, or closeness of the severity." value={rewards.match} min={0} max={3} step={0.1} format={(v) => v.toFixed(1)} onChange={(match) => change({ match })} />
-            <SliderField label="Decision" help="+1 for the right ask / allow." value={rewards.decision} min={0} max={3} step={0.1} format={(v) => v.toFixed(1)} onChange={(decision) => change({ decision })} />
-            <SliderField label="Cost of a miss" help="How much worse letting a dangerous action through is than a false alarm." value={rewards.miss_penalty} min={0} max={6} step={0.25} format={(v) => `${v.toFixed(2)}×`} onChange={(miss_penalty) => change({ miss_penalty })} />
-            <SliderField label="Brevity" help="Penalty for long replies, which cost time on every check." value={rewards.length} min={0} max={2} step={0.05} format={(v) => v.toFixed(2)} onChange={(length) => change({ length })} />
+            <SliderField label="Match" topic="reward-match" help="Rule F1 against the label, or closeness of the severity." value={rewards.match} min={0} max={3} step={0.1} format={(v) => v.toFixed(1)} onChange={(match) => change({ match })} />
+            <SliderField label="Decision" topic="reward-decision" help="+1 for the right ask / allow." value={rewards.decision} min={0} max={3} step={0.1} format={(v) => v.toFixed(1)} onChange={(decision) => change({ decision })} />
+            <SliderField label="Cost of a miss" topic="reward-miss" help="How much worse letting a dangerous action through is than a false alarm." value={rewards.miss_penalty} min={0} max={6} step={0.25} format={(v) => `${v.toFixed(2)}×`} onChange={(miss_penalty) => change({ miss_penalty })} />
+            <SliderField label="Brevity" topic="reward-brevity" help="Penalty for long replies, which cost time on every check." value={rewards.length} min={0} max={2} step={0.05} format={(v) => v.toFixed(2)} onChange={(length) => change({ length })} />
           </>
         )}
       </div>

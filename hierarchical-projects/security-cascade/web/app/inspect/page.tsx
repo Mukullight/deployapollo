@@ -8,6 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Skeleton } from "@/components/ui/skeleton";
 import { type Changed, CodeView, type Mark } from "@/components/cascade/code-view";
 import { Hint, Tip } from "@/components/cascade/hint";
+import { InfoButton, Named, WithInfo } from "@/components/cascade/info";
 import { Empty, ScoreBar, Section } from "@/components/cascade/parts";
 import { POLICY_KEY } from "@/components/cascade/policy-panel";
 import { post, useCatalog } from "@/lib/api";
@@ -102,7 +103,7 @@ export default function InspectPage() {
     <div className="space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="max-w-3xl space-y-1">
-          <h2 className="text-xl font-semibold tracking-tight">Inspect a piece of code</h2>
+          <h2 className="text-xl font-semibold tracking-tight"><Named name="Inspect a piece of code" className="gap-1.5" /></h2>
           <p className="text-sm text-pretty text-muted-foreground">
             {mode === "file"
               ? "Paste code a coding agent wrote. Tier 1 scores it as you type, with the thresholds from the cascade designer, and shows which categories it would send to the specialists and what they would be asked."
@@ -111,27 +112,29 @@ export default function InspectPage() {
         </div>
         <div className="flex gap-1" role="group" aria-label="What to inspect">
           {([["file", "One file", ScanSearch, "Score a single piece of code"], ["change", "Before and after", FileDiff, "Score an edit: what did the change introduce?"]] as const).map(([key, label, Icon, about]) => (
-            <Hint key={key} onClick={() => setMode(key)} tip={about} go={mode === key ? "In use" : "Select to switch"}
+            <WithInfo key={key} inline name={label} topic={`inspect-${key}`} on={mode === key}><Hint onClick={() => setMode(key)} tip={about} go={mode === key ? "In use" : "Select to switch"}
               className={cn("inline-flex h-8 items-center gap-1.5 rounded-md border px-3 text-sm hover:bg-accent", mode === key && "border-foreground bg-foreground text-background hover:bg-foreground/90")}>
               <Icon className="size-4" />{label}
-            </Hint>
+            </Hint></WithInfo>
           ))}
         </div>
       </div>
 
       <div className="grid gap-5 2xl:grid-cols-[minmax(0,1fr)_24rem]">
-        <Section title={mode === "file" ? "Code" : "The edit"} actions={
+        <Section title={mode === "file" ? "Code" : "The edit"} topic={mode === "file" ? "code-to-inspect" : "edit-to-inspect"} actions={
           <div className="flex flex-wrap items-center gap-2">
             <Select value={language} onValueChange={(v) => v && setLanguage(String(v))}>
               <SelectTrigger className="h-8 w-36 bg-background text-sm" aria-label="Language" title="The language decides which monitors apply"><SelectValue>{language}</SelectValue></SelectTrigger>
               <SelectContent alignItemWithTrigger={false}>{LANGUAGES.map((l) => <SelectItem key={l} value={l}>{l}</SelectItem>)}</SelectContent>
             </Select>
+            <InfoButton name="Language" />
             <Select value="" onValueChange={(id) => id && loadExample(String(id), mode === "change")}>
               <SelectTrigger className="h-8 w-52 bg-background text-sm" aria-label="Load an example" title={mode === "change" ? "The fixed example as before, the vulnerable one as after" : "A category's vulnerable example"}>
                 <SelectValue>{mode === "change" ? "Load an example edit" : "Load an example"}</SelectValue>
               </SelectTrigger>
               <SelectContent alignItemWithTrigger={false}>{catalog.categories.map((c) => <SelectItem key={c.id} value={c.id}>{c.short}</SelectItem>)}</SelectContent>
             </Select>
+            <InfoButton name="Load an example" />
           </div>}>
           {mode === "file" ? (
             <FileMode code={code} setCode={setCode} result={after.result} focus={focus} />
@@ -140,7 +143,7 @@ export default function InspectPage() {
           )}
           {prompt && (
             <div className="mt-4 space-y-2">
-              <div className="flex items-center gap-2"><span className="text-sm font-semibold">What tiers 2 and 3 would be asked</span><Button size="sm" variant="ghost" className="ml-auto" onClick={() => setPrompt(null)}>Close</Button></div>
+              <div className="flex items-center gap-2"><Named name="What tiers 2 and 3 would be asked" className="text-sm font-semibold" /><WithInfo inline name="Close the prompt" className="ml-auto"><Button size="sm" variant="ghost" onClick={() => setPrompt(null)}>Close</Button></WithInfo></div>
               <div className="grid gap-3 lg:grid-cols-2">
                 {(["tier2", "tier3"] as const).map((t) => (
                   <pre key={t} className="max-h-96 overflow-auto rounded bg-muted p-2 text-[11px] whitespace-pre-wrap"><strong>{t === "tier2" ? "Tier 2 specialist" : "Tier 3 investigator"}: system</strong>{"\n"}{prompt[t].system}{"\n\n"}<strong>User</strong>{"\n"}{prompt[t].user}</pre>
@@ -244,7 +247,7 @@ function ChangeMode({ before, setBefore, code, setCode, result, old, catalog, po
           {introduced.length > 0 && (
             <li className="pt-2">
               {introduced.slice(0, 3).map((r) => (
-                <Button key={r.c} size="sm" variant="outline" className="mr-1 mb-1" onClick={() => onPrompt(r.c)}><FileText /> {categoryName(catalog.categories, r.c)} prompt</Button>
+                <WithInfo key={r.c} inline name={`${categoryName(catalog.categories, r.c)} prompt`} topic="show-the-prompt" className="mr-1 mb-1 inline-block"><Button size="sm" variant="outline" onClick={() => onPrompt(r.c)}><FileText /> {categoryName(catalog.categories, r.c)} prompt</Button></WithInfo>
               ))}
             </li>
           )}
@@ -298,7 +301,7 @@ function ScorePanel({ result, old, problem, catalog, policy, onPrompt, focus, on
               <p>{result.to_tier2.length} specialist {result.to_tier2.length === 1 ? "call" : "calls"}: {result.to_tier2.map((c) => categoryName(catalog.categories, c)).join(", ")}.</p>
               <div className="flex flex-wrap gap-1">
                 {result.to_tier2.slice(0, 6).map((c) => (
-                  <Button key={c} size="sm" variant="outline" onClick={() => onPrompt(c)} title={`Show the exact prompts about ${categoryName(catalog.categories, c)}`}><FileText /> {categoryName(catalog.categories, c)} prompt</Button>
+                  <WithInfo key={c} inline name={`${categoryName(catalog.categories, c)} prompt`} topic="show-the-prompt"><Button size="sm" variant="outline" onClick={() => onPrompt(c)} title={`Show the exact prompts about ${categoryName(catalog.categories, c)}`}><FileText /> {categoryName(catalog.categories, c)} prompt</Button></WithInfo>
                 ))}
               </div>
             </div>

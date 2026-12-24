@@ -6,18 +6,20 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { dollars, duration, METRIC, milliseconds, percent, shortModel, when } from "@/lib/format";
 import type { RunSummary } from "@/lib/types";
 import { Hint } from "./hint";
+import { Named } from "./info";
 import { Meter, MethodChips, StatusBadge } from "./parts";
 
 const LAST = "For the last model the run trained, averaged over the held-out test sets.";
-const HEADS: [string, string, string?][] = [
+/** Name, what it means, which side it sits on, and its entry in lib/topics.ts when that is not simply the name. */
+const HEADS: [string, string, string?, string?][] = [
   ["Run", "The recipe's name, its base model, the task and when it started. Select a row to open the run."],
   ["Status", "Where the run is on Kaggle. Hover a badge for details."],
   ["Recipe", "The training stages in order. Hover a stage for what it does."],
   ["Accuracy", `${METRIC.accuracy.help}. ${LAST}`, "right"],
   ["Caught", `${METRIC.recall.help}. ${LAST}`, "right"],
   ["False alarms", `${METRIC.false_alarm_rate.help}. ${LAST}`, "right"],
-  ["Per check", "Median time for one check, one action at a time on one T4.", "right"],
-  ["Per 1,000", "T4 time for 1,000 checks, at the hourly price in the recipe.", "right"],
+  ["Per check", "Median time for one check, one action at a time on one T4.", "right", "time-per-check"],
+  ["Per 1,000", "T4 time for 1,000 checks, at the hourly price in the recipe.", "right", "cost-per-1-000-checks"],
   ["Took", "From sending the run to its last result.", "right"],
 ];
 
@@ -28,8 +30,8 @@ export function RunsTable({ runs }: { runs: RunSummary[] }) {
       <Table className="min-w-[880px]">
         <TableHeader>
           <TableRow>
-            {HEADS.map(([name, about, align]) => (
-              <TableHead key={name} className={align === "right" ? "text-right" : undefined}><Hint tip={about}>{name}</Hint></TableHead>
+            {HEADS.map(([name, about, align, topic]) => (
+              <TableHead key={name} className={align === "right" ? "text-right" : undefined}><Named name={name} about={about} topic={topic} /></TableHead>
             ))}
           </TableRow>
         </TableHeader>

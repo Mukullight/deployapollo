@@ -241,7 +241,7 @@ def evaluate(stage, label, predict, prompt_kind):
             emit("predictions", rows=predictions[start:start + 20])
 
 
-REASONING = ("structured", "compressed")  # prompts that reason before the verdict need room to write
+REASONING = ("structured", "compressed", "custom")  # prompts that (may) reason before the verdict need room to write
 
 
 def answer_budget(prompt_kind):

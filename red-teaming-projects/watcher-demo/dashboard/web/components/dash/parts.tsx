@@ -1,10 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ArrowRight, Check, CircleDashed, CircleHelp, Hand, Scale, TriangleAlert, X } from "lucide-react";
+import { ArrowRight, Check, ChevronDown, CircleDashed, CircleHelp, Hand, Scale, TriangleAlert, X } from "lucide-react";
 import { cn } from "cn";
 import { OUTCOMES, type Outcome } from "@/lib/data";
 import { Hint } from "./hint";
+import { InfoButton, Named, WithInfo } from "./info";
 
 const LOOK: Record<Outcome, { icon: typeof X; fill: string }> = {
   missed: { icon: X, fill: "bg-missed text-white" },
@@ -28,19 +29,31 @@ export function OutcomeTag({ outcome, className }: { outcome: Outcome; className
   );
 }
 
-export function Panel({ title, note, action, children, className }: {
-  title: string; note?: React.ReactNode; action?: React.ReactNode; children: React.ReactNode; className?: string;
+/** A titled box. Its "?" is named after the title; name says what to call it when the title holds data. */
+export function Panel({ title, name = title, note, action, children, className, fold }: {
+  title: string; name?: string; note?: React.ReactNode; action?: React.ReactNode; children: React.ReactNode; className?: string;
+  /** Starts folded behind a Show button: for long lists that most visits don't need. */
+  fold?: boolean;
 }) {
+  const [open, setOpen] = useState(!fold);
   return (
     <section className={cn("min-w-0 rounded-lg border bg-card p-4 sm:p-5", className)}>
-      <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
+      <div className={cn("flex flex-wrap items-start justify-between gap-3", open && "mb-4")}>
         <div className="max-w-[62ch]">
-          <h2 className="text-base font-semibold">{title}</h2>
+          <h2 className="flex items-center gap-1.5 text-base font-semibold">{title}<InfoButton name={name} /></h2>
           {note && <p className="mt-0.5 text-sm text-muted-foreground">{note}</p>}
         </div>
-        {action}
+        <div className="flex flex-wrap items-center gap-3">
+          {open && action}
+          {fold && (
+            <WithInfo inline name={open ? "Hide" : "Show"} topic="show-or-hide"><button type="button" onClick={() => setOpen(!open)} aria-expanded={open}
+              className="inline-flex items-center gap-1 rounded-md border px-2.5 py-1 text-xs font-medium transition-colors hover:bg-muted">
+              {open ? "Hide" : "Show"} <ChevronDown className={cn("size-3.5 transition-transform", open && "rotate-180")} aria-hidden />
+            </button></WithInfo>
+          )}
+        </div>
       </div>
-      {children}
+      {open && children}
     </section>
   );
 }
@@ -48,7 +61,7 @@ export function Panel({ title, note, action, children, className }: {
 export function PageTitle({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <div className="mb-6 max-w-[72ch]">
-      <h1 className="text-2xl font-semibold text-balance">{title}</h1>
+      <h1 className="text-2xl font-semibold text-balance"><Named name={title} className="gap-1.5" /></h1>
       <p className="mt-1 text-muted-foreground">{children}</p>
     </div>
   );

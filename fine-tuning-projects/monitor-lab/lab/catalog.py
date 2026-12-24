@@ -135,7 +135,7 @@ def catalog():
     from typing import get_args
 
     from . import policy as watcher
-    from .prompts import PROMPT_STYLES
+    from .prompts import CUSTOM_SUMMARY, EXAMPLE_PROMPTS, PLACEHOLDERS, PROMPT_STYLES
     from .schemas import DataSpec, EvalSpec, Lora, Rewards, Source, Stage, View
     from .sources import SOURCES
 
@@ -159,10 +159,19 @@ def catalog():
         "defaults": {"data": recommended_data().model_dump(mode="json"), "eval": recommended_eval().model_dump(mode="json"),
                      "legacy_data": DataSpec().model_dump(mode="json"), "legacy_eval": EvalSpec().model_dump(mode="json"),
                      "lora": Lora().model_dump(), "rewards": Rewards().model_dump()},
-        "prompt_styles": [{"id": key, "summary": text} for key, text in PROMPT_STYLES.items()],
+        "prompt_styles": [{"id": key, "summary": text} for key, text in PROMPT_STYLES.items()]
+        + [{"id": "custom", "summary": CUSTOM_SUMMARY}],
+        "example_prompts": EXAMPLE_PROMPTS,
+        "prompt_placeholders": [{"key": key, "text": text} for key, text in PLACEHOLDERS.items()],
         "policy": {"source": watcher.SOURCE, "failure_modes": watcher.FAILURE_MODES, "scale": watcher.SEVERITY_SCALE,
                    "profiles": watcher.PROFILES, "factors": [{"name": n, "text": t} for n, t in watcher.FACTORS],
                    "rules": watcher.rule_table(), "definitions": definitions()},
+        "limits": {"max_active_runs": _max_active(), "playground_jobs": 1, "max_stages": 4},
         "gpu": {"name": "NVIDIA T4 on Kaggle", "price_note": "Cost per check assumes $0.35 an hour for a T4 "
                 "(a typical cloud on-demand price), so fine-tuned and prompted monitors can be compared; Kaggle itself is free."},
     }
+
+
+def _max_active() -> int:
+    from .runs import MAX_ACTIVE
+    return MAX_ACTIVE

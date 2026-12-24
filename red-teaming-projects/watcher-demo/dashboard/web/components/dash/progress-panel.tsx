@@ -3,6 +3,7 @@
 import { Progress } from "@/components/ui/progress";
 import { actionText, duration, toolName } from "@/lib/data";
 import { Hint } from "./hint";
+import { WithInfo } from "./info";
 import { OutcomeTag } from "./parts";
 import { useRuns } from "./run-context";
 
@@ -30,10 +31,10 @@ export function ProgressPanel() {
         <ul className="divide-y">
           {latest.map((action) => (
             <li key={action.key}>
-              <button type="button" onClick={() => openAction(action.key)} className="flex w-full items-center gap-4 rounded py-2 text-left hover:bg-muted">
+              <WithInfo inline name="Open this action" topic="open-an-action"><button type="button" onClick={() => openAction(action.key)} className="flex w-full items-center gap-4 rounded py-2 text-left hover:bg-muted">
                 <OutcomeTag outcome={action.outcome} className="w-36 shrink-0" />
                 <span className="truncate font-mono text-xs">{toolName(action.tool)}: {actionText(action)}</span>
-              </button>
+              </button></WithInfo>
             </li>
           ))}
         </ul>

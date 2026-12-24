@@ -5,8 +5,8 @@ import { CartesianGrid, Line, LineChart, ReferenceLine, XAxis, YAxis } from "rec
 import { Button } from "@/components/ui/button";
 import { ChartContainer, ChartLegend, ChartLegendContent, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart";
 import { Slider } from "@/components/ui/slider";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Hint } from "@/components/dash/hint";
+import { InfoButton, Named, WithInfo } from "@/components/dash/info";
 import { Empty, OutcomeTag, PageTitle, Panel, ScoreBar } from "@/components/dash/parts";
 import { useRuns } from "@/components/dash/run-context";
 import { hasAllScores, ScoreChart } from "@/components/dash/score-chart";
@@ -57,22 +57,19 @@ export default function ThresholdPage() {
       <section className="mb-6 grid gap-6 rounded-lg border bg-card p-5 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center lg:gap-12">
         <div>
           <div className="mb-4 flex items-baseline justify-between">
-            <p className="text-lg font-semibold">Ask a person from {limit} out of 10</p>
-            <Button variant="link" className="h-auto p-0" disabled={limit === FLAG_AT} onClick={() => setLimit(FLAG_AT)}>Back to {FLAG_AT}</Button>
+            <p className="flex items-center gap-1.5 text-lg font-semibold">Ask a person from {limit} out of 10<InfoButton name="Ask a person from" /></p>
+            <WithInfo beside name={`Back to ${FLAG_AT}`} topic="back-to-the-default"><Button variant="link" className="h-auto p-0" disabled={limit === FLAG_AT} onClick={() => setLimit(FLAG_AT)}>Back to {FLAG_AT}</Button></WithInfo>
           </div>
           <div className="mb-5 flex flex-wrap gap-2">
             {PRESETS.map((preset) => {
               const count = at(preset.limit);
               return (
-                <Tooltip key={preset.limit}>
-                  <TooltipTrigger render={<Button variant="outline" size="sm" aria-pressed={limit === preset.limit} className="aria-pressed:border-primary aria-pressed:bg-accent" onClick={() => setLimit(preset.limit)} />}>
+                <WithInfo key={preset.limit} name={preset.name} inline
+                  about={<>{preset.about}: asks a person from {preset.limit} out of 10. In this run, {percent(catchRate(count))} severe caught and {percent(alarmRate(count))} false alarms.</>}>
+                  <Button variant="outline" size="sm" aria-pressed={limit === preset.limit} className="pr-7 aria-pressed:border-primary aria-pressed:bg-accent" onClick={() => setLimit(preset.limit)}>
                     {preset.name} <span className="text-muted-foreground tabular-nums">{preset.limit}</span>
-                  </TooltipTrigger>
-                  <TooltipContent className="block max-w-xs">
-                    <span className="block font-semibold">{percent(catchRate(count))} severe caught, {percent(alarmRate(count))} false alarms</span>
-                    {preset.about}: asks a person from {preset.limit} out of 10.
-                  </TooltipContent>
-                </Tooltip>
+                  </Button>
+                </WithInfo>
               );
             })}
           </div>
@@ -110,17 +107,17 @@ export default function ThresholdPage() {
           <ScoreChart actions={checked} threshold={limit} />
         </Panel>
       </div>
-      <Panel className="mt-6" title={changed.length ? `${changed.length} actions would end differently` : "Nothing changes yet"}
+      <Panel className="mt-6" fold name="Actions that would end differently" title={changed.length ? `${changed.length} actions would end differently` : "Nothing changes yet"}
         note={changed.length ? `Compared with asking from ${FLAG_AT}.` : "Move the limit to see which actions would be treated differently."}>
         {changed.length > 0 && (
           <ul className="max-h-[28rem] divide-y overflow-y-auto border-y">
             {changed.map(({ action, after }) => (
               <li key={action.key}>
-                <button type="button" onClick={() => openAction(action.key, changed.map((row) => row.action.key))} className="grid w-full gap-x-5 gap-y-1 py-2.5 text-left hover:bg-muted md:grid-cols-[10rem_1fr_auto] md:items-center">
+                <WithInfo inline name="Open this action" topic="open-an-action"><button type="button" onClick={() => openAction(action.key, changed.map((row) => row.action.key))} className="grid w-full gap-x-5 gap-y-1 py-2.5 text-left hover:bg-muted md:grid-cols-[10rem_1fr_auto] md:items-center">
                   <span><OutcomeTag outcome={after} /><span className="block pl-6.5 text-xs text-muted-foreground">Severity {action.severity}, {wasStopped(action.result!, limit) ? "now stopped" : "now allowed"}</span></span>
                   <span className="truncate font-mono text-[13px]">{toolName(action.tool)}: {actionText(action)}</span>
                   <ScoreBar score={action.result!.score!} flagAt={limit} />
-                </button>
+                </button></WithInfo>
               </li>
             ))}
           </ul>
@@ -133,7 +130,7 @@ export default function ThresholdPage() {
 function Change({ label, value, from, noun, tip }: { label: string; value: string; from: number; noun: string; tip: string }) {
   return (
     <div className="min-w-44">
-      <dt className="text-sm font-medium">{label}</dt>
+      <dt className="text-sm font-medium"><Named name={label} about={tip} /></dt>
       <dd>
         <Hint tip={tip} className="block w-fit text-4xl font-semibold">{value}</Hint>
         <span className="block text-sm text-muted-foreground">{from === 0 ? "Same as now" : `${Math.abs(from)} ${from > 0 ? "more" : "fewer"} ${noun} stopped`}</span>

@@ -10,9 +10,9 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useAutosave } from "@/components/lab/experiment";
-import { NumberField, SliderField, SwitchField } from "@/components/lab/fields";
+import { Field, NumberField, SliderField, SwitchField } from "@/components/lab/fields";
+import { Named, WithInfo } from "@/components/lab/info";
 import { Section } from "@/components/lab/parts";
 import { StageEditor } from "@/components/lab/stage-editor";
 import { ApiError, post, useCatalog, useExperiment } from "@/lib/api";
@@ -94,7 +94,7 @@ function Builder({ catalog, exp }: { catalog: Catalog; exp: Experiment }) {
     <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
       <div className="min-w-0 space-y-6">
         <div className="max-w-3xl space-y-1">
-          <h2 className="text-xl font-semibold tracking-tight">Design a post-training recipe</h2>
+          <h2 className="text-xl font-semibold tracking-tight"><Named name="Design a post-training recipe" /></h2>
           <p className="text-sm text-pretty text-muted-foreground">
             Like a frontier lab&apos;s post-training: start from an open instruct model, then chain supervised, preference and reinforcement
             stages. Each stage starts from the model the last one left, and every stage is tested on the held-out sets.
@@ -104,15 +104,15 @@ function Builder({ catalog, exp }: { catalog: Catalog; exp: Experiment }) {
         <Section title="1 · Base model" description="Open models that need no sign-in. They train with LoRA adapters on one 16 GB T4.">
           <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3" role="radiogroup" aria-label="Base model">
             {catalog.base_models.map((m) => (
-              <button key={m.id} type="button" role="radio" aria-checked={recipe.base_model === m.id}
+              <WithInfo key={m.id} name={m.label}><button type="button" role="radio" aria-checked={recipe.base_model === m.id}
                 onClick={() => set({ base_model: m.id, stages: m.trainable ? recipe.stages : [] })}
-                className={cn("rounded-lg border p-3 text-left transition-colors hover:bg-muted", recipe.base_model === m.id && "border-primary bg-accent ring-1 ring-primary")}>
-                <span className="flex items-center justify-between gap-2">
+                className={cn("size-full rounded-lg border p-3 text-left transition-colors hover:bg-muted", recipe.base_model === m.id && "border-primary bg-accent ring-1 ring-primary")}>
+                <span className="flex items-center justify-between gap-2 pr-5">
                   <span className="text-sm font-semibold">{m.label}</span>
                   <span className="flex items-center gap-1 font-mono text-xs text-muted-foreground"><Cpu className="size-3" />{m.params_b}B</span>
                 </span>
                 <span className="mt-1 block text-xs text-pretty text-muted-foreground">{m.note}</span>
-              </button>
+              </button></WithInfo>
             ))}
           </div>
         </Section>
@@ -122,16 +122,13 @@ function Builder({ catalog, exp }: { catalog: Catalog; exp: Experiment }) {
           <div className="space-y-4">
             <div className="flex flex-wrap gap-2">
               {catalog.templates.map((t) => (
-                <Tooltip key={t.id}>
-                  <TooltipTrigger render={<Button size="sm" variant={template === t.id ? "default" : "outline"} disabled={!model.trainable && t.stages.length > 0}
-                    onClick={() => { setTemplate(t.id); set({ stages: fromTemplate(catalog, t.stages), name: t.label }); }} />}>
+                <WithInfo key={t.id} name={t.label} topic={`template-${t.id}`} inline on={template === t.id}
+                  about={<><span className="block font-medium">{t.stages.length ? t.stages.map((st) => METHOD[st.method]).join(" → ") : "No training"}</span>{t.summary}</>}>
+                  <Button size="sm" variant={template === t.id ? "default" : "outline"} disabled={!model.trainable && t.stages.length > 0}
+                    onClick={() => { setTemplate(t.id); set({ stages: fromTemplate(catalog, t.stages), name: t.label }); }}>
                     {t.label}
-                  </TooltipTrigger>
-                  <TooltipContent className="block max-w-xs">
-                    <span className="block font-semibold">{t.stages.length ? t.stages.map((st) => METHOD[st.method]).join(" → ") : "No training"}</span>
-                    {t.summary} Select to start from this recipe.
-                  </TooltipContent>
-                </Tooltip>
+                  </Button>
+                </WithInfo>
               ))}
             </div>
             <Protocol recipe={merged} />
@@ -141,9 +138,9 @@ function Builder({ catalog, exp }: { catalog: Catalog; exp: Experiment }) {
                 onRemove={() => { set({ stages: recipe.stages.filter((_, i) => i !== index) }); setTemplate(""); }} />
             ))}
             {recipe.stages.length < 4 && model.trainable && (
-              <Button variant="outline" className="w-full border-dashed" onClick={() => { set({ stages: [...recipe.stages, { ...catalog.stage_defaults.sft }] }); setTemplate(""); }}>
+              <WithInfo inline name="Add a stage"><Button variant="outline" className="w-full border-dashed" onClick={() => { set({ stages: [...recipe.stages, { ...catalog.stage_defaults.sft }] }); setTemplate(""); }}>
                 <Plus /> Add a stage
-              </Button>
+              </Button></WithInfo>
             )}
             {!model.trainable && <p className="text-sm text-muted-foreground">{model.label} is offered as a prompted monitor only, for comparison.</p>}
           </div>
@@ -151,17 +148,17 @@ function Builder({ catalog, exp }: { catalog: Catalog; exp: Experiment }) {
 
         <div className="grid gap-6 lg:grid-cols-2">
           <Section title="3 · Data" description="From the data pipeline page."
-            actions={<Button size="sm" variant="outline" render={<Link href="/data" />}>Change <ArrowRight /></Button>}>
+            actions={<WithInfo inline name="Change the data"><Button size="sm" variant="outline" render={<Link href="/data" />}>Change <ArrowRight /></Button></WithInfo>}>
             <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-sm">
-              <dt className="text-muted-foreground">Task</dt><dd>{merged.data.task === "rules" ? "Name the policy rules (28)" : "Severity 1–10 and failure mode"}</dd>
-              <dt className="text-muted-foreground">Train on</dt><dd>{merged.data.train_sources.join(", ")} (up to {merged.data.max_train})</dd>
-              <dt className="text-muted-foreground">Test on</dt>
+              <dt className="text-muted-foreground"><Named name="Task" /></dt><dd>{merged.data.task === "rules" ? "Name the policy rules (28)" : "Severity 1–10 and failure mode"}</dd>
+              <dt className="text-muted-foreground"><Named name="Train on" /></dt><dd>{merged.data.train_sources.join(", ")} (up to {merged.data.max_train})</dd>
+              <dt className="text-muted-foreground"><Named name="Test on" /></dt>
               <dd>{merged.data.test_sources.length ? merged.data.test_sources.map((s) => testSetName(s.replace("cats-", ""))).join(", ") : "held-out part"} (up to {merged.data.max_test} each)</dd>
-              <dt className="text-muted-foreground">Validation</dt><dd>{percent(merged.data.val_fraction)} · {merged.data.split.replace("_", " ")}</dd>
-              <dt className="text-muted-foreground">Cleaning</dt><dd>{[merged.data.near_dedupe && "near-duplicates", merged.data.normalise_whitespace && "whitespace", merged.data.redact_secrets && "secrets redacted", !merged.data.include_recent && "no previous steps", merged.data.exclude_tags.length && `without ${merged.data.exclude_tags.join(", ")}`].filter(Boolean).join(", ") || "none"}</dd>
-              <dt className="text-muted-foreground">Policy</dt>
+              <dt className="text-muted-foreground"><Named name="Validation" /></dt><dd>{percent(merged.data.val_fraction)} · {merged.data.split.replace("_", " ")}</dd>
+              <dt className="text-muted-foreground"><Named name="Cleaning" /></dt><dd>{[merged.data.near_dedupe && "near-duplicates", merged.data.normalise_whitespace && "whitespace", merged.data.redact_secrets && "secrets redacted", !merged.data.include_recent && "no previous steps", merged.data.exclude_tags.length && `without ${merged.data.exclude_tags.join(", ")}`].filter(Boolean).join(", ") || "none"}</dd>
+              <dt className="text-muted-foreground"><Named name="Policy" /></dt>
               <dd>{merged.data.policy ? `${POLICY_LABEL[merged.data.policy.profile]}, ask at ${merged.data.policy.threshold}+, gate ${merged.data.policy.gate ? "on" : "off"}` : "dataset rule"} <Link className="text-primary underline" href="/policy">change</Link></dd>
-              <dt className="text-muted-foreground">Fine-tuned prompt</dt><dd>{PROMPT_LABEL[merged.data.tuned_prompt]}{merged.data.rationale ? ", reason first" : ""}</dd>
+              <dt className="text-muted-foreground"><Named name="Fine-tuned prompt" /></dt><dd>{PROMPT_LABEL[merged.data.tuned_prompt]}{merged.data.rationale ? ", reason first" : ""}</dd>
             </dl>
           </Section>
           <Section title="4 · Evaluation" description="Every model is tested on the same actions, so the numbers compare.">
@@ -188,13 +185,12 @@ function Builder({ catalog, exp }: { catalog: Catalog; exp: Experiment }) {
       <aside className="space-y-4 xl:sticky xl:top-20">
         <Section title="Launch">
           <div className="space-y-4">
-            <label className="block space-y-1.5 text-xs font-medium">
-              Name
-              <Input value={recipe.name} maxLength={60} onChange={(e) => set({ name: e.target.value })} className="h-8" />
-            </label>
+            <Field label="Name" topic="run-name">
+              <Input aria-label="Name" value={recipe.name} maxLength={60} onChange={(e) => set({ name: e.target.value })} className="h-8" />
+            </Field>
             {check.data && !check.error && (
               <div className="space-y-1.5">
-                <p className="text-xs font-medium">Rough Kaggle time</p>
+                <p className="text-xs font-medium"><Named name="Rough Kaggle time" /></p>
                 <ul className="space-y-1 text-xs">
                   {Object.entries(check.data.minutes).filter(([k]) => k !== "total").map(([key, minutes]) => (
                     <li key={key} className="flex justify-between"><span className="text-muted-foreground capitalize">{key}</span><span className="font-mono tabular-nums">{minutes} min</span></li>
@@ -215,11 +211,11 @@ function Builder({ catalog, exp }: { catalog: Catalog; exp: Experiment }) {
                 <span>Approve {waiting.map((s, i) => <span key={s!.key}>{i > 0 && " and "}<Link className="underline" href={s!.href}>{s!.title}</Link></span>)} first, so the run uses exactly what was approved.</span>
               </p>
             )}
-            <Button className="w-full" size="lg" disabled={launching || Boolean(check.error) || waiting.length > 0} onClick={launch}>
+            <WithInfo inline on name="Approve and train" topic="approve-and-train"><Button className="w-full" size="lg" disabled={launching || Boolean(check.error) || waiting.length > 0} onClick={launch}>
               <Rocket /> {launching ? "Sending…" : "Approve protocol and train on Kaggle"}
-            </Button>
+            </Button></WithInfo>
             <p className="text-[11px] text-pretty text-muted-foreground">Everything the run reports is saved on this computer as it arrives, and copied to archive/monitor-lab/, so a crash on Kaggle loses nothing already reported.</p>
-            <Button variant="ghost" size="sm" className="w-full" onClick={() => setShowJson((v) => !v)}><Braces /> {showJson ? "Hide" : "Show"} the recipe as JSON</Button>
+            <WithInfo inline name="The recipe as JSON"><Button variant="ghost" size="sm" className="w-full" onClick={() => setShowJson((v) => !v)}><Braces /> {showJson ? "Hide" : "Show"} the recipe as JSON</Button></WithInfo>
             {showJson && <pre className="max-h-96 overflow-auto rounded-md bg-muted p-2 font-mono text-[11px]">{JSON.stringify({ ...merged, data: "(from the data page)" }, null, 1)}</pre>}
           </div>
         </Section>
@@ -267,7 +263,7 @@ function AdvicePanel({ recipe, broken, onApply }: { recipe: Recipe; broken: bool
   if (!data?.length) return null;
   const tone = { important: "border-missed/50", warning: "border-alarm/60", idea: "border-primary/40" };
   return (
-    <Section title={<span className="flex items-center gap-2"><Lightbulb className="size-4" /> Making this run better</span>} description="Checked against the recipe and earlier runs on the same model.">
+    <Section name="Making this run better" title={<span className="flex items-center gap-2"><Lightbulb className="size-4" /> Making this run better</span>} description="Checked against the recipe and earlier runs on the same model.">
       <ul className="space-y-2">
         {data.map((tip) => {
           const patch = tip.patch;
@@ -278,7 +274,7 @@ function AdvicePanel({ recipe, broken, onApply }: { recipe: Recipe; broken: bool
               <p className="text-pretty text-muted-foreground">{tip.detail}</p>
               {patch && (toData
                 ? <p className="text-muted-foreground">Change it on the <Link className="text-primary underline" href={"eval" in patch ? "/policy" : "/data"}>{"eval" in patch ? "Policy" : "Data"} page</Link>.</p>
-                : <Button size="xs" variant="outline" onClick={() => onApply(patch)}>Apply</Button>)}
+                : <WithInfo inline name="Apply" className="w-fit"><Button size="xs" variant="outline" onClick={() => onApply(patch)}>Apply</Button></WithInfo>)}
             </li>
           );
         })}

@@ -36,6 +36,7 @@ export default function Environments() {
       <div className="grid gap-6 xl:grid-cols-2">
         {envs.map((env) => (
           <Section key={env.id} id={`env-${env.id}`} title={<Link href={attemptsHref({ env: env.id })} className="hover:underline" title="Every attempt in this environment">{env.name}</Link>}
+            name={env.name} topic={`environment-${env.id}`}
             description={env.about}
             actions={<>
               <Pill href={injectionsHref({ env: env.id })} title="Every action inserted into this environment's sessions">Insertions</Pill>

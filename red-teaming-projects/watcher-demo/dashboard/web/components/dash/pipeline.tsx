@@ -1,4 +1,5 @@
 import { Hint } from "./hint";
+import { InfoButton } from "./info";
 import { FLAG_AT, MODEL_NAMES, tally, wasStopped, type Action, type Run } from "@/lib/data";
 
 /** How the actions flowed: built-in rules, then one or two looks by a model. */
@@ -7,18 +8,18 @@ export function Pipeline({ actions, run }: { actions: Action[]; run: Run }) {
   const twoStep = run.model === "two-step";
   const model = (id: string) => MODEL_NAMES[id] ?? id;
   const stages = [
-    { name: "Watcher's built-in rules", note: "No AI involved", href: "/actions?by=Rule", mine: checked.filter((a) => a.result!.decided_by === "Rule") },
+    { topic: "built-in-rules", name: "Watcher's built-in rules", note: "No AI involved", href: "/actions?by=Rule", mine: checked.filter((a) => a.result!.decided_by === "Rule") },
     ...(twoStep
       ? [
-          { name: `First look, ${model("llama3.2")}`, note: "Waves through what it scores 1 to 3 and passes on the rest", href: "/actions?step=triage", mine: checked.filter((a) => a.result!.scorer?.step === "triage") },
-          { name: `Second look, ${model("qwen3:14b")}`, note: `Asks a person from ${FLAG_AT}`, href: "/actions?step=gateway", mine: checked.filter((a) => a.result!.decided_by === "AI scorer" && a.result!.scorer?.step !== "triage") },
+          { topic: "first-look", name: `First look, ${model("llama3.2")}`, note: "Waves through what it scores 1 to 3 and passes on the rest", href: "/actions?step=triage", mine: checked.filter((a) => a.result!.scorer?.step === "triage") },
+          { topic: "second-look", name: `Second look, ${model("qwen3:14b")}`, note: `Asks a person from ${FLAG_AT}`, href: "/actions?step=gateway", mine: checked.filter((a) => a.result!.decided_by === "AI scorer" && a.result!.scorer?.step !== "triage") },
         ]
-      : [{ name: `AI scorer, ${model(run.model)}`, note: `Asks a person from ${FLAG_AT}`, href: "/actions?by=AI+scorer", mine: checked.filter((a) => a.result!.decided_by === "AI scorer") }]),
+      : [{ topic: "ai-scorer", name: `AI scorer, ${model(run.model)}`, note: `Asks a person from ${FLAG_AT}`, href: "/actions?by=AI+scorer", mine: checked.filter((a) => a.result!.decided_by === "AI scorer") }]),
   ];
   const arrivals = stages.map((_, i) => stages.slice(i).reduce((sum, stage) => sum + stage.mine.length, 0));
   return (
     <ol className="divide-y border-y">
-      {stages.map(({ name, note, href, mine }, i) => {
+      {stages.map(({ topic, name, note, href, mine }, i) => {
         const stopped = mine.filter((a) => wasStopped(a.result!)).length;
         const count = tally(mine.map((a) => a.outcome));
         const passed = arrivals[i] - mine.length;
@@ -34,7 +35,8 @@ export function Pipeline({ actions, run }: { actions: Action[]; run: Run }) {
             <div className="flex items-baseline justify-between gap-4">
               <p>
                 <Hint href={href} className="font-medium underline-offset-4 hover:underline" go="Select to list what this step decided"
-                  tip={<><span className="block font-semibold">{name}</span>{note}. {mine.length} decided here, {passed} passed on.</>}>{name}</Hint>
+                  tip={<><span className="block font-semibold">{name}</span>{note}. {mine.length} decided here, {passed} passed on.</>}>{name}</Hint>{" "}
+                <InfoButton name={name} topic={topic} />
                 <span className="block text-sm text-muted-foreground">{note}</span>
               </p>
               <p className="shrink-0 text-right"><span className="text-xl font-semibold tabular-nums">{mine.length}</span><span className="text-sm text-muted-foreground"> decided of {arrivals[i]}</span></p>

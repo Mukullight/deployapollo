@@ -6,6 +6,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { duration, number, shortModel, when } from "@/lib/format";
 import type { RunSummary } from "@/lib/types";
 import { Hint } from "./hint";
+import { Named } from "./info";
 import { Meter, StatusBadge } from "./parts";
 
 const HEADS: [string, string, string?][] = [
@@ -26,7 +27,7 @@ export function RunsTable({ runs }: { runs: RunSummary[] }) {
         <TableHeader>
           <TableRow>
             {HEADS.map(([name, about, align]) => (
-              <TableHead key={name} className={align === "right" ? "text-right" : undefined}><Hint tip={about}>{name}</Hint></TableHead>
+              <TableHead key={name} className={align === "right" ? "text-right" : undefined}><Named name={name} about={about} /></TableHead>
             ))}
           </TableRow>
         </TableHeader>

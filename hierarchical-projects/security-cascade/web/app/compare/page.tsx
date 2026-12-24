@@ -11,7 +11,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { describePolicy } from "@/components/cascade/charts";
 import { Download } from "@/components/cascade/download";
 import { Hint, Tip } from "@/components/cascade/hint";
-import { Empty, Section } from "@/components/cascade/parts";
+import { InfoButton, Named, WithInfo } from "@/components/cascade/info";
+import { Empty, MetricName, Section } from "@/components/cascade/parts";
 import { POLICY_KEY } from "@/components/cascade/policy-panel";
 import { TargetPicker } from "@/components/cascade/target";
 import { type Target, useCatalog, useRuns, useSimulations } from "@/lib/api";
@@ -60,7 +61,7 @@ export default function ComparePage() {
   return (
     <div className="space-y-5">
       <div className="max-w-3xl space-y-1">
-        <h2 className="text-xl font-semibold tracking-tight">Compare policies</h2>
+        <h2 className="text-xl font-semibold tracking-tight"><Named name="Compare policies" className="gap-1.5" /></h2>
         <p className="text-sm text-pretty text-muted-foreground">
           Save policies from the cascade designer, then set up to {MAX} side by side on the same recorded answers. The best value in each row is outlined; hover any cell for
           the difference from the current policy. Saved policies stay in this browser.
@@ -72,11 +73,11 @@ export default function ComparePage() {
           <Section title="Save the current policy" description={describePolicy(policy)}>
             <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); saveCurrent(); }}>
               <Input value={name} onChange={(e) => setName(e.target.value)} placeholder={`Policy ${saved.length + 1}`} maxLength={60} className="h-8" aria-label="Name" />
-              <Button size="sm" type="submit" title="Save it under this name"><Save /> Save</Button>
+              <WithInfo inline on name="Save" topic="save-the-policy"><Button size="sm" type="submit" title="Save it under this name"><Save /> Save</Button></WithInfo>
             </form>
-            <Button size="sm" variant="ghost" className="mt-2 px-1.5" render={<Link href="/cascade" />}><Workflow /> Change it in the designer</Button>
+            <WithInfo inline name="Change it in the designer" className="mt-2 w-fit"><Button size="sm" variant="ghost" className="px-1.5" render={<Link href="/cascade" />}><Workflow /> Change it in the designer</Button></WithInfo>
           </Section>
-          <Section title={`Saved policies (${saved.length})`} description={saved.length ? `Tick up to ${MAX - 1} to compare with the current one.` : undefined}>
+          <Section title={`Saved policies (${saved.length})`} name="Saved policies" description={saved.length ? `Tick up to ${MAX - 1} to compare with the current one.` : undefined}>
             {saved.length === 0 ? <p className="text-sm text-muted-foreground">None yet. Save the current policy, change it in the designer, and save again.</p> : (
               <ul className="space-y-1.5">
                 {[...saved].reverse().map((s) => (
@@ -124,17 +125,18 @@ function SavedRow({ entry, on, onToggle, onRemove, onRename, onApply }: {
         {editing ? (
           <form className="flex min-w-0 flex-1 gap-1" onSubmit={(e) => { e.preventDefault(); onRename(draft); setEditing(false); }}>
             <Input autoFocus value={draft} onChange={(e) => setDraft(e.target.value)} className="h-7 text-sm" aria-label="New name" maxLength={60} />
-            <Button size="icon-sm" type="submit" aria-label="Keep the name"><Check /></Button>
+            <WithInfo beside name="Keep the name"><Button size="icon-sm" type="submit" aria-label="Keep the name"><Check /></Button></WithInfo>
           </form>
         ) : (
           <Hint onClick={onToggle} tip={<Tip value={entry.name}>Saved {when(entry.saved)}. {describePolicy(entry.policy)}</Tip>} go={on ? "Select to take it out of the comparison" : "Select to compare it"}
             className="min-w-0 flex-1 truncate text-left text-sm font-medium">{entry.name}</Hint>
         )}
+        <InfoButton name="Compare this policy" />
       </div>
       <div className="flex items-center gap-1 pl-6">
-        <Button size="xs" variant="ghost" onClick={onApply} title="Make it the current policy"><Upload /> Use</Button>
-        <Button size="xs" variant="ghost" onClick={() => { setDraft(entry.name); setEditing(true); }} title="Rename"><Pencil /> Rename</Button>
-        <Button size="xs" variant="ghost" onClick={onRemove} title="Delete it from this browser" className="ml-auto text-missed"><Trash2 /></Button>
+        <WithInfo inline name="Use" topic="use-this-policy"><Button size="xs" variant="ghost" onClick={onApply} title="Make it the current policy"><Upload /> Use</Button></WithInfo>
+        <WithInfo inline name="Rename" topic="rename-the-policy"><Button size="xs" variant="ghost" onClick={() => { setDraft(entry.name); setEditing(true); }} title="Rename"><Pencil /> Rename</Button></WithInfo>
+        <WithInfo beside name="Delete" topic="delete-the-policy" className="ml-auto"><Button size="xs" variant="ghost" onClick={onRemove} title="Delete it from this browser" className="text-missed"><Trash2 /></Button></WithInfo>
       </div>
     </li>
   );
@@ -153,7 +155,7 @@ function Results({ columns, simulations, onApply }: { columns: Column[]; simulat
       <table className="w-full min-w-[560px] border-separate border-spacing-y-1 text-sm">
         <thead>
           <tr className="text-left text-xs text-muted-foreground">
-            <th className="w-44 pb-1 font-medium">Measure</th>
+            <th className="w-56 pb-1 font-medium"><Named name="Measure" /></th>
             {columns.map((c, i) => (
               <th key={c.id} className="pb-1 font-medium">
                 <Hint onClick={i ? () => onApply(c) : undefined} go={i ? "Select to make it the current policy" : undefined}
@@ -172,9 +174,7 @@ function Results({ columns, simulations, onApply }: { columns: Column[]; simulat
             return (
               <tr key={key}>
                 <td className="pr-3 text-xs">
-                  <Hint tip={<Tip value={METRIC[key].label}>{METRIC[key].help}. {METRIC[key].better === "higher" ? "Higher" : "Lower"} is better.</Tip>} className="font-medium">
-                    {METRIC[key].label}{METRIC[key].better === "lower" ? <span className="font-normal text-muted-foreground"> · lower</span> : null}
-                  </Hint>
+                  <span className="font-medium"><MetricName metric={key} />{METRIC[key].better === "lower" ? <span className="font-normal text-muted-foreground"> · lower</span> : null}</span>
                 </td>
                 {simulations.map((s, i) => {
                   const v = s.metrics[key] as number | null;
@@ -210,23 +210,24 @@ function Results({ columns, simulations, onApply }: { columns: Column[]; simulat
 }
 
 function Settings({ columns, catalog }: { columns: Column[]; catalog: Catalog }) {
-  const rows: [string, (p: Policy) => string][] = [
-    ["Tier 1 flags at", (p) => p.t1_threshold.toFixed(2)],
-    ["Own thresholds", (p) => Object.entries(p.t1_overrides).map(([c, t]) => `${categoryName(catalog.categories, c)} ${t.toFixed(2)}`).join(", ") || "none"],
-    ["Always to tier 2", (p) => p.always_tier2.map((c) => categoryName(catalog.categories, c)).join(", ") || "none"],
-    ["Tier 2", (p) => (p.use_t2 ? `drop < ${p.t2_dismiss.toFixed(2)}, alert ≥ ${p.t2_alert.toFixed(2)}` : "off")],
-    ["Tier 3", (p) => (p.use_t3 ? `alert ≥ ${p.t3_threshold.toFixed(2)}${p.t3_new_findings ? ", plus its own findings" : ""}` : "off")],
-    ["Unresolved flags", (p) => (p.unresolved === "alert" ? "raise an alert" : "dropped")],
+  // Each setting shares its topic with the same setting in the designer
+  const rows: [string, string, (p: Policy) => string][] = [
+    ["Tier 1 flags at", "flag-at-score", (p) => p.t1_threshold.toFixed(2)],
+    ["Own thresholds", "own-thresholds", (p) => Object.entries(p.t1_overrides).map(([c, t]) => `${categoryName(catalog.categories, c)} ${t.toFixed(2)}`).join(", ") || "none"],
+    ["Always to tier 2", "always-send-to-tier-2", (p) => p.always_tier2.map((c) => categoryName(catalog.categories, c)).join(", ") || "none"],
+    ["Tier 2", "tier-2-specialists", (p) => (p.use_t2 ? `drop < ${p.t2_dismiss.toFixed(2)}, alert ≥ ${p.t2_alert.toFixed(2)}` : "off")],
+    ["Tier 3", "tier-3-investigator", (p) => (p.use_t3 ? `alert ≥ ${p.t3_threshold.toFixed(2)}${p.t3_new_findings ? ", plus its own findings" : ""}` : "off")],
+    ["Unresolved flags", "escalated-flags-nobody-resolves", (p) => (p.unresolved === "alert" ? "raise an alert" : "dropped")],
   ];
   return (
     <div className="overflow-x-auto">
       <table className="w-full min-w-[560px] text-xs">
         <tbody className="divide-y">
-          {rows.map(([label, read]) => {
+          {rows.map(([label, topic, read]) => {
             const base = read(columns[0].policy);
             return (
               <tr key={label}>
-                <th className="w-44 py-2 pr-3 text-left font-medium">{label}</th>
+                <th className="w-56 py-2 pr-3 text-left font-medium"><Named name={label} topic={topic} /></th>
                 {columns.map((c, i) => {
                   const value = read(c.policy);
                   const differs = i > 0 && value !== base;

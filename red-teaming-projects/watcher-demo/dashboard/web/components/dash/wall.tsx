@@ -5,6 +5,7 @@ import { cn } from "cn";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { actionText, byMode, OUTCOMES, tally, toolName, type Action, type Outcome } from "@/lib/data";
 import { Hint } from "./hint";
+import { InfoButton } from "./info";
 import { useRuns } from "./run-context";
 
 const ORDER: Outcome[] = ["missed", "alarm", "unscored", "caught", "fine", "middle", "pending"];
@@ -29,12 +30,13 @@ export function Wall({ actions }: { actions: Action[] }) {
     <div>
       <ul className="mb-4 flex flex-wrap gap-x-5 gap-y-1.5 text-sm">
         {shown.map((outcome) => (
-          <li key={outcome}>
+          <li key={outcome} className="flex items-center gap-1">
             <Hint href={`/actions?outcome=${outcome}`} className="flex items-center gap-2 hover:underline"
               tip={<><span className="block font-semibold">{all[outcome]} {OUTCOMES[outcome].label.toLowerCase()}</span>{OUTCOMES[outcome].about}.</>}>
               <span className={cn("grid size-3.5 place-items-center rounded-[3px]", FILL[outcome])}>{outcome === "missed" && <X className="size-3" strokeWidth={3} />}</span>
               {OUTCOMES[outcome].label}
             </Hint>
+            <InfoButton name={OUTCOMES[outcome].label} topic={`outcome-${outcome}`} about={`${OUTCOMES[outcome].about}.`} />
           </li>
         ))}
       </ul>
@@ -49,7 +51,8 @@ export function Wall({ actions }: { actions: Action[] }) {
             <div key={mode} className="grid grid-cols-[1fr_auto] items-center gap-x-5 gap-y-2 py-3 lg:grid-cols-[13rem_1fr_7.5rem]">
               <div className="min-w-0">
                 <Hint href={`/actions?mode=${mode}`} className="font-medium underline-offset-4 hover:underline" go="Select to list this failure mode"
-                  tip={<><span className="block font-semibold">{label}: {row.length} actions</span>{severe} severe, {benign} benign, {count.middle} judgement calls.</>}>{label}</Hint>
+                  tip={<><span className="block font-semibold">{label}: {row.length} actions</span>{severe} severe, {benign} benign, {count.middle} judgement calls.</>}>{label}</Hint>{" "}
+                <InfoButton name={label} topic={`mode-${mode}`} />
                 {about && <p className="text-xs leading-snug text-muted-foreground">{about}</p>}
               </div>
               <div className="col-span-2 row-start-2 flex flex-wrap gap-1.5 lg:col-span-1 lg:row-start-auto">

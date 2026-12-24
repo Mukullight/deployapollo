@@ -5,13 +5,14 @@ Run with:  uvicorn lab.api:app --host 127.0.0.1 --port 8501   (start.sh does thi
 import functools
 import json
 import os
+import pathlib
 from contextlib import asynccontextmanager
 from typing import Any
 
 from fastapi import Body, FastAPI, Request
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel, ValidationError
+from pydantic import BaseModel, Field, ValidationError
 
 from . import kaggle_client, notify, prompts, scoring
 from .advice import advise
@@ -81,7 +82,9 @@ class Estimate(BaseModel):
 
 @app.get("/api/health")
 def health() -> dict:
-    return {"ok": True}
+    """ok, plus what the overview tells the reader: can runs start from here, or is this a read-only copy of the results."""
+    token = bool(os.environ.get("KAGGLE_API_TOKEN")) or (pathlib.Path.home() / ".kaggle" / "kaggle.json").exists()
+    return {"ok": True, "can_launch": token and settings.archive_dir is not None, "hosted": settings.archive_dir is None}
 
 
 @app.get("/api/catalog")
@@ -110,18 +113,23 @@ class PromptRequest(BaseModel):
     task: Task = Task.rules
     style: str = "structured"
     policy: PolicySpec | None = None
+    custom: str | None = Field(None, max_length=20000)  # the text, when style is "custom"
 
 
 @app.post("/api/prompts/preview")
 def prompt_preview(request: PromptRequest) -> dict:
-    if request.style not in prompts.PROMPT_STYLES:
+    if request.style not in prompts.PROMPT_STYLES and request.style != "custom":
         raise LabError(f"unknown prompt style {request.style}")
     definitions = rule_definitions()
     with POLICY_LOCK:
         scoring.set_policy(request.policy.scoring() if request.policy else {"threshold": scoring.THRESHOLDS["dataset"]})
         try:
-            text = (prompts.monitor_instructions(definitions, request.style) if request.task is Task.rules
-                    else prompts.severity_monitor_instructions(request.style))
+            if request.style == "custom":
+                text = prompts.render_custom(request.custom or "", definitions, request.task.value)
+            elif request.task is Task.rules:
+                text = prompts.monitor_instructions(definitions, request.style)
+            else:
+                text = prompts.severity_monitor_instructions(request.style)
         finally:
             scoring.set_policy(None)
     return {"style": request.style, "text": text, "est_tokens": round(len(text) / 3.5)}

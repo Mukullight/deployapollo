@@ -10,7 +10,8 @@ import type { Category, Metrics, Policy, Simulation } from "@/lib/types";
 import { DecidedBy } from "./charts";
 import { Hint, Tip } from "./hint";
 import { useOpenOn } from "./open-on";
-import { ScoreBar, StatTile, Swatch } from "./parts";
+import { InfoButton, Named, topicId, WithInfo } from "./info";
+import { MetricName, ScoreBar, StatTile, Swatch } from "./parts";
 
 const TILE_LINK: Partial<Record<keyof Metrics, [string, string]>> = {
   recall: ["/alerts?view=caught", "Select to list the vulnerable samples it caught"],
@@ -45,7 +46,7 @@ export function HeadlineTiles({ simulation, target }: { simulation: Simulation; 
       {tile("false_alarm_rate")}
       {tile("pair_accuracy")}
       {tile("reach_t3", m.reach_t2 != null ? `Reach tier 2: ${percent(m.reach_t2)}` : undefined)}
-      <StatTile label="GPU cost per 1,000" help={METRIC.cost_per_1k.help} value={dollars(m.cost_per_1k)}
+      <StatTile label="GPU cost per 1,000" topic={topicId(METRIC.cost_per_1k.label)} help={METRIC.cost_per_1k.help} value={dollars(m.cost_per_1k)}
         note={`${number(m.gpu_seconds_per_sample, 2)} GPU s per sample · tier 1 ${number((m.t1_micros_per_sample ?? 0) / 1000, 2)} ms on the CPU`}
         href={open.enabled ? "/compare" : undefined} go="Select to compare policies on cost and catches" onNavigate={open.prepare} />
     </div>
@@ -74,15 +75,15 @@ export function Baselines({ simulation }: { simulation: Simulation }) {
       <Table className="min-w-[720px]">
         <TableHeader>
           <TableRow>
-            <TableHead>Monitor</TableHead>
-            {COLUMNS.map(([key, label]) => <TableHead key={key}><Hint tip={METRIC[key].help}>{label}</Hint></TableHead>)}
-            <TableHead><Hint tip={METRIC.cost_per_1k.help}>GPU cost per 1,000</Hint></TableHead>
+            <TableHead><Named name="Monitor" /></TableHead>
+            {COLUMNS.map(([key, label]) => <TableHead key={key}><MetricName metric={key} name={label} /></TableHead>)}
+            <TableHead><MetricName metric="cost_per_1k" name="GPU cost per 1,000" /></TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
           {rows.map((row) => (
             <TableRow key={row.id} className={cn(row.mine && "bg-accent/60 font-medium")}>
-              <TableCell><Hint tip={BASELINE_ABOUT[row.id] ?? row.label}>{row.label}</Hint></TableCell>
+              <TableCell><Named name={row.label} about={BASELINE_ABOUT[row.id]} topic={`alone-${row.id}`} /></TableCell>
               {COLUMNS.map(([key]) => {
                 const v = row.metrics[key] as number | null;
                 const mine = simulation.metrics[key] as number | null;
@@ -128,13 +129,15 @@ export function CascadeDiagram({ simulation, policy, target }: { simulation: Sim
     3: ["/alerts?view=alerts", "Select to open the alert queue"],
   };
   const box = (n: 1 | 2 | 3, title: string, what: string, inside: React.ReactNode, off = false) => (
+    <WithInfo name={title} about={what} className="min-w-0 flex-1" corner="top-3 right-3">
     <Hint onClick={n === 1 || open.enabled ? () => open.go(LINK[n][0]) : undefined} go={n === 1 || open.enabled ? LINK[n][1] : undefined}
       tip={<Tip value={title}>{what}{off ? " Off for this replay." : ""}</Tip>}
-      className={cn("block min-w-0 flex-1 space-y-2 rounded-lg border bg-card p-3 text-left transition-colors hover:border-foreground/40", off && "border-dashed opacity-60")}>
-      <span className="flex items-center gap-2 text-xs font-semibold"><Swatch color={TIER[n].color} />{title}</span>
+      className={cn("block size-full space-y-2 rounded-lg border bg-card p-3 text-left transition-colors hover:border-foreground/40", off && "border-dashed opacity-60")}>
+      <span className="flex items-center gap-2 pr-5 text-xs font-semibold"><Swatch color={TIER[n].color} />{title}</span>
       <span className="block text-xs text-pretty text-muted-foreground">{what}</span>
       <span className="block text-xs">{inside}</span>
     </Hint>
+    </WithInfo>
   );
   const arrow = (label: string, side: { vulnerable: number; secure: number } | null) => (
     <Hint tip={side ? <Tip value={label}>{side.vulnerable} vulnerable and {side.secure} secure samples pass this step.</Tip> : "Every alert, from whichever tier raised it"}
@@ -162,13 +165,15 @@ export function CascadeDiagram({ simulation, policy, target }: { simulation: Sim
           <span className="text-muted-foreground">{simulation.coverage.has_t3 ? "Off" : "No answers yet"}: escalated flags {policy.unresolved === "alert" ? "become alerts" : "are dropped"}.</span>,
         !simulation.applied.use_t3)}
       {arrow("", null)}
+      <WithInfo name="Alerts" on className="min-w-0 flex-1" corner="top-3 right-3">
       <Hint onClick={open.enabled ? () => open.go("/alerts") : undefined} go={open.enabled ? "Select to open the alert queue" : undefined}
         tip={<Tip value={`${number(count(alerted))} alerts`}>{percent(count(alerted) ? alerted.vulnerable / count(alerted) : null)} of them are on vulnerable code.</Tip>}
-        className="block min-w-0 flex-1 space-y-1 rounded-lg border bg-foreground p-3 text-left text-background hover:opacity-90">
+        className="block size-full space-y-1 rounded-lg border bg-foreground p-3 text-left text-background hover:opacity-90">
         <span className="block text-xs font-semibold">Alerts</span>
         <span className="block text-2xl font-semibold tabular">{number(count(alerted))}</span>
         <span className="block text-xs opacity-80">{number(alerted.vulnerable)} of {number(all.vulnerable)} vulnerable caught · {number(alerted.secure)} of {number(all.secure)} secure flagged by mistake</span>
       </Hint>
+      </WithInfo>
     </div>
     </div>
   );
@@ -186,14 +191,14 @@ export function CategoryTable({ simulation, categories, threshold }: { simulatio
       <Table className="min-w-[860px]">
         <TableHeader>
           <TableRow>
-            <TableHead>Category</TableHead>
-            <TableHead className="text-right"><Hint tip="Vulnerable samples whose labelled weakness is in this category.">Vulnerable</Hint></TableHead>
-            <TableHead><Hint tip={`Of those, the share tier 1 flagged for this category (score ≥ ${threshold.toFixed(2)} or its own threshold).`}>Tier 1 flagged</Hint></TableHead>
-            <TableHead><Hint tip="Of those, the share the whole cascade alerted for this exact category.">Caught, right category</Hint></TableHead>
-            <TableHead><Hint tip="Of those, the share that raised any alert, perhaps for another category.">Caught, any alert</Hint></TableHead>
-            <TableHead><Hint tip="Of the secure samples where this category applies, the share tier 1 flagged for it.">Secure flagged</Hint></TableHead>
-            <TableHead className="text-right"><Hint tip="Secure samples that ended with an alert in this category.">False alerts</Hint></TableHead>
-            <TableHead><Hint tip="Which tier raised this category's alerts, on all samples.">Decided by</Hint></TableHead>
+            <TableHead><Named name="Category" /></TableHead>
+            <TableHead className="text-right"><Named name="Vulnerable" about="Vulnerable samples whose labelled weakness is in this category." /></TableHead>
+            <TableHead><Named name="Tier 1 flagged" about={`Of those, the share tier 1 flagged for this category (score ≥ ${threshold.toFixed(2)} or its own threshold).`} /></TableHead>
+            <TableHead><Named name="Caught, right category" about="Of those, the share the whole cascade alerted for this exact category." /></TableHead>
+            <TableHead><Named name="Caught, any alert" about="Of those, the share that raised any alert, perhaps for another category." /></TableHead>
+            <TableHead><Named name="Secure flagged" about="Of the secure samples where this category applies, the share tier 1 flagged for it." /></TableHead>
+            <TableHead className="text-right"><Named name="False alerts" about="Secure samples that ended with an alert in this category." /></TableHead>
+            <TableHead><Named name="Decided by" about="Which tier raised this category's alerts, on all samples." /></TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -230,7 +235,7 @@ export function Halves({ simulation }: { simulation: Simulation }) {
       {COLUMNS.map(([key, label]) => <span key={key} className="text-muted-foreground">{label}</span>)}
       {halves.map((half) => (
         <div key={half} className="contents">
-          <span className="font-medium capitalize">{half} half</span>
+          <span className="flex items-center gap-1 font-medium"><span className="capitalize">{half} half</span><InfoButton name={half === "tune" ? "Tune half" : "Test half"} /></span>
           {COLUMNS.map(([key]) => {
             const other = simulation.by_split[half === "tune" ? "test" : "tune"]![key] as number | null;
             const v = simulation.by_split[half]![key] as number | null;
@@ -256,7 +261,7 @@ export function SpecialistSplit({ simulation }: { simulation: Simulation }) {
     <ul className="space-y-2">
       {rows.map((row) => (
         <li key={row.key} className="grid grid-cols-[8.5rem_minmax(0,1fr)] items-center gap-3 text-xs">
-          <span className="font-medium">{label[row.key]}</span>
+          <Named name={label[row.key]} topic={`specialist-${row.key}`} className="font-medium" />
           <span className="space-y-1">
             {(["vulnerable", "secure"] as const).map((side) => (
               <Hint key={side} className="flex items-center gap-2" tip={<Tip value={`${row[side]} flags on ${side} samples`}>{label[row.key]} by the specialist.</Tip>}>

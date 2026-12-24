@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Named, WithInfo } from "@/components/cascade/info";
 import { Empty, Label, Meter, ScoreBar, Section, StatusBadge } from "@/components/cascade/parts";
 import { POLICY_KEY } from "@/components/cascade/policy-panel";
 import { Baselines, CascadeDiagram, HeadlineTiles } from "@/components/cascade/results";
@@ -68,12 +69,12 @@ function RunView({ run, refresh }: { run: Run; refresh: () => void }) {
         </div>
         <div className="flex flex-wrap gap-2">
           {answered && (
-            <Button variant="outline" onClick={() => { setTarget({ runId: run.id, sources: run.config.sources, split: "test" }); router.push("/cascade"); }}>
+            <WithInfo inline name="Replay in the designer"><Button variant="outline" onClick={() => { setTarget({ runId: run.id, sources: run.config.sources, split: "test" }); router.push("/cascade"); }}>
               <Workflow /> Replay in the designer
-            </Button>
+            </Button></WithInfo>
           )}
-          {run.version && <Button variant="outline" render={<a href={`https://www.kaggle.com/code/${run.kernel}`} target="_blank" rel="noreferrer" />}>Kaggle notebook <ExternalLink /></Button>}
-          {live && <Button variant="destructive" onClick={stop}><Square /> Stop</Button>}
+          {run.version && <WithInfo inline name="Kaggle notebook"><Button variant="outline" render={<a href={`https://www.kaggle.com/code/${run.kernel}`} target="_blank" rel="noreferrer" />}>Kaggle notebook <ExternalLink /></Button></WithInfo>}
+          {live && <WithInfo inline name="Stop" topic="stop-the-run"><Button variant="destructive" onClick={stop}><Square /> Stop</Button></WithInfo>}
         </div>
       </div>
 
@@ -157,7 +158,7 @@ function TraceTable({ rows, categories, onOpen, onOrder, threshold, name }: {
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-1">
         {(["all", "vulnerable", "secure"] as const).map((s) => (
-          <Button key={s} size="sm" variant={show === s ? "default" : "outline"} onClick={() => setShow(s)} title={`Show ${s === "all" ? "every sample" : `only ${s} samples`}`}>{s === "all" ? "All" : s === "vulnerable" ? "Vulnerable" : "Secure"}</Button>
+          <WithInfo key={s} inline name={s === "all" ? "All" : s === "vulnerable" ? "Vulnerable" : "Secure"} topic={`answers-${s}`} on={show === s}><Button size="sm" variant={show === s ? "default" : "outline"} onClick={() => setShow(s)} title={`Show ${s === "all" ? "every sample" : `only ${s} samples`}`}>{s === "all" ? "All" : s === "vulnerable" ? "Vulnerable" : "Secure"}</Button></WithInfo>
         ))}
         <span className="ml-auto">
           <Download name={`run-${name}-answers`} what="every sample's top answers" header={["id", "label", "labelled", "language", "half", "t1_top", "t1_score", "t2_top", "t2_p", "t3_top", "t3_likelihood"]}
@@ -168,12 +169,12 @@ function TraceTable({ rows, categories, onOpen, onOrder, threshold, name }: {
         <Table className="min-w-[900px]">
           <TableHeader>
             <TableRow>
-              <TableHead>Sample</TableHead>
-              <TableHead>Label</TableHead>
-              <TableHead>Weakness</TableHead>
-              <TableHead className="w-44">Tier 1 top</TableHead>
-              <TableHead className="w-44">Tier 2 top</TableHead>
-              <TableHead className="w-44">Tier 3 top</TableHead>
+              <TableHead><Named name="Sample" /></TableHead>
+              <TableHead><Named name="Label" /></TableHead>
+              <TableHead><Named name="Weakness" /></TableHead>
+              <TableHead className="w-44"><Named name="Tier 1 top" /></TableHead>
+              <TableHead className="w-44"><Named name="Tier 2 top" /></TableHead>
+              <TableHead className="w-44"><Named name="Tier 3 top" /></TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>

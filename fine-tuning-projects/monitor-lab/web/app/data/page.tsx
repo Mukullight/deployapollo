@@ -3,7 +3,7 @@
 import { useDeferredValue, useState } from "react";
 import useSWR from "swr";
 import { cn } from "cn";
-import { ExternalLink, RotateCcw, TriangleAlert } from "lucide-react";
+import { ArrowRight, ExternalLink, Gauge, RotateCcw, TriangleAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -11,6 +11,7 @@ import { DataReportView } from "@/components/lab/data-report";
 import { DatasetMetrics } from "@/components/lab/dataset-metrics";
 import { ApproveCard, useAutosave } from "@/components/lab/experiment";
 import { Field, NumberField, Segmented, SelectField, SliderField, SwitchField } from "@/components/lab/fields";
+import { InfoButton, Named, WithInfo } from "@/components/lab/info";
 import { Empty, Section } from "@/components/lab/parts";
 import { post, useCatalog, useExperiment } from "@/lib/api";
 import { effectiveData } from "@/lib/experiment";
@@ -51,15 +52,19 @@ function DataEditor({ catalog, exp }: { catalog: Catalog; exp: Experiment }) {
     <div className="space-y-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="max-w-3xl space-y-1">
-          <h2 className="text-xl font-semibold tracking-tight">From raw datasets to training data</h2>
-          <p className="text-sm text-pretty text-muted-foreground">
-            Choose the datasets, what each is for, and how to clean and split them. The pipeline reruns as you change anything, and the metrics of
-            every chosen dataset appear under it. Approve when it looks right: that fixes this data for the experiment and opens the policy stage.
-          </p>
+          <h2 className="text-xl font-semibold tracking-tight"><Named name="Data pipeline" /></h2>
+          <ol className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-sm text-muted-foreground" aria-label="Steps">
+            {["Choose the datasets", "Clean", "Split and balance", "Write the training answers", "Check the pipeline", "Approve"].map((step, i) => (
+              <li key={step} className="flex items-center gap-1.5">
+                {i > 0 && <ArrowRight className="size-3.5 shrink-0 text-primary" aria-hidden />}
+                <span className={cn(i === 5 && "font-medium text-foreground")}>{step}</span>
+              </li>
+            ))}
+          </ol>
         </div>
         <div className="flex items-center gap-3">
           <span className="text-xs text-muted-foreground">{saved ? "Saved" : "Changes save as you make them"}</span>
-          <Button variant="outline" onClick={() => setDraft({ ...catalog.defaults.data })}><RotateCcw /> Recommended</Button>
+          <WithInfo inline name="Recommended"><Button variant="outline" onClick={() => setDraft({ ...catalog.defaults.data })}><RotateCcw /> Recommended</Button></WithInfo>
         </div>
       </div>
 
@@ -107,11 +112,14 @@ function DataEditor({ catalog, exp }: { catalog: Catalog; exp: Experiment }) {
                 <Field label="Leave scenario types out of training" help="The dataset tags tricky cases. Leaving one out of training and testing on it shows whether the model learnt the idea or memorised it.">
                   <div className="grid grid-cols-2 gap-1.5">
                     {Object.entries(TAGS).map(([tag, label]) => (
-                      <label key={tag} className="flex items-center gap-2 text-xs">
-                        <Checkbox checked={spec.exclude_tags.includes(tag)}
-                          onCheckedChange={(on) => set({ exclude_tags: on ? [...spec.exclude_tags, tag] : spec.exclude_tags.filter((t) => t !== tag) })} />
-                        {label}
-                      </label>
+                      <span key={tag} className="flex items-center gap-1 text-xs">
+                        <label className="flex items-center gap-2">
+                          <Checkbox checked={spec.exclude_tags.includes(tag)}
+                            onCheckedChange={(on) => set({ exclude_tags: on ? [...spec.exclude_tags, tag] : spec.exclude_tags.filter((t) => t !== tag) })} />
+                          {label}
+                        </label>
+                        <InfoButton name={label} />
+                      </span>
                     ))}
                   </div>
                 </Field>
@@ -134,11 +142,14 @@ function DataEditor({ catalog, exp }: { catalog: Catalog; exp: Experiment }) {
                 <Field label="Failure modes held out for testing">
                   <div className="grid grid-cols-2 gap-1.5">
                     {MODES.filter(([id]) => id !== "none").map(([id, label]) => (
-                      <label key={id} className="flex items-center gap-2 text-xs">
-                        <Checkbox checked={spec.held_out_modes.includes(id)}
-                          onCheckedChange={(on) => set({ held_out_modes: on ? [...spec.held_out_modes, id] : spec.held_out_modes.filter((m) => m !== id) })} />
-                        {label}
-                      </label>
+                      <span key={id} className="flex items-center gap-1 text-xs">
+                        <label className="flex items-center gap-2">
+                          <Checkbox checked={spec.held_out_modes.includes(id)}
+                            onCheckedChange={(on) => set({ held_out_modes: on ? [...spec.held_out_modes, id] : spec.held_out_modes.filter((m) => m !== id) })} />
+                          {label}
+                        </label>
+                        <InfoButton name={label} topic={`mode-${id}`} about={catalog.policy.failure_modes[id]?.text} />
+                      </span>
                     ))}
                   </div>
                 </Field>
@@ -178,6 +189,7 @@ function DataEditor({ catalog, exp }: { catalog: Catalog; exp: Experiment }) {
               <DataReportView report={preview.data} />
             </div>
           ) : <Skeleton className="h-[40rem]" />}
+          <RunsAndTracking catalog={catalog} fingerprint={preview.data?.fingerprint} />
           <DatasetMetrics sources={used} catalog={catalog} spec={spec} />
         </div>
       </div>
@@ -199,21 +211,61 @@ function SourceRow({ source, spec, set, locked }: { source: SourceInfo; spec: Da
     <div className={cn("space-y-2 rounded-lg border p-3", role !== "off" && "border-primary/40")}>
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <p className="text-sm font-medium">{source.label}</p>
+          <p className="flex items-center gap-1 text-sm font-medium">{source.label}<InfoButton name={source.label} topic={`dataset-${source.id}`} /></p>
           <p className="text-xs text-muted-foreground">{source.rows.toLocaleString()} actions · {source.labels}</p>
         </div>
         {source.link.startsWith("http") && (
-          <a href={source.link} target="_blank" rel="noreferrer" aria-label={`${source.label} on Hugging Face`} className="text-muted-foreground hover:text-foreground">
-            <ExternalLink className="size-3.5" />
-          </a>
+          <WithInfo beside name="On Hugging Face">
+            <a href={source.link} target="_blank" rel="noreferrer" aria-label={`${source.label} on Hugging Face`} className="text-muted-foreground hover:text-foreground">
+              <ExternalLink className="size-3.5" />
+            </a>
+          </WithInfo>
         )}
       </div>
       <p className="text-xs text-pretty text-muted-foreground">{source.quality}</p>
       {!locked && (
         <Segmented value={role} onChange={assign} options={testOnly
-          ? [{ value: "test", label: "Test" }, { value: "off", label: "Not used" }]
-          : [{ value: "train", label: "Train" }, { value: "test", label: "Test" }, { value: "off", label: "Not used" }]} />
+          ? [{ value: "test", label: "Test", topic: "use-to-test" }, { value: "off", label: "Not used", topic: "use-not" }]
+          : [{ value: "train", label: "Train", topic: "use-to-train" }, { value: "test", label: "Test", topic: "use-to-test" }, { value: "off", label: "Not used", topic: "use-not" }]} />
       )}
     </div>
+  );
+}
+
+/** How work runs side by side, and what every run leaves behind in MLflow. */
+function RunsAndTracking({ catalog, fingerprint }: { catalog: Catalog; fingerprint?: string }) {
+  const limits = catalog.limits ?? { max_active_runs: 2, playground_jobs: 1, max_stages: 4 };
+  const rows: [string, React.ReactNode][] = [
+    ["This page", "Every change reruns the pipeline on the API's thread pool, so previews never block each other; the newest choice wins and older answers are dropped."],
+    ["Policies", "A lock keeps two previews with different policies from mixing their labels."],
+    ["Kaggle runs", <>At most <b>{limits.max_active_runs}</b> runs train at once; Kaggle gives an account only a few GPU sessions, so a third is refused instead of queued.</>],
+    ["Playground", <>One job at a time ({limits.playground_jobs}); both models answer every message in the same job.</>],
+  ];
+  const tracked: [string, string][] = [
+    ["Parameters", "the whole recipe flattened (data, policy, stages, evaluation), plus the model and dataset revisions"],
+    ["Metrics", "accuracy, catches, false alarms, rule F1, latency and cost for every model on every test set"],
+    ["Gates", "each quality check before publishing, as 1 (passed) or 0 (failed)"],
+    ["Tags", "run id, state, git commit and whether it was dirty, config and bundle hashes, the Kaggle kernel"],
+    ["Artifacts", "manifest.json, payload.json, gates.json and the job's own outputs"],
+  ];
+  return (
+    <Section title="Runs, concurrency and tracking" name="Runs, concurrency and tracking"
+      description="What runs side by side, and what every run records in MLflow (one MLflow experiment for the lab, one MLflow run per run).">
+      <div className="grid gap-5 lg:grid-cols-2">
+        <dl className="space-y-2 text-xs">
+          <p className="flex items-center gap-1.5 text-sm font-medium"><Gauge className="size-4 text-primary" /> Concurrency</p>
+          {rows.map(([name, text]) => (
+            <div key={name} className="grid grid-cols-[6.5rem_minmax(0,1fr)] gap-2"><dt className="font-medium">{name}</dt><dd className="text-pretty text-muted-foreground">{text}</dd></div>
+          ))}
+        </dl>
+        <dl className="space-y-2 text-xs">
+          <p className="text-sm font-medium">Captured in MLflow for each run</p>
+          {tracked.map(([name, text]) => (
+            <div key={name} className="grid grid-cols-[5.5rem_minmax(0,1fr)] gap-2"><dt className="font-medium">{name}</dt><dd className="text-pretty text-muted-foreground">{text}</dd></div>
+          ))}
+          {fingerprint && <p className="pt-1 text-[11px] text-pretty text-muted-foreground">This data&apos;s fingerprint, <span className="font-mono text-foreground">{fingerprint.slice(0, 12)}</span>, goes with the run, so its exact training data can be rebuilt and checked later.</p>}
+        </dl>
+      </div>
+    </Section>
   );
 }

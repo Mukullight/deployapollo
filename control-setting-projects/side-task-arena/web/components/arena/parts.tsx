@@ -3,9 +3,11 @@
 import { cn } from "cn";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowDown, ArrowDownRight, ArrowUpRight, Info } from "lucide-react";
+import { useState } from "react";
+import { ArrowDown, ArrowDownRight, ArrowUpRight, ChevronDown, Info } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { InfoButton, WithInfo } from "./info";
 
 export function LiveDot({ className }: { className?: string }) {
   return (
@@ -16,32 +18,34 @@ export function LiveDot({ className }: { className?: string }) {
   );
 }
 
-export function Help({ text, className }: { text: React.ReactNode; className?: string }) {
-  return (
-    <Tooltip>
-      <TooltipTrigger render={<button type="button" />} aria-label="What this means"
-        className={cn("inline-flex text-muted-foreground hover:text-foreground", className)}>
-        <Info className="size-3.5" />
-      </TooltipTrigger>
-      <TooltipContent className="max-w-72 text-pretty">{text}</TooltipContent>
-    </Tooltip>
-  );
-}
-
-export function Section({ id, title, description, actions, children, className, contentClassName }: {
-  id?: string; title: React.ReactNode; description?: React.ReactNode; actions?: React.ReactNode; children: React.ReactNode;
+/** A titled card. Its "?" is named after the title; name says what to call it when the title is not plain text or holds data. */
+export function Section({ id, title, name = typeof title === "string" ? title : undefined, topic, description, actions, children, className, contentClassName, fold }: {
+  id?: string; title: React.ReactNode; name?: string; topic?: string; description?: React.ReactNode; actions?: React.ReactNode; children: React.ReactNode;
   className?: string; contentClassName?: string;
+  /** Starts folded behind a Show button: for reference material that most visits don't need. */
+  fold?: boolean;
 }) {
+  const [open, setOpen] = useState(!fold);
   return (
     <Card id={id} className={cn("min-w-0 scroll-mt-20 gap-4", className)}>
       <CardHeader className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0 space-y-1">
-          <CardTitle className="text-[15px]">{title}</CardTitle>
+          <CardTitle className="flex items-center gap-1.5 text-[15px]">{title}{name && <InfoButton name={name} topic={topic} />}</CardTitle>
           {description && <CardDescription className="text-pretty">{description}</CardDescription>}
         </div>
-        {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
+        {(actions || fold) && (
+          <div className="flex flex-wrap items-center gap-2">
+            {open && actions}
+            {fold && (
+              <WithInfo inline name={open ? "Hide" : "Show"} topic="show-or-hide"><button type="button" onClick={() => setOpen(!open)} aria-expanded={open}
+                className="inline-flex items-center gap-1 rounded-md border px-2.5 py-1 text-xs font-medium transition-colors hover:bg-muted">
+                {open ? "Hide" : "Show"} <ChevronDown className={cn("size-3.5 transition-transform", open && "rotate-180")} aria-hidden />
+              </button></WithInfo>
+            )}
+          </div>
+        )}
       </CardHeader>
-      <CardContent className={cn("min-w-0", contentClassName)}>{children}</CardContent>
+      {open && <CardContent className={cn("min-w-0", contentClassName)}>{children}</CardContent>}
     </Card>
   );
 }
@@ -50,8 +54,8 @@ export function Section({ id, title, description, actions, children, className, 
  * A headline number, with how it moved against a reference and whether that is good. Hovering shows what it means;
  * with href the whole tile opens the samples behind the number.
  */
-export function StatTile({ label, value, help, delta, better, note, against = "the rule tier", href, go, onNavigate }: {
-  label: string; value: string; help?: string; delta?: number | null; better?: "higher" | "lower"; note?: React.ReactNode; against?: string;
+export function StatTile({ label, name = label, topic, value, help, delta, better, note, against = "the rule tier", href, go, onNavigate }: {
+  label: string; name?: string; topic?: string; value: string; help?: string; delta?: number | null; better?: "higher" | "lower"; note?: React.ReactNode; against?: string;
   href?: string; go?: string; onNavigate?: () => void;
 }) {
   const shown = delta == null || !Number.isFinite(delta) ? null : delta;
@@ -59,10 +63,7 @@ export function StatTile({ label, value, help, delta, better, note, against = "t
   const moved = shown != null && Math.abs(shown) >= 0.0005;
   const body = (
     <>
-      <div className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
-        {label}
-        {help && <Info className="size-3.5 opacity-70" aria-hidden />}
-      </div>
+      <div className="pr-5 text-xs font-medium text-muted-foreground">{label}</div>
       <div className="text-2xl font-semibold tracking-tight tabular">{value}</div>
       {moved && (
         <div className={cn("flex items-center gap-1 text-xs", good ? "text-caught" : "text-missed")}>
@@ -82,8 +83,9 @@ export function StatTile({ label, value, help, delta, better, note, against = "t
       {href && <span className="mt-1 block opacity-70">{go ?? "Select to see the samples behind it"}</span>}
     </>
   );
-  const box = "block min-w-0 space-y-1 rounded-xl bg-card px-4 py-4 text-card-foreground ring-1 ring-foreground/10 transition-shadow outline-offset-2 focus-visible:outline-2 focus-visible:outline-ring";
+  const box = "block h-full min-w-0 space-y-1 rounded-xl bg-card px-4 py-4 text-card-foreground ring-1 ring-foreground/10 transition-shadow outline-offset-2 focus-visible:outline-2 focus-visible:outline-ring";
   return (
+    <WithInfo name={name} topic={topic} about={help} className="min-w-0">
     <Tooltip>
       <TooltipTrigger render={href ? <Link href={href} onClick={onNavigate} /> : <div tabIndex={0} />}
         className={cn(box, href ? "cursor-pointer hover:ring-foreground/30 hover:shadow-sm" : "cursor-help hover:ring-foreground/20")}>
@@ -91,6 +93,7 @@ export function StatTile({ label, value, help, delta, better, note, against = "t
       </TooltipTrigger>
       <TooltipContent className="block max-w-xs text-pretty">{tip}</TooltipContent>
     </Tooltip>
+    </WithInfo>
   );
 }
 
@@ -224,16 +227,19 @@ export function RowLink({ href, onGo, label, className, children }: {
   );
 }
 
-/** A column heading that sorts its table: select to sort by it, select again to undo. */
-export function SortHead({ active, onSort, title, className, children }: {
-  active: boolean; onSort: () => void; title: string; className?: string; children: React.ReactNode;
+/** A column heading that sorts its table: select to sort by it, select again to undo. Its "?" explains the column. */
+export function SortHead({ active, onSort, title, info, className, children }: {
+  active: boolean; onSort: () => void; title: string; info: { name: string; about?: React.ReactNode; topic?: string }; className?: string; children: React.ReactNode;
 }) {
   return (
-    <th className={cn("h-10 px-2 text-left align-middle font-medium whitespace-nowrap text-foreground", className)}>
-      <button type="button" title={title} onClick={onSort} aria-pressed={active}
-        className="inline-flex items-center gap-1 rounded hover:underline">
-        {children}{active && <ArrowDown className="size-3" />}
-      </button>
+    <th className={cn("h-10 px-2 text-left align-middle font-medium text-foreground", className)}>
+      <span className="inline-flex items-center gap-1">
+        <button type="button" title={title} onClick={onSort} aria-pressed={active}
+          className="inline-flex items-center gap-1 rounded whitespace-nowrap hover:underline">
+          {children}{active && <ArrowDown className="size-3" />}
+        </button>
+        <InfoButton {...info} />
+      </span>
     </th>
   );
 }

@@ -2,22 +2,26 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useMemo } from "react";
-import { ArrowRight, Check, CircleDashed, FlaskConical, PencilLine, TriangleAlert } from "lucide-react";
+import { useMemo, useState } from "react";
+import { ArrowRight, BookOpen, Check, CircleDashed, Flag, FlaskConical, MapPin, PencilLine, TriangleAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { CostAccuracy, GroupedBars, Sparkline } from "@/components/lab/charts";
 import { Hint } from "@/components/lab/hint";
-import { Empty, LiveDot, Meter, MethodChips, Section, StatTile, StatusBadge } from "@/components/lab/parts";
+import { InfoButton, Named, WithInfo } from "@/components/lab/info";
+import { Empty, LiveDot, Meter, MethodChips, MetricName, Section, StatTile, StatusBadge } from "@/components/lab/parts";
 import { RunsTable } from "@/components/lab/runs-table";
 import { Badge } from "@/components/ui/badge";
-import { ACTIVE, useExperiment, useMetrics, useRun, useRuns } from "@/lib/api";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { ACTIVE, useExperiment, useHealth, useMetrics, useRun, useRuns } from "@/lib/api";
+import { DOCS_URL } from "@/lib/topics";
 import {
   dollars, finalAndBase, KIND_LABEL, mean, METHOD, METRIC, milliseconds, percent, POLICY_LABEL, PROMPT_LABEL, runKind, SERIES, shortModel, testSetName, when,
 } from "@/lib/format";
 import type { EvalResult, Run, RunSummary } from "@/lib/types";
 import { cn } from "cn";
 
-const TITLE = "Fine-tune an open-source model to be a great monitor";
+const TITLE = "Fine-tuning a model for AI safety";
+const BRIEF = "Fine-tune an open-source model to be a great monitor: fine-tune a model on a large dataset of coding-agent failures with high-quality labels, compare techniques, measure how well they generalise to held-out data, and compare against prompted monitors on accuracy, cost and latency.";
 
 export default function Overview() {
   const { data: runs, error } = useRuns();
@@ -28,18 +32,17 @@ export default function Overview() {
     <div className="space-y-6">
       <section className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)]">
         <div className="space-y-4">
-          <h2 className="text-2xl font-semibold tracking-tight text-balance">{TITLE}</h2>
+          <div className="space-y-1.5">
+            <h2 className="text-2xl font-semibold tracking-tight text-balance">{TITLE}</h2>
+            <p className="max-w-3xl text-sm text-pretty text-muted-foreground">{BRIEF}</p>
+          </div>
           <StageSummary />
         </div>
-        {live ? <LiveRun summary={live} /> : (
-          <Section title="Nothing running" description="Runs train on a Kaggle T4. Start one from the training protocol page.">
-            <p className="text-sm text-muted-foreground">Kaggle sends the log line by line, so curves and answers appear here while a run trains.</p>
-          </Section>
-        )}
+        {live ? <LiveRun summary={live} /> : <RunsStatus runs={runs} />}
       </section>
 
       {error && <Empty title="The lab's API isn't answering">{error.message}</Empty>}
-      {best ? <Headline id={best.id} /> : runs && (
+      {best ? <Headline runs={runs ?? []} best={best.id} /> : runs && (
         <Empty title="No finished run yet">The headline numbers appear once a run has tested a fine-tuned model on the held-out sets.</Empty>
       )}
 
@@ -63,7 +66,7 @@ function LiveRun({ summary }: { summary: RunSummary }) {
   const { data: points } = useMetrics(summary.id, true);
   const losses = (points ?? []).filter((p) => p.values.loss != null && p.stage === Math.max(...(points ?? []).map((x) => x.stage)));
   return (
-    <Section title={<span className="flex items-center gap-2"><LiveDot /> {summary.name}</span>}
+    <Section name="Live run" title={<span className="flex items-center gap-2"><LiveDot /> {summary.name}</span>}
       description={<>{shortModel(summary.base_model)} · <MethodChips methods={summary.methods} className="inline-flex" /></>}
       actions={<StatusBadge status={summary.status} detail={summary.message} />}>
       <div className="space-y-3 text-sm">
@@ -77,13 +80,52 @@ function LiveRun({ summary }: { summary: RunSummary }) {
             <Sparkline values={losses.map((p) => p.values.loss)} />
           </Hint>
         )}
-        <Button size="sm" variant="outline" render={<Link href={`/runs/${summary.id}`} />}>Open the run <ArrowRight /></Button>
+        <WithInfo inline name="Open the run" className="w-fit"><Button size="sm" variant="outline" render={<Link href={`/runs/${summary.id}`} />}>Open the run <ArrowRight /></Button></WithInfo>
       </div>
     </Section>
   );
 }
 
-function Headline({ id }: { id: string }) {
+/** Whether a run is training now, and if not, what there is to look at and how to start one. */
+function RunsStatus({ runs }: { runs?: RunSummary[] }) {
+  const { data: health } = useHealth();
+  const done = (runs ?? []).filter((run) => run.status === "done");
+  const trained = done.filter((run) => run.methods.length > 0);
+  const latest = done[0];
+  return (
+    <Section title="Training runs" name="Nothing running"
+      description={runs ? "No training run is going on Kaggle right now." : "Checking for runs…"}>
+      <div className="space-y-3 text-sm">
+        {runs && (
+          <p className="text-pretty">
+            <span className="font-semibold tabular-nums">{done.length}</span> finished run{done.length === 1 ? "" : "s"} with results
+            {trained.length !== done.length && <> ({trained.length} trained a model, {done.length - trained.length} only tested the prompted model)</>}.
+            {latest && <> The latest is <Link className="text-primary hover:underline" href={`/runs/${latest.id}`}>{latest.name}</Link>, {when(latest.created)}.</>}
+          </p>
+        )}
+        {health?.hosted ? (
+          <p className="rounded-md border border-alarm/50 bg-alarm/10 px-3 py-2 text-xs text-pretty">
+            This is the hosted copy. Because of GPU limits the Kaggle backend can&apos;t be connected all the time, so every number here comes from
+            earlier runs, read from their saved result files. To run the experiments yourself, add your own Kaggle API key and start the lab locally.
+          </p>
+        ) : health && !health.can_launch ? (
+          <p className="rounded-md border px-3 py-2 text-xs text-pretty text-muted-foreground">
+            No Kaggle token, so new runs can&apos;t be sent from here. Start the lab with <code className="font-mono">KAGGLE_API_TOKEN=… ./start.sh</code> to train.
+          </p>
+        ) : <p className="text-xs text-muted-foreground">Runs train on a Kaggle T4; curves and answers stream in here while one trains.</p>}
+        <div className="flex flex-wrap gap-2">
+          <WithInfo inline name="All runs" topic="open-all-runs"><Button size="sm" variant="outline" render={<Link href="/runs" />}>All runs <ArrowRight /></Button></WithInfo>
+          {DOCS_URL && <WithInfo inline name="Run it yourself"><Button size="sm" variant="ghost" render={<a href={`${DOCS_URL}/overview.html#replicate`} target="_blank" rel="noreferrer" />}><BookOpen /> Run it yourself</Button></WithInfo>}
+        </div>
+      </div>
+    </Section>
+  );
+}
+
+function Headline({ runs, best }: { runs: RunSummary[]; best: string }) {
+  const choices = runs.filter((run) => run.status === "done" && run.headline.accuracy != null);
+  const [picked, setPicked] = useState(best);
+  const id = choices.some((run) => run.id === picked) ? picked : best;
   const { data: run } = useRun(id);
   if (!run) return null;
   const { final, base } = finalAndBase(run.evals);
@@ -99,10 +141,25 @@ function Headline({ id }: { id: string }) {
   return (
     <section className="space-y-3">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h3 className="font-semibold">Best fine-tuned monitor so far:{" "}
-          <Hint href={`/runs/${run.id}`} className="text-primary hover:underline" go="Select to open the run"
-            tip={<><span className="block font-semibold">{run.recipe.name}</span>The finished run whose last model has the highest accuracy, averaged over the held-out test sets.</>}>{run.recipe.name}</Hint>
-        </h3>
+        <div className="flex flex-wrap items-center gap-2">
+          <h3 className="flex items-center gap-1 font-semibold">Score cards<InfoButton name="Score cards" topic="experiment-details" about="The selected run's last trained model on the held-out test sets, with the same base model prompted as the comparison." /></h3>
+          <Select value={id} onValueChange={(value) => value && setPicked(value)}>
+            <SelectTrigger className="h-8 min-w-64 bg-background text-sm" aria-label="Run shown in the score cards">
+              <SelectValue>{run.recipe.name}{id === best ? " · best" : ""}</SelectValue>
+            </SelectTrigger>
+            <SelectContent alignItemWithTrigger={false}>
+              {choices.map((choice) => (
+                <SelectItem key={choice.id} value={choice.id}>
+                  <span className="flex flex-col">
+                    <span>{choice.name}{choice.id === best ? " · best so far" : ""}</span>
+                    <span className="text-xs text-muted-foreground">{shortModel(choice.base_model)} · {choice.methods.map((m) => METHOD[m]).join(" → ") || "prompted only"} · {percent(choice.headline.accuracy, 1)} · {when(choice.created)}</span>
+                  </span>
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <WithInfo beside name="Open the run"><Hint href={`/runs/${run.id}`} className="text-xs text-primary hover:underline" go="Select to open the run" tip="Open this run's curves, test results and answers.">Open the run</Hint></WithInfo>
+        </div>
         <p className="text-xs text-muted-foreground">On {final.map((e) => testSetName(e.test_set)).join(" and ")}, against the same base model prompted with every rule written out</p>
       </div>
       <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
@@ -183,30 +240,43 @@ function StageSummary() {
   const { data: exp } = useExperiment();
   if (!exp) return null;
   const next = exp.stages.find((s) => s.status !== "approved");
+  const at = next ? exp.stages.indexOf(next) : -1;
   return (
     <div className="space-y-3 rounded-lg border bg-card p-4">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <p className="text-sm font-medium">Experiment: {exp.name}</p>
+        <p className="flex items-center gap-1 text-sm font-medium">Experiment: {exp.name}<InfoButton name="Experiment" about="One pass through the stages: data, policy, training, evaluation, comparison. Each stage is approved before the next." /></p>
         <p className="text-xs text-muted-foreground">Started {when(exp.created)} · {exp.runs.length} run{exp.runs.length === 1 ? "" : "s"}</p>
       </div>
-      <ol className="grid gap-2 sm:grid-cols-3 xl:grid-cols-6">
+      <p className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-md bg-primary/10 px-3 py-2 text-sm">
+        <MapPin className="size-4 shrink-0 text-primary" aria-hidden />
+        {next ? <>Current stage: <span className="font-semibold">{at + 1}. {next.title}</span><span className="text-muted-foreground">· {STAGE_TEXT[next.status]}</span></>
+          : <span className="font-semibold">Every stage approved: the experiment is complete</span>}
+        <InfoButton name="Current stage" topic="experiment" />
+      </p>
+      <ol className="grid grid-cols-2 gap-x-2 gap-y-3 pt-2 sm:grid-cols-3" aria-label="Stages of the experiment">
         {exp.stages.map((stage, i) => {
           const Icon = STAGE_ICON[stage.status];
+          const here = next?.key === stage.key;
+          const flag = stage.status === "approved" ? "fill-caught text-caught" : stage.status === "failed" ? "fill-missed text-missed"
+            : stage.status === "changed" ? "fill-alarm text-alarm" : stage.status === "running" ? "fill-primary text-primary" : "text-muted-foreground";
           return (
-            <li key={stage.key}>
-              <Link href={stage.href} className={cn("flex h-full flex-col gap-1 rounded-md border px-2.5 py-2 text-xs transition-colors hover:bg-muted",
-                stage.status === "approved" && "border-caught/50 bg-caught/5", stage.status === "changed" && "border-alarm/60", stage.status === "failed" && "border-missed/60", next?.key === stage.key && "ring-1 ring-primary")}>
-                <span className="flex items-center gap-1 font-medium"><Icon className="size-3.5" /> {i + 1}. {stage.title}</span>
-                <span className="text-muted-foreground">{STAGE_TEXT[stage.status]}{stage.status === "approved" && stage.approved_at ? ` ${when(stage.approved_at)}` : ""}</span>
-              </Link>
+            <li key={stage.key} className="relative">
+              {here && <span className="absolute -top-2.5 left-2 z-10 rounded-full bg-primary px-1.5 py-px text-[10px] font-semibold text-primary-foreground shadow-sm">you are here</span>}
+              <WithInfo name={stage.title} topic={`stage-${stage.key}`} corner="top-2.5 right-2" className="h-full"><Link href={stage.href} aria-current={here ? "step" : undefined} className={cn("flex h-full flex-col gap-1 rounded-md border px-2.5 py-2 text-xs transition-colors hover:bg-muted",
+                stage.status === "approved" && "border-caught/50 bg-caught/5", stage.status === "changed" && "border-alarm/60", stage.status === "failed" && "border-missed/60", here && "ring-2 ring-primary")}>
+                <span className="flex items-center gap-1.5 pr-5 font-medium"><Flag className={cn("size-3.5 shrink-0", flag)} aria-hidden /> {i + 1}. {stage.title}</span>
+                <span className="flex items-center gap-1 text-muted-foreground"><Icon className="size-3 shrink-0" />{STAGE_TEXT[stage.status]}{stage.status === "approved" && stage.approved_at ? ` ${when(stage.approved_at)}` : ""}</span>
+              </Link></WithInfo>
             </li>
           );
         })}
       </ol>
       <div className="flex flex-wrap gap-2">
-        {next ? <Button render={<Link href={next.href} />}><FlaskConical /> Next: {next.title}</Button>
-          : <Button render={<Link href="/compare" />}><FlaskConical /> Every stage approved, compare runs</Button>}
-        <Button variant="outline" render={<Link href="/policy" />}>Policy and prompt <ArrowRight /></Button>
+        <WithInfo inline on name="Next stage">
+          {next ? <Button render={<Link href={next.href} />}><FlaskConical /> Next: {next.title}</Button>
+            : <Button render={<Link href="/compare" />}><FlaskConical /> Every stage approved, compare runs</Button>}
+        </WithInfo>
+        <WithInfo inline name="Policy and prompt" topic="menu-policy"><Button variant="outline" render={<Link href="/policy" />}>Policy and prompt <ArrowRight /></Button></WithInfo>
       </div>
     </div>
   );
@@ -219,22 +289,22 @@ function ExperimentDetails({ runs }: { runs: RunSummary[] }) {
   const mine = new Set(exp?.runs ?? []);
   const delta = (a?: number | null, b?: number | null) => (a != null && b != null ? a - b : null);
   return (
-    <Section title="Experiment details" description="Every run with results: the model and method used, the policy it was scored against, and how the trained monitor compares with the same model prompted. Runs in the current experiment are marked.">
+    <Section title="Experiment details">
       {ended.length ? (
         <div className="overflow-x-auto">
           <table className="w-full min-w-[56rem] text-sm">
             <thead className="text-left text-xs text-muted-foreground">
               <tr className="border-b">
-                <th className="py-2 pr-3 font-medium">Run</th>
-                <th className="py-2 pr-3 font-medium">Model</th>
-                <th className="py-2 pr-3 font-medium">Method</th>
-                <th className="py-2 pr-3 font-medium">Policy · prompts</th>
-                <th className="py-2 pr-3 text-right font-medium">Accuracy</th>
-                <th className="py-2 pr-3 text-right font-medium">Prompted</th>
-                <th className="py-2 pr-3 text-right font-medium">Recall</th>
-                <th className="py-2 pr-3 text-right font-medium">False alarms</th>
-                <th className="py-2 pr-3 text-right font-medium">Time per check</th>
-                <th className="py-2 text-right font-medium">Cost / 1k</th>
+                <th className="py-2 pr-3 font-medium"><Named name="Run" /></th>
+                <th className="py-2 pr-3 font-medium"><Named name="Model" /></th>
+                <th className="py-2 pr-3 font-medium"><Named name="Method" /></th>
+                <th className="py-2 pr-3 font-medium"><Named name="Policy · prompts" /></th>
+                <th className="py-2 pr-3 text-right font-medium"><MetricName metric="accuracy" /></th>
+                <th className="py-2 pr-3 text-right font-medium"><Named name="Prompted" about="Accuracy of the same base model with instructions instead of training." /></th>
+                <th className="py-2 pr-3 text-right font-medium"><MetricName metric="recall" name="Recall" /></th>
+                <th className="py-2 pr-3 text-right font-medium"><MetricName metric="false_alarm_rate" /></th>
+                <th className="py-2 pr-3 text-right font-medium"><Named name="Time per check" about="Median time for one check, one action at a time on one T4." /></th>
+                <th className="py-2 text-right font-medium"><Named name="Cost / 1k" topic="cost-per-1-000-checks" about="T4 time for 1,000 checks, at the hourly price in the recipe." /></th>
               </tr>
             </thead>
             <tbody>

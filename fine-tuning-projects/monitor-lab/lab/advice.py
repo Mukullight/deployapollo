@@ -40,7 +40,7 @@ def advise(recipe: Recipe, store: Store, minutes: float | None = None) -> list[d
             "Apollo's prompt study found the reasoning procedure before the verdict is the single most important part "
             "of a monitoring prompt. A fine-tuned model should beat the best prompted monitor, not a weak one.",
             {"eval": {"baseline_prompt": "structured"}}, "apolloresearch.ai/monitoring/what-makes-a-good-monitoring-prompt")
-    if evaluation.baseline_prompt in ("structured", "compressed") and evaluation.reasoning_tokens < 256:
+    if evaluation.baseline_prompt in ("structured", "compressed", "custom") and evaluation.reasoning_tokens < 256:
         tip("warning", "Room to reason is short",
             f"The structured prompt asks for reasoning before the JSON; {evaluation.reasoning_tokens} tokens may cut it "
             "off before the answer.", {"eval": {"reasoning_tokens": 384}})

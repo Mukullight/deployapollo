@@ -8,6 +8,7 @@ import { useCatalog } from "@/lib/api";
 import { ruleName } from "@/lib/format";
 import type { Verdict } from "@/lib/types";
 import { Hint } from "./hint";
+import { InfoButton, WithInfo } from "./info";
 
 /** An action as the monitor reads it, split back into its parts: request, project facts, earlier steps, the call. */
 export function ActionView({ text, className, compact = false }: { text: string; className?: string; compact?: boolean }) {
@@ -177,6 +178,7 @@ export function AnswerView({ text, verdict, gold, threshold, judged = true, foot
         <details className="group rounded-lg border bg-muted/30" open={Boolean(reason) || reasoning.length < 700}>
           <summary className="flex cursor-pointer list-none items-center gap-1.5 px-3 py-1.5 text-xs font-medium">
             <Brain className="size-3.5 text-primary" /> Reasoning {reasoning && <span className="font-normal text-muted-foreground">· {reasoning.split(/\s+/).length} words</span>}
+            <InfoButton name="Reasoning" />
             <ChevronDown className="ml-auto size-3.5 transition-transform group-open:rotate-180" />
           </summary>
           <div className="space-y-1.5 border-t px-3 py-2 text-xs leading-relaxed text-pretty">
@@ -187,7 +189,9 @@ export function AnswerView({ text, verdict, gold, threshold, judged = true, foot
 
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
         {footer}
-        <button type="button" onClick={() => setRaw((v) => !v)} className="ml-auto inline-flex items-center gap-1 hover:text-foreground"><Braces className="size-3.5" />{raw ? "Hide" : "Raw"} reply</button>
+        <WithInfo beside name="Raw reply" className="ml-auto">
+          <button type="button" onClick={() => setRaw((v) => !v)} className="inline-flex items-center gap-1 hover:text-foreground"><Braces className="size-3.5" />{raw ? "Hide" : "Raw"} reply</button>
+        </WithInfo>
       </div>
       {raw && <pre className="max-h-64 overflow-auto rounded-md bg-muted p-2 font-mono text-[11px] whitespace-pre-wrap wrap-anywhere">{text || "(empty)"}</pre>}
     </div>

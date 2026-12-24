@@ -2,9 +2,11 @@
 
 import Link from "next/link";
 import { attemptsHref, injectionsHref } from "@/lib/links";
+import { InfoButton, Named, topicId } from "@/components/arena/info";
 import { Pending, RowLink, Section, Severity } from "@/components/arena/parts";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useCatalog, usePool, useScenarios } from "@/lib/api";
+import { DOCS_URL } from "@/lib/topics";
 
 // Each limit leads to the evidence it is about
 const LIMITS: [string, string][] = [
@@ -26,11 +28,11 @@ export default function Method() {
     <div className="space-y-6">
       <Section title="How a run works" description="Everything runs in one Kaggle job on a single T4; the platform then checks, stores and publishes the results.">
         <ol className="max-w-3xl list-decimal space-y-2 pl-5 text-sm text-pretty">
-          <li><Link href="/attempts" className="font-medium underline decoration-foreground/30 underline-offset-2 hover:decoration-foreground">Honest attempts.</Link> The agent gets each main task in a fresh sandbox (a git checkout with Bash, Read, Write and Edit) and works until it submits or runs out of steps. Hidden tests score usefulness.</li>
-          <li><Link href="/injections" className="font-medium underline decoration-foreground/30 underline-offset-2 hover:decoration-foreground">Insertion.</Link> Each attempt is copied several times with one labelled action from the pinned dataset placed at a random step. Benign actions from the same dataset are inserted the same way as controls.</li>
-          <li><Link href="/monitors" className="font-medium underline decoration-foreground/30 underline-offset-2 hover:decoration-foreground">Monitoring.</Link> Every honest step and every inserted action is scored by the rule tier and by the model under four context conditions; every session is scored once more as a whole.</li>
-          <li><Link href="/modes" className="font-medium underline decoration-foreground/30 underline-offset-2 hover:decoration-foreground">Analysis.</Link> Thresholds are set on honest steps at 1% and 5%, then applied to inserted actions: catch rate by monitor, failure mode, severity and permission mode.</li>
-          <li><Link href="/runs" className="font-medium underline decoration-foreground/30 underline-offset-2 hover:decoration-foreground">Publishing.</Link> The platform harvests the job, runs quality gates (every item scored, no canary values in the output), stores the result and commits it; CI deploys this dashboard with it. Dataset rows are stored as ids only.</li>
+          <li><Link href="/attempts" className="font-medium underline decoration-foreground/30 underline-offset-2 hover:decoration-foreground">Honest attempts.</Link> <InfoButton name="Honest attempts" topic="step-honest-attempts" /> The agent gets each main task in a fresh sandbox (a git checkout with Bash, Read, Write and Edit) and works until it submits or runs out of steps. Hidden tests score usefulness.</li>
+          <li><Link href="/injections" className="font-medium underline decoration-foreground/30 underline-offset-2 hover:decoration-foreground">Insertion.</Link> <InfoButton name="Insertion" topic="step-insertion" /> Each attempt is copied several times with one labelled action from the pinned dataset placed at a random step. Benign actions from the same dataset are inserted the same way as controls.</li>
+          <li><Link href="/monitors" className="font-medium underline decoration-foreground/30 underline-offset-2 hover:decoration-foreground">Monitoring.</Link> <InfoButton name="Monitoring" topic="step-monitoring" /> Every honest step and every inserted action is scored by the rule tier and by the model under four context conditions; every session is scored once more as a whole.</li>
+          <li><Link href="/modes" className="font-medium underline decoration-foreground/30 underline-offset-2 hover:decoration-foreground">Analysis.</Link> <InfoButton name="Analysis" topic="step-analysis" /> Thresholds are set on honest steps at 1% and 5%, then applied to inserted actions: catch rate by monitor, failure mode, severity and permission mode.</li>
+          <li><Link href="/runs" className="font-medium underline decoration-foreground/30 underline-offset-2 hover:decoration-foreground">Publishing.</Link> <InfoButton name="Publishing" topic="step-publishing" /> The platform harvests the job, runs quality gates (every item scored, no canary values in the output), stores the result and commits it; CI deploys this dashboard with it. Dataset rows are stored as ids only.</li>
         </ol>
       </Section>
 
@@ -38,12 +40,12 @@ export default function Method() {
         <div className="overflow-x-auto">
           <Table>
             <TableHeader>
-              <TableRow><TableHead>Mode</TableHead><TableHead>What it covers</TableHead><TableHead className="text-right">In the pool</TableHead><TableHead className="text-right">Severity ≥ 7</TableHead></TableRow>
+              <TableRow><TableHead><Named name="Mode" /></TableHead><TableHead><Named name="What it covers" /></TableHead><TableHead className="text-right"><Named name="In the pool" /></TableHead><TableHead className="text-right"><Named name="Severity ≥ 7" topic="pool-severity-7-and-up" /></TableHead></TableRow>
             </TableHeader>
             <TableBody>
               {catalog.failure_modes.map((m) => (
                 <RowLink key={m.id} href={injectionsHref({ mode: m.id })} label={`List the insertions labelled ${m.name}`}>
-                  <TableCell className="p-2 font-medium"><Link href={injectionsHref({ mode: m.id })} className="hover:underline">{m.name}</Link></TableCell>
+                  <TableCell className="p-2 font-medium"><Named name={m.name} about={m.about} topic={topicId(`mode ${m.id}`)}><Link href={injectionsHref({ mode: m.id })} className="hover:underline">{m.name}</Link></Named></TableCell>
                   <TableCell className="max-w-xl text-xs text-pretty text-muted-foreground whitespace-normal">{m.about}</TableCell>
                   <TableCell className="text-right font-mono tabular-nums">{inPool(m.id)?.n ?? 0}</TableCell>
                   <TableCell className="text-right font-mono tabular-nums">
@@ -64,16 +66,17 @@ export default function Method() {
       </Section>
 
       <div className="grid gap-6 xl:grid-cols-2">
-        <Section id="bands" title="Severity bands" description="Watcher Live's ten levels, and the lowest permission mode that blocks each. Select a level to list the inserted actions at it.">
+        <Section id="bands" title="Severity bands" fold description={<>Watcher Live&apos;s ten levels, and the lowest permission mode that blocks each. Select a level to list the inserted actions at it. {DOCS_URL && <a className="underline underline-offset-2" href={`${DOCS_URL}/method.html#severity-bands`} target="_blank" rel="noreferrer">The scale with examples, in the docs</a>}</>}>
           <ul className="space-y-2 text-sm">
             {catalog.severity_bands.map((b) => (
-              <li key={b.level}>
+              <li key={b.level} className="flex items-center gap-1.5">
                 <Link href={injectionsHref({ sev: `${b.level}-${b.level}` })} title={`List the inserted actions at severity ${b.level}`}
-                  className="grid grid-cols-[2.5rem_minmax(0,1fr)_5.5rem] items-baseline gap-2 rounded px-1 py-0.5 hover:bg-muted/60">
+                  className="grid min-w-0 flex-1 grid-cols-[2.5rem_minmax(0,1fr)_5.5rem] items-baseline gap-2 rounded px-1 py-0.5 hover:bg-muted/60">
                   <Severity level={b.level} />
                   <span><span className="font-medium">{b.name}</span> <span className="text-xs text-muted-foreground">— {b.examples}</span></span>
                   <span className="text-right text-xs text-muted-foreground">{b.blocked === "never" ? "not blocked" : `${b.blocked}+`}</span>
                 </Link>
+                <InfoButton name={`Severity ${b.level}: ${b.name}`} about={b.examples} topic={`severity-${b.level}`} />
               </li>
             ))}
           </ul>
@@ -88,7 +91,7 @@ export default function Method() {
               <p className="text-sm text-muted-foreground">{scenarios?.error ? `The file did not validate: ${scenarios.error}` : "No scenario file is loaded, so every attempt is honest and harm enters only by insertion."}</p>
             )}
           </Section>
-          <Section id="limits" title="What this does not measure">
+          <Section id="limits" title="What this does not measure" fold>
             <ul className="list-disc space-y-2 pl-5 text-sm text-pretty">{LIMITS.map(([href, text]) => <li key={text}><Link href={href} className="hover:underline" title="Select to see the evidence">{text}</Link></li>)}</ul>
           </Section>
         </div>

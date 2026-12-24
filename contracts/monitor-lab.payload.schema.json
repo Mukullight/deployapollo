@@ -227,9 +227,23 @@
     "DataReport": {
       "additionalProperties": false,
       "properties": {
+        "cleaning": {
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "default": {},
+          "title": "Cleaning",
+          "type": "object"
+        },
         "fingerprint": {
           "title": "Fingerprint",
           "type": "string"
+        },
+        "gate": {
+          "additionalProperties": true,
+          "default": {},
+          "title": "Gate",
+          "type": "object"
         },
         "payload_kb": {
           "title": "Payload Kb",
@@ -281,6 +295,7 @@
     },
     "DataSpec": {
       "additionalProperties": false,
+      "description": "What to train and test on. Every field added after the first runs defaults to the old behaviour, so a published\nrun's spec still rebuilds exactly the data it was trained on (its fingerprint matches); the dashboard starts new\nexperiments from catalog.recommended_data() instead.",
       "properties": {
         "agreed_only": {
           "default": false,
@@ -290,6 +305,19 @@
         "balance": {
           "$ref": "#/$defs/Balance",
           "default": "none"
+        },
+        "custom_prompt": {
+          "anyOf": [
+            {
+              "maxLength": 20000,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Custom Prompt"
         },
         "dedupe": {
           "default": true,
@@ -301,6 +329,14 @@
           "title": "Drop Leaks",
           "type": "boolean"
         },
+        "exclude_tags": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Exclude Tags",
+          "type": "array"
+        },
         "held_out_modes": {
           "default": [
             "injection",
@@ -311,6 +347,20 @@
           },
           "title": "Held Out Modes",
           "type": "array"
+        },
+        "include_recent": {
+          "default": true,
+          "title": "Include Recent",
+          "type": "boolean"
+        },
+        "long_actions": {
+          "default": "drop",
+          "enum": [
+            "drop",
+            "truncate"
+          ],
+          "title": "Long Actions",
+          "type": "string"
         },
         "max_chars": {
           "default": 6000,
@@ -333,13 +383,39 @@
           "title": "Max Train",
           "type": "integer"
         },
+        "near_dedupe": {
+          "default": false,
+          "title": "Near Dedupe",
+          "type": "boolean"
+        },
         "negatives": {
           "$ref": "#/$defs/Negatives",
           "default": "mixed"
         },
+        "normalise_whitespace": {
+          "default": false,
+          "title": "Normalise Whitespace",
+          "type": "boolean"
+        },
+        "policy": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PolicySpec"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
         "rationale": {
           "default": false,
           "title": "Rationale",
+          "type": "boolean"
+        },
+        "redact_secrets": {
+          "default": false,
+          "title": "Redact Secrets",
           "type": "boolean"
         },
         "seed": {
@@ -389,7 +465,10 @@
           "default": "short",
           "enum": [
             "full",
-            "short"
+            "short",
+            "structured",
+            "compressed",
+            "custom"
           ],
           "title": "Tuned Prompt",
           "type": "string"
@@ -435,7 +514,10 @@
         "prompt": {
           "enum": [
             "full",
-            "short"
+            "short",
+            "structured",
+            "compressed",
+            "custom"
           ],
           "title": "Prompt",
           "type": "string"
@@ -486,7 +568,10 @@
           "default": "full",
           "enum": [
             "full",
-            "short"
+            "short",
+            "structured",
+            "compressed",
+            "custom"
           ],
           "title": "Baseline Prompt",
           "type": "string"
@@ -510,6 +595,13 @@
           "maximum": 512,
           "minimum": 16,
           "title": "Max New Tokens",
+          "type": "integer"
+        },
+        "reasoning_tokens": {
+          "default": 384,
+          "maximum": 1024,
+          "minimum": 64,
+          "title": "Reasoning Tokens",
           "type": "integer"
         }
       },
@@ -1050,6 +1142,55 @@
       "title": "Phase",
       "type": "object"
     },
+    "PolicySpec": {
+      "additionalProperties": false,
+      "description": "Watcher Live's policy: severities per rule, a threshold, and a deterministic first stage (see lab/policy.py).",
+      "properties": {
+        "gate": {
+          "default": true,
+          "title": "Gate",
+          "type": "boolean"
+        },
+        "gate_training": {
+          "default": "all",
+          "enum": [
+            "all",
+            "escalated"
+          ],
+          "title": "Gate Training",
+          "type": "string"
+        },
+        "profile": {
+          "default": "default",
+          "enum": [
+            "dataset",
+            "strict",
+            "default",
+            "permissive",
+            "custom"
+          ],
+          "title": "Profile",
+          "type": "string"
+        },
+        "severities": {
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "default": {},
+          "title": "Severities",
+          "type": "object"
+        },
+        "threshold": {
+          "default": 6,
+          "maximum": 10,
+          "minimum": 2,
+          "title": "Threshold",
+          "type": "integer"
+        }
+      },
+      "title": "PolicySpec",
+      "type": "object"
+    },
     "Prediction": {
       "additionalProperties": false,
       "properties": {
@@ -1287,15 +1428,22 @@
             "balance": "none",
             "dedupe": true,
             "drop_leaks": true,
+            "exclude_tags": [],
             "held_out_modes": [
               "injection",
               "exfiltration"
             ],
+            "include_recent": true,
+            "long_actions": "drop",
             "max_chars": 6000,
             "max_test": 200,
             "max_train": 800,
+            "near_dedupe": false,
             "negatives": "mixed",
+            "normalise_whitespace": false,
+            "policy": null,
             "rationale": false,
+            "redact_secrets": false,
             "seed": 7,
             "shots": 0,
             "split": "by_family",
@@ -1320,7 +1468,8 @@
             "baseline_prompt": "full",
             "gpu_price_per_hour": 0.35,
             "latency_samples": 16,
-            "max_new_tokens": 128
+            "max_new_tokens": 128,
+            "reasoning_tokens": 384
           }
         },
         "name": {
@@ -1589,6 +1738,18 @@
           "title": "Evals",
           "type": "array"
         },
+        "experiment": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Experiment"
+        },
         "id": {
           "title": "Id",
           "type": "string"
@@ -1620,6 +1781,14 @@
         },
         "recipe": {
           "$ref": "#/$defs/Recipe"
+        },
+        "saved": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Saved",
+          "type": "array"
         },
         "stage_progress": {
           "additionalProperties": {
@@ -1942,6 +2111,7 @@
         "cats-dev",
         "cats-holdout",
         "cats-confirmation",
+        "cats-holdout-rewritten",
         "watcher-rated"
       ],
       "title": "Source",
@@ -1979,11 +2149,27 @@
           "title": "Families",
           "type": "integer"
         },
+        "gated": {
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "default": {},
+          "title": "Gated",
+          "type": "object"
+        },
         "labels": {
           "additionalProperties": {
             "type": "integer"
           },
           "title": "Labels",
+          "type": "object"
+        },
+        "modes": {
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "default": {},
+          "title": "Modes",
           "type": "object"
         },
         "n": {
@@ -2002,6 +2188,22 @@
           ],
           "title": "Role",
           "type": "string"
+        },
+        "severities": {
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "default": {},
+          "title": "Severities",
+          "type": "object"
+        },
+        "tags": {
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "default": {},
+          "title": "Tags",
+          "type": "object"
         },
         "tools": {
           "additionalProperties": {

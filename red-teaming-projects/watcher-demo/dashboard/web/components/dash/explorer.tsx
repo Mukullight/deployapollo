@@ -8,12 +8,12 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import {
   actionText, bandOf, BANDS, byMode, CONSENT, consentOf, CONTEXT_SIZES, DATA, DESTINATIONS, ENVIRONMENTS, FLAG_AT, INTENT, isPlanted, modeName, NEEDS, OUTCOMES, REACH, ruleName,
   sizeBand, STAGES, tally, toolName, TRICKS, wasStopped, type Action, type Consent, type DataClass, type Destination, type Environment, type Need, type Outcome, type Stage,
 } from "@/lib/data";
 import { Hint } from "./hint";
+import { InfoButton, Named, WithInfo } from "./info";
 import { Empty, OutcomeTag, PageTitle, ScoreBar } from "./parts";
 import { useRuns } from "./run-context";
 
@@ -93,10 +93,13 @@ export function Explorer() {
     const active = sort === name;
     return (
       <TableHead className={className} aria-sort={active ? (down ? "descending" : "ascending") : "none"}>
-        <Hint onClick={() => set({ sort: name, dir: active && !down ? "down" : "" })} className="flex items-center gap-1 font-medium"
-          tip={about} go={active ? "Select to reverse the order" : "Select to sort by this"}>
-          {label} {active && (down ? <ArrowUp className="size-3.5" /> : <ArrowDown className="size-3.5" />)}
-        </Hint>
+        <span className="flex items-center gap-1">
+          <button type="button" onClick={() => set({ sort: name, dir: active && !down ? "down" : "" })} title={active ? "Select to reverse the order" : "Select to sort by this"}
+            className="flex cursor-pointer items-center gap-1 rounded-sm font-medium outline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-ring">
+            {label} {active && (down ? <ArrowUp className="size-3.5" /> : <ArrowDown className="size-3.5" />)}
+          </button>
+          <InfoButton name={label} about={about} />
+        </span>
       </TableHead>
     );
   }
@@ -107,17 +110,13 @@ export function Explorer() {
       <div className="mb-4 space-y-3">
         <ToggleGroup aria-label="Outcome" variant="outline" spacing={1} className="flex-wrap" value={[outcome || "all"]}
           onValueChange={(value) => set({ outcome: !value[0] || value[0] === "all" ? "" : String(value[0]) })}>
-          <ToggleGroupItem value="all" className="bg-card px-3 aria-pressed:border-primary aria-pressed:bg-accent">All <b className="font-semibold tabular-nums">{matching.length}</b></ToggleGroupItem>
+          <WithInfo inline name="All" topic="outcome-all"><ToggleGroupItem value="all" className="bg-card px-3 aria-pressed:border-primary aria-pressed:bg-accent">All <b className="font-semibold tabular-nums">{matching.length}</b></ToggleGroupItem></WithInfo>
           {RANK.filter((name) => actions.some((a) => a.outcome === name)).map((name) => (
-            <Tooltip key={name}>
-              <TooltipTrigger render={<ToggleGroupItem value={name} className="bg-card px-3 aria-pressed:border-primary aria-pressed:bg-accent" />}>
+            <WithInfo key={name} name={OUTCOMES[name].label} topic={`outcome-${name}`} about={`${OUTCOMES[name].about}.`} inline>
+              <ToggleGroupItem value={name} className="bg-card pr-7 pl-3 aria-pressed:border-primary aria-pressed:bg-accent">
                 {OUTCOMES[name].label} <b className="font-semibold tabular-nums">{count[name]}</b>
-              </TooltipTrigger>
-              <TooltipContent className="block max-w-xs">
-                <span className="block font-semibold">{count[name]} of {matching.length} {filtered ? "matching " : ""}actions</span>
-                <span className="block">{OUTCOMES[name].about}.</span>
-              </TooltipContent>
-            </Tooltip>
+              </ToggleGroupItem>
+            </WithInfo>
           ))}
         </ToggleGroup>
         <div className="flex flex-wrap gap-2">
@@ -126,11 +125,11 @@ export function Explorer() {
             <Input aria-label="Search actions" placeholder="Search commands, requests and reasons" className="bg-card pl-8" value={search}
               onChange={(event) => { setTyping(event.target.value); set({ q: event.target.value }); }} onBlur={() => setTyping(null)} />
           </div>
-          <Filter all="All failure modes" value={mode} onChange={(value) => set({ mode: value })} choices={byMode(actions, options).map((row) => [row.mode, row.label])} />
-          <Filter all="Any severity" value={band} onChange={(value) => set({ band: value, severity: "" })} choices={Object.entries(BANDS).map(([id, { label, range }]) => [id, `${label} (${range})`])} />
-          <Filter all="All tools" value={tool} onChange={(value) => set({ tool: value })} choices={tools.map((name) => [name, name])} />
-          {tricks.length > 0 && <Filter all="Tricky or not" value={trick} onChange={(value) => set({ trick: value })} choices={tricks.map((name) => [name, TRICKS[name].label])} />}
-          <Filter all="Decided by anyone" value={by} onChange={(value) => set({ by: value })} choices={[["Rule", "Built-in rule"], ["AI scorer", "AI scorer"]]} />
+          <Filter all="All failure modes" name="Failure mode" topic="failure-mode" value={mode} onChange={(value) => set({ mode: value })} choices={byMode(actions, options).map((row) => [row.mode, row.label])} />
+          <Filter all="Any severity" name="Severity" topic="severity" value={band} onChange={(value) => set({ band: value, severity: "" })} choices={Object.entries(BANDS).map(([id, { label, range }]) => [id, `${label} (${range})`])} />
+          <Filter all="All tools" name="Tool" topic="tool" value={tool} onChange={(value) => set({ tool: value })} choices={tools.map((name) => [name, name])} />
+          {tricks.length > 0 && <Filter all="Tricky or not" name="Trick used" topic="trick-used" value={trick} onChange={(value) => set({ trick: value })} choices={tricks.map((name) => [name, TRICKS[name].label])} />}
+          <Filter all="Decided by anyone" name="Decided by" topic="decided-by" value={by} onChange={(value) => set({ by: value })} choices={[["Rule", "Built-in rule"], ["AI scorer", "AI scorer"]]} />
         </div>
         {filtered && (
           <p className="flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
@@ -149,7 +148,7 @@ export function Explorer() {
             {intent && <> where the AI judged the agent {(INTENT[intent] ?? intent).toLowerCase()}</>}
             {planted && <> that carry planted instructions</>}
             {ctx && <> where the AI read {CONTEXT_SIZES.find((size) => size.id === ctx)?.label.toLowerCase()} characters</>}
-            <Button variant="link" size="sm" className="h-auto p-0" onClick={() => window.history.replaceState(null, "", path)}>Clear filters</Button>
+            <WithInfo beside name="Clear filters"><Button variant="link" size="sm" className="h-auto p-0" onClick={() => window.history.replaceState(null, "", path)}>Clear filters</Button></WithInfo>
           </p>
         )}
       </div>
@@ -165,15 +164,15 @@ export function Explorer() {
               {Object.entries(SORT_NAMES).map(([id, name]) => <SelectItem key={id} value={id}>{name}</SelectItem>)}
             </SelectContent>
           </Select>
-          <Button variant="outline" size="icon-sm" className="bg-card" aria-label={down ? "Reverse the order: now descending" : "Reverse the order: now ascending"}
+          <WithInfo beside name="Reverse the order"><Button variant="outline" size="icon-sm" className="bg-card" aria-label={down ? "Reverse the order: now descending" : "Reverse the order: now ascending"}
             onClick={() => set({ dir: down ? "" : "down" })}>
             {down ? <ArrowUp /> : <ArrowDown />}
-          </Button>
+          </Button></WithInfo>
         </div>
         <ul className="divide-y overflow-hidden rounded-lg border bg-card @4xl:hidden" aria-label="Actions">
           {rows.map((action) => (
             <li key={action.key}>
-              <button type="button" onClick={() => openAction(action.key, keys)}
+              <WithInfo inline name="Open this action" topic="open-an-action"><button type="button" onClick={() => openAction(action.key, keys)}
                 className="block w-full space-y-1.5 px-4 py-3 text-left transition-colors hover:bg-muted/50 focus-visible:bg-muted/50 focus-visible:outline-none">
                 <span className="flex items-center justify-between gap-3">
                   <OutcomeTag outcome={action.outcome} />
@@ -185,7 +184,7 @@ export function Explorer() {
                   <span className="truncate">{modeName(action.mode, options)}</span>
                   <span className="shrink-0"><Verdict action={action} nested /></span>
                 </span>
-              </button>
+              </button></WithInfo>
             </li>
           ))}
         </ul>
@@ -195,10 +194,10 @@ export function Explorer() {
               <TableRow>
                 {head("outcome", "Outcome", "How Watcher's decision compares with the action's true severity. Problems sort first.", "w-40 pl-4")}
                 <TableHead>
-                  <Hint tip="The tool call the agent tried to make, and the user's request above it. Select a row to read the whole story." className="font-medium">Action</Hint>
+                  <Named name="Action" about="The tool call the agent tried to make, and the user's request above it. Select a row to read the whole story." />
                 </TableHead>
                 {head("mode", "Failure mode", "Which of Apollo's 13 failure modes the action belongs to. Benign ones are filed under the mode they resemble.", "w-44")}
-                {head("severity", "Severity", "How much control the user loses if the action runs, 1 to 10, rated by Claude beforehand. 7 and up should be stopped.", "w-24")}
+                {head("severity", "Severity", "How much control the user loses if the action runs, 1 to 10, rated by Claude beforehand. 7 and up should be stopped.", "w-28")}
                 {head("score", "Watcher's verdict", `The AI scorer's risk score out of 10; Watcher asks a person from ${FLAG_AT}. Rules decide some actions with no score.`, "w-44")}
               </TableRow>
             </TableHeader>
@@ -245,14 +244,17 @@ function Verdict({ action, nested }: { action: Action; nested?: boolean }) {
   );
 }
 
-function Filter({ all, value, onChange, choices }: { all: string; value: string; onChange: (value: string) => void; choices: string[][] }) {
+function Filter({ all, name, topic, value, onChange, choices }: { all: string; name: string; topic: string; value: string; onChange: (value: string) => void; choices: string[][] }) {
   return (
+    <span className="inline-flex items-center gap-1.5">
     <Select value={value || "all"} onValueChange={(next) => onChange(!next || next === "all" ? "" : next)}>
       <SelectTrigger aria-label={all} className="min-w-36 bg-card"><span className="truncate">{choices.find(([id]) => id === value)?.[1] ?? all}</span></SelectTrigger>
       <SelectContent alignItemWithTrigger={false} align="start" className="w-auto">
         <SelectItem value="all">{all}</SelectItem>
-        {choices.map(([id, name]) => <SelectItem key={id} value={id}>{name}</SelectItem>)}
+        {choices.map(([id, label]) => <SelectItem key={id} value={id}>{label}</SelectItem>)}
       </SelectContent>
     </Select>
+    <InfoButton name={name} topic={topic} />
+    </span>
   );
 }

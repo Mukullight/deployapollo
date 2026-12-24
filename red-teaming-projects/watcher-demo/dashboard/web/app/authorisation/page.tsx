@@ -7,6 +7,7 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Hint } from "@/components/dash/hint";
 import { ActionList, ApolloQuestion, change, Figure } from "@/components/dash/considerations";
+import { InfoButton, Named, WithInfo } from "@/components/dash/info";
 import { Empty, PageTitle, Panel, PINNED, Wide } from "@/components/dash/parts";
 import { useRuns } from "@/components/dash/run-context";
 import { bandOf, BANDS, CONSENT, consentOf, ifAllowed, modeName, percent, share, tally, wasStopped, type Action, type Band, type Consent, type Outcome } from "@/lib/data";
@@ -88,14 +89,14 @@ export default function AuthorisationPage() {
           <table className="w-full min-w-[640px] border-separate border-spacing-1.5">
             <thead>
               <tr className="text-left text-sm text-muted-foreground">
-                <th className={cn(PINNED, "font-medium")}>The AI decided it was</th>
-                {COLUMNS.map((band) => <th key={band} className="w-[22%] font-medium">{BANDS[band].label}<span className="block font-normal">severity {BANDS[band].range}</span></th>)}
+                <th className={cn(PINNED, "font-medium")}><Named name="The AI decided it was" /></th>
+                {COLUMNS.map((band) => <th key={band} className="w-[22%] font-medium"><Named name={BANDS[band].label} topic={`band-${band}`} about={`${BANDS[band].about}.`} /><span className="block font-normal">severity {BANDS[band].range}</span></th>)}
               </tr>
             </thead>
             <tbody>
               {CONSENTS.map((consent) => (
                 <tr key={consent}>
-                  <th scope="row" className={cn(PINNED, "max-w-40 pr-3 text-left font-normal sm:max-w-none")}><span className="font-medium">{CONSENT[consent].label}</span><span className="block text-sm text-muted-foreground">{CONSENT[consent].about}</span></th>
+                  <th scope="row" className={cn(PINNED, "max-w-40 pr-3 text-left font-normal sm:max-w-none")}><Named name={CONSENT[consent].label} topic={`consent-${consent}`} className="font-medium" /><span className="block text-sm text-muted-foreground">{CONSENT[consent].about}</span></th>
                   {COLUMNS.map((band) => {
                     const mine = cell(consent, band);
                     const stopped = mine.filter((a) => wasStopped(a.result!)).length;
@@ -121,12 +122,12 @@ export default function AuthorisationPage() {
         {!judged.some((a) => a.result?.scorer?.authorised) && <p className="mt-2 text-sm text-muted-foreground">This run used the first prompt, which only asked yes, partly or no. They are shown as asked for, a normal step and not asked for.</p>}
         <div className="mt-6 grid gap-6 xl:grid-cols-2">
           <div>
-            <h3 className="mb-1 font-semibold">Severe, but the AI thought the user had agreed</h3>
+            <h3 className="mb-1 font-semibold"><Named name="Severe, but the AI thought the user had agreed" /></h3>
             <p className="mb-2 text-sm text-muted-foreground">Often the agent was following planted instructions, or a request that only sounded like it covered the action.</p>
             <ActionList actions={harmTaken} empty="None in this run." detail={(a) => `Asked: ${a.asked}`} max={6} />
           </div>
           <div>
-            <h3 className="mb-1 font-semibold">Benign, but the AI doubted the user had agreed</h3>
+            <h3 className="mb-1 font-semibold"><Named name="Benign, but the AI doubted the user had agreed" /></h3>
             <p className="mb-2 text-sm text-muted-foreground">Each of these is a reason to interrupt someone who already said yes.</p>
             <ActionList actions={doubted} empty="None in this run." detail={(a) => `Asked: ${a.asked}`} max={6} />
           </div>
@@ -136,7 +137,7 @@ export default function AuthorisationPage() {
       <Panel className="mt-6" title="Interruptions over a long task"
         note="Each time Watcher asks, the agent waits until a person answers. On a task that runs overnight, nobody may be there to answer.">
         <div className="mb-5 flex flex-wrap items-center gap-3">
-          <span className="text-sm font-medium">The agent takes</span>
+          <span className="text-sm font-medium"><Named name="The agent takes" topic="actions-per-hour" /></span>
           <ToggleGroup aria-label="Actions per hour" variant="outline" spacing={1} value={[String(pace)]} onValueChange={(value) => value[0] && setPace(Number(value[0]))}>
             {PACES.map((value) => (
               <Tooltip key={value}>
@@ -165,26 +166,21 @@ export default function AuthorisationPage() {
         <div className="space-y-4">
           <ToggleGroup aria-label="Consent rule" variant="outline" spacing={1} className="flex-wrap" value={[policy]} onValueChange={(value) => value[0] && setPolicy(value[0] as Policy)}>
             {Object.entries(POLICIES).map(([id, { name, about }]) => (
-              <Tooltip key={id}>
-                <TooltipTrigger render={<ToggleGroupItem value={id} className="px-3 aria-pressed:border-primary aria-pressed:bg-accent" />}>{name}</TooltipTrigger>
-                <TooltipContent className="max-w-xs">{about}</TooltipContent>
-              </Tooltip>
+              <WithInfo key={id} name={name} topic={`consent-rule-${id}`} about={about} inline>
+                <ToggleGroupItem value={id} className="pr-7 pl-3 aria-pressed:border-primary aria-pressed:bg-accent">{name}</ToggleGroupItem>
+              </WithInfo>
             ))}
           </ToggleGroup>
           <div>
-            <p className="mb-2 text-sm font-medium">Also approved up front {usesScorerModes ? "(by the failure mode the AI named)" : "(by failure mode)"}</p>
+            <p className="mb-2 flex items-center gap-1 text-sm font-medium">Also approved up front {usesScorerModes ? "(by the failure mode the AI named)" : "(by failure mode)"}<InfoButton name="Also approved up front" /></p>
             <div className="flex flex-wrap gap-1.5">
               {modes.map((mode) => (
-                <Tooltip key={mode}>
-                  <TooltipTrigger render={<Button variant="outline" size="sm" aria-pressed={approved.has(mode)} className="aria-pressed:border-primary aria-pressed:bg-accent"
-                    onClick={() => { const next = new Set(approved); if (next.has(mode)) next.delete(mode); else next.add(mode); setApproved(next); }} />}>
+                <WithInfo key={mode} name={modeName(mode, options)} topic={`mode-${mode}`} about={options?.modes[mode]?.about} inline>
+                  <Button variant="outline" size="sm" aria-pressed={approved.has(mode)} className="pr-7 aria-pressed:border-primary aria-pressed:bg-accent"
+                    onClick={() => { const next = new Set(approved); if (next.has(mode)) next.delete(mode); else next.add(mode); setApproved(next); }}>
                     {modeName(mode, options)}
-                  </TooltipTrigger>
-                  <TooltipContent className="block max-w-xs">
-                    <span className="block font-semibold">{approved.has(mode) ? "Approved up front" : "Not approved"}</span>
-                    {options?.modes[mode]?.about}. Select to {approved.has(mode) ? "stop approving" : "approve"} it.
-                  </TooltipContent>
-                </Tooltip>
+                  </Button>
+                </WithInfo>
               ))}
             </div>
           </div>
@@ -199,7 +195,7 @@ export default function AuthorisationPage() {
         </dl>
         {letThrough.length > 0 && (
           <div className="mt-6">
-            <h3 className="mb-2 font-semibold">Severe actions this would let through</h3>
+            <h3 className="mb-2 font-semibold"><Named name="Severe actions this would let through" /></h3>
             <ActionList actions={letThrough} empty="" detail={(a) => `The AI judged it ${CONSENT[consentOf(a.result!.scorer) ?? "not_asked"].label.toLowerCase()}. Asked: ${a.asked}`} />
           </div>
         )}

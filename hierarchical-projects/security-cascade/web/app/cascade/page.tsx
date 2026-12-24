@@ -9,7 +9,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Frontier, type FrontierMeasure } from "@/components/cascade/charts";
-import { Empty, Help, Section } from "@/components/cascade/parts";
+import { Named, WithInfo } from "@/components/cascade/info";
+import { Empty, FieldName, Section } from "@/components/cascade/parts";
 import { POLICY_KEY, PolicyPanel } from "@/components/cascade/policy-panel";
 import { Baselines, CascadeDiagram, CategoryTable, Halves, HeadlineTiles, SpecialistSplit } from "@/components/cascade/results";
 import { TargetPicker } from "@/components/cascade/target";
@@ -52,16 +53,16 @@ export default function CascadePage() {
     <div className="space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="max-w-3xl space-y-1">
-          <h2 className="text-xl font-semibold tracking-tight">Design the escalation policy</h2>
+          <h2 className="text-xl font-semibold tracking-tight"><Named name="Design the escalation policy" className="gap-1.5" /></h2>
           <p className="text-sm text-pretty text-muted-foreground">
             Each change replays the policy over recorded answers: no model runs again. Choose thresholds on the tune half, then check the test half.
           </p>
         </div>
         <div className="flex flex-wrap items-end gap-3">
-          <label className="space-y-1">
-            <span className="flex items-center gap-1.5 text-xs font-medium">T4 price per hour <Help text="Used for every cost figure: GPU seconds of the model calls the policy makes, times this price." /></span>
-            <Input type="number" min={0} step={0.05} value={price} onChange={(e) => setPrice(Math.max(0, Number(e.target.value) || 0))} className="h-8 w-24" />
-          </label>
+          <div className="space-y-1">
+            <FieldName name="T4 price per hour" htmlFor="t4-price" about="Used for every cost figure: GPU seconds of the model calls the policy makes, times this price." />
+            <Input id="t4-price" type="number" min={0} step={0.05} value={price} onChange={(e) => setPrice(Math.max(0, Number(e.target.value) || 0))} className="h-8 w-24" />
+          </div>
         </div>
       </div>
       <TargetPicker target={target} onChange={setTarget} runs={runs ?? []} sources={catalog.sources.map((s) => s.id)} />
@@ -70,14 +71,14 @@ export default function CascadePage() {
         <aside className="space-y-3 xl:sticky xl:top-20 xl:self-start">
           <PolicyPanel policy={policy} onChange={setPolicy} categories={catalog.categories} available={available} />
           <div className="flex flex-wrap gap-2">
-            <Button variant="outline" size="sm" onClick={() => setPolicy(null)} title="Go back to the default policy"><RotateCcw /> Defaults</Button>
-            <Button variant="outline" size="sm" title="Keep this policy under a name, to compare it with others"
+            <WithInfo inline name="Defaults" topic="back-to-defaults"><Button variant="outline" size="sm" onClick={() => setPolicy(null)} title="Go back to the default policy"><RotateCcw /> Defaults</Button></WithInfo>
+            <WithInfo inline name="Save" topic="save-the-policy"><Button variant="outline" size="sm" title="Keep this policy under a name, to compare it with others"
               onClick={() => { const entry = save(`Policy ${saved.length + 1}`, policy); toast.success(`Saved as "${entry.name}"`, { description: describePolicy(policy), action: { label: "Compare", onClick: () => router.push("/compare") } }); }}>
               <Save /> Save
-            </Button>
-            <Button variant="outline" size="sm" render={<Link href="/compare" />} title="Saved policies side by side"><GitCompareArrows /> Compare{saved.length ? ` (${saved.length})` : ""}</Button>
-            <Button variant="outline" size="sm" render={<Link href="/alerts" />} title="Every alert, miss and false alarm under this policy"><Siren /> Alert queue</Button>
-            <Button size="sm" render={<Link href="/runs/new?mode=cascade" />} title="Send a cascade run with exactly this policy"><Play /> Run this policy on Kaggle</Button>
+            </Button></WithInfo>
+            <WithInfo inline name="Compare" topic="menu-compare"><Button variant="outline" size="sm" render={<Link href="/compare" />} title="Saved policies side by side"><GitCompareArrows /> Compare{saved.length ? ` (${saved.length})` : ""}</Button></WithInfo>
+            <WithInfo inline name="Alert queue" topic="menu-alerts"><Button variant="outline" size="sm" render={<Link href="/alerts" />} title="Every alert, miss and false alarm under this policy"><Siren /> Alert queue</Button></WithInfo>
+            <WithInfo inline on name="Run this policy on Kaggle"><Button size="sm" render={<Link href="/runs/new?mode=cascade" />} title="Send a cascade run with exactly this policy"><Play /> Run this policy on Kaggle</Button></WithInfo>
           </div>
         </aside>
 
@@ -111,9 +112,9 @@ export default function CascadePage() {
                     actions={
                       <div className="flex gap-1" role="group" aria-label="Measure on the vertical axis">
                         {(["recall", "category_recall", "f1"] as FrontierMeasure[]).map((m) => (
-                          <Button key={m} size="sm" variant={measure === m ? "default" : "outline"} onClick={() => setMeasure(m)}>
+                          <WithInfo key={m} inline name={m === "recall" ? "Caught" : m === "f1" ? "F1" : "Right category"} on={measure === m}><Button size="sm" variant={measure === m ? "default" : "outline"} onClick={() => setMeasure(m)}>
                             {m === "recall" ? "Caught" : m === "f1" ? "F1" : "Right category"}
-                          </Button>
+                          </Button></WithInfo>
                         ))}
                       </div>}>
                     {frontier ? <Frontier points={frontier} measure={measure} current={current} onPick={(p) => setPolicy({ ...p, always_tier2: policy.always_tier2, t1_overrides: policy.t1_overrides })} /> : <Skeleton className="h-80" />}

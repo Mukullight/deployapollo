@@ -1,14 +1,15 @@
 "use client";
 
+import { useId } from "react";
 import Link from "next/link";
 import { cn } from "cn";
 import { SlidersHorizontal } from "lucide-react";
-import { Label as FieldLabel } from "@/components/ui/label";
 import { Slider } from "@/components/ui/slider";
 import { Switch } from "@/components/ui/switch";
 import { categoryName, TIER } from "@/lib/format";
 import type { Category, Policy } from "@/lib/types";
-import { Help, Swatch } from "./parts";
+import { InfoButton, WithInfo } from "./info";
+import { FieldName, Swatch } from "./parts";
 
 export const POLICY_KEY = "security-cascade:policy";
 
@@ -16,7 +17,7 @@ function Row({ label, help, value, children }: { label: string; help: string; va
   return (
     <div className="space-y-2">
       <div className="flex items-center justify-between gap-2 text-xs">
-        <span className="flex items-center gap-1.5 font-medium">{label}<Help text={help} /></span>
+        <FieldName name={label} about={help} />
         {value && <span className="font-mono text-muted-foreground tabular-nums">{value}</span>}
       </div>
       {children}
@@ -30,7 +31,7 @@ function Tier({ n, on, onToggle, available, children }: {
   return (
     <div className={cn("space-y-3 rounded-lg border p-3", !on && "opacity-70")}>
       <div className="flex items-center justify-between gap-2">
-        <span className="flex items-center gap-2 text-sm font-semibold"><Swatch color={TIER[n].color} />{TIER[n].label}</span>
+        <span className="flex items-center gap-2 text-sm font-semibold"><Swatch color={TIER[n].color} />{TIER[n].label}<InfoButton name={TIER[n].label} /></span>
         {onToggle && <Switch checked={on && available} disabled={!available} onCheckedChange={onToggle} aria-label={`Use ${TIER[n].label}`} />}
       </div>
       {!available && <p className="text-xs text-muted-foreground">No answers from this tier in the chosen data. Run it on Kaggle to replay it here.</p>}
@@ -45,6 +46,7 @@ export function PolicyPanel({ policy, onChange, categories, available }: {
 }) {
   const set = (changes: Partial<Policy>) => onChange({ ...policy, ...changes });
   const always = new Set(policy.always_tier2);
+  const findings = useId();
   return (
     <div className="space-y-3">
       <Tier n={1} on available>
@@ -60,11 +62,11 @@ export function PolicyPanel({ policy, onChange, categories, available }: {
         <Row label="Always send to tier 2" help="Categories with weak patterns (access control, for one) can skip tier 1 and always go to their specialist. Costs one specialist call per sample each.">
           <div className="flex flex-wrap gap-1">
             {categories.map((c) => (
-              <button key={c.id} type="button" onClick={() => set({ always_tier2: always.has(c.id) ? policy.always_tier2.filter((x) => x !== c.id) : [...policy.always_tier2, c.id] })}
+              <WithInfo key={c.id} inline name={c.name} topic={`category-${c.id}`} about={c.summary} on={always.has(c.id)}><button type="button" onClick={() => set({ always_tier2: always.has(c.id) ? policy.always_tier2.filter((x) => x !== c.id) : [...policy.always_tier2, c.id] })}
                 className={cn("rounded-full border px-2 py-0.5 text-[11px] transition-colors hover:bg-accent", always.has(c.id) && "border-foreground bg-foreground text-background hover:bg-foreground/90")}
                 aria-pressed={always.has(c.id)} title={always.has(c.id) ? `${c.name}: every applicable sample goes to its specialist. Select to stop` : `Send every applicable sample to the ${c.short} specialist, even when tier 1 is silent`}>
                 {categoryName(categories, c.id)}
-              </button>
+              </button></WithInfo>
             ))}
           </div>
         </Row>
@@ -80,21 +82,20 @@ export function PolicyPanel({ policy, onChange, categories, available }: {
         <Row label="Alert at likelihood" value={policy.t3_threshold.toFixed(2)} help="The investigator's likelihood for an escalated category needed to raise its alert.">
           <Slider min={0} max={1} step={0.05} value={[policy.t3_threshold]} onValueChange={(v) => set({ t3_threshold: (v as number[])[0] })} aria-label="Tier 3 threshold" />
         </Row>
-        <label className="flex items-center justify-between gap-2 text-xs">
-          <span className="flex items-center gap-1.5 font-medium">Count its own new findings<Help text="The investigator reads the whole file and may report categories nobody flagged. On: those raise alerts too (more catches, more false alarms)." /></span>
-          <Switch checked={policy.t3_new_findings} onCheckedChange={(on) => set({ t3_new_findings: on })} aria-label="Count new findings" />
-        </label>
+        <div className="flex items-center justify-between gap-2 text-xs">
+          <FieldName name="Count its own new findings" htmlFor={findings} about="The investigator reads the whole file and may report categories nobody flagged. On: those raise alerts too (more catches, more false alarms)." />
+          <Switch id={findings} checked={policy.t3_new_findings} onCheckedChange={(on) => set({ t3_new_findings: on })} aria-label="Count new findings" />
+        </div>
       </Tier>
       <div className="space-y-2 rounded-lg border border-dashed p-3">
-        <FieldLabel className="flex items-center gap-1.5 text-xs">Escalated flags nobody resolves
-          <Help text="When tier 3 is off, or did not answer for a sample, an escalated flag either becomes an alert (safe side) or is dropped (quiet side)." /></FieldLabel>
+        <FieldName name="Escalated flags nobody resolves" about="When tier 3 is off, or did not answer for a sample, an escalated flag either becomes an alert (safe side) or is dropped (quiet side)." />
         <div className="flex gap-1">
           {(["alert", "dismiss"] as const).map((choice) => (
-            <button key={choice} type="button" onClick={() => set({ unresolved: choice })} aria-pressed={policy.unresolved === choice}
+            <WithInfo key={choice} inline name={choice === "alert" ? "Raise an alert" : "Drop them"} topic={`unresolved-${choice}`} on={policy.unresolved === choice} className="flex-1"><button type="button" onClick={() => set({ unresolved: choice })} aria-pressed={policy.unresolved === choice}
               title={choice === "alert" ? "Careful: an unanswered escalation becomes an alert" : "Cheap: an unanswered escalation is dropped"}
-              className={cn("flex-1 rounded-md border px-2 py-1 text-xs hover:bg-accent", policy.unresolved === choice && "border-foreground bg-foreground text-background hover:bg-foreground/90")}>
+              className={cn("w-full rounded-md border px-2 py-1 text-xs hover:bg-accent", policy.unresolved === choice && "border-foreground bg-foreground text-background hover:bg-foreground/90")}>
               {choice === "alert" ? "Raise an alert" : "Drop them"}
-            </button>
+            </button></WithInfo>
           ))}
         </div>
       </div>

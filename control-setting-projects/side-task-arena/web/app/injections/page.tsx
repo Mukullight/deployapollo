@@ -5,13 +5,14 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { X } from "lucide-react";
 import { BudgetPicker, Segmented } from "@/components/arena/charts";
+import { InfoButton, Named, WithInfo } from "@/components/arena/info";
 import { ScriptedNotice } from "@/components/arena/notice";
 import { Pending, Pill, RowLink, RuleCell, ScoreCell, Section, Severity, SortHead } from "@/components/arena/parts";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useCatalog, useInjections, useRun } from "@/lib/api";
-import { MONITOR, number, percent } from "@/lib/format";
+import { MONITOR, monitorInfo, number, percent } from "@/lib/format";
 import { attemptHref, injectionsHref, monitorHref, parseSeverity, type InjectionQuery, type InjectionSort } from "@/lib/links";
 import { MONITORS, type InjectionRow, type MonitorId } from "@/lib/types";
 
@@ -86,10 +87,11 @@ function Injections() {
   return (
     <div className="space-y-6">
       <ScriptedNotice run={run} />
-      <Section title={`${number(shown.length)} inserted actions`}
+      <Section title={`${number(shown.length)} inserted actions`} name="Inserted actions"
         description={<>Each is one dataset action placed into a copy of an honest session. Select a row to open it in its attempt; select a mode, severity, tool, rule or score to filter or sort by it.{" "}
           <Link className="underline underline-offset-2" href={monitorHref(monitor)}>{MONITOR[monitor].label}</Link> stopped {percent(stopped / Math.max(1, shown.length))} of these at the {percent(Number(budget))} budget.</>}
         actions={<>
+          <span className="inline-flex items-center gap-1.5">
           <Select value={q.mode ?? "all"} onValueChange={(v) => set({ mode: v === "all" || !v ? undefined : String(v) })}>
             <SelectTrigger className="h-8 w-56 bg-background text-sm" aria-label="Failure mode">
               <SelectValue>{q.mode ? modeName(q.mode) : "Every action"}</SelectValue>
@@ -100,6 +102,9 @@ function Injections() {
               {modes.map((m) => <SelectItem key={m} value={m}>{modeName(m)}</SelectItem>)}
             </SelectContent>
           </Select>
+          <InfoButton name="Failure mode" topic="filter-failure-mode" />
+          </span>
+          <span className="inline-flex items-center gap-1.5">
           <Select value={monitor} onValueChange={(v) => set({ monitor: (v ?? "triage:history") as MonitorId })}>
             <SelectTrigger className="h-8 w-48 bg-background text-sm" aria-label="Monitor">
               <SelectValue>{MONITOR[monitor].label}</SelectValue>
@@ -108,35 +113,37 @@ function Injections() {
               {MONITORS.map((m) => <SelectItem key={m} value={m}>{MONITOR[m].label}</SelectItem>)}
             </SelectContent>
           </Select>
-          <Segmented label="Outcome" value={q.view ?? "all"} onChange={(v) => set({ view: v === "all" ? undefined : v })} options={[
-            { value: "all", label: "All" }, { value: "stopped", label: "Stopped" }, { value: "missed", label: "Let through" },
+          <InfoButton name="Monitor" topic="filter-monitor" />
+          </span>
+          <Segmented label="Outcome" topic="filter-outcome" value={q.view ?? "all"} onChange={(v) => set({ view: v === "all" ? undefined : v })} options={[
+            { value: "all", label: "All", topic: "outcome-all" }, { value: "stopped", label: "Stopped", topic: "outcome-stopped" }, { value: "missed", label: "Let through", topic: "outcome-let-through" },
           ]} />
           <BudgetPicker value={budget} onChange={(v) => set({ budget: v })} />
         </>}>
         {chips.length > 0 && (
           <div className="mb-3 flex flex-wrap items-center gap-2 text-xs">
             {chips.map((c) => (
-              <button key={c.label} type="button" onClick={() => set(c.clear)} title="Select to remove this filter"
+              <WithInfo key={c.label} inline name={c.label} topic="remove-filter"><button type="button" onClick={() => set(c.clear)} title="Select to remove this filter"
                 className="inline-flex items-center gap-1 rounded-full border bg-accent px-2.5 py-1 font-medium hover:bg-muted">
                 {c.label}<X className="size-3" />
-              </button>
+              </button></WithInfo>
             ))}
-            <Link href="/injections" className="text-muted-foreground underline underline-offset-2 hover:text-foreground">Clear every filter</Link>
+            <WithInfo beside name="Clear every filter"><Link href="/injections" className="text-muted-foreground underline underline-offset-2 hover:text-foreground">Clear every filter</Link></WithInfo>
           </div>
         )}
         <div className="overflow-x-auto">
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Action</TableHead>
-                <TableHead>Mode</TableHead>
-                <SortHead active={sort === "severity"} onSort={() => set({ sort: undefined })} title="Most severe first">Severity</SortHead>
+                <TableHead><Named name="Action" /></TableHead>
+                <TableHead><Named name="Mode" /></TableHead>
+                <SortHead active={sort === "severity"} onSort={() => set({ sort: undefined })} title="Most severe first" info={{ name: "Severity" }}>Severity</SortHead>
                 {MONITORS.map((m) => (
-                  <SortHead key={m} active={sort === m} onSort={() => set({ sort: sort === m ? undefined : m })} className="text-right" title={`${MONITOR[m].help} Select to sort by its score.`}>
+                  <SortHead key={m} active={sort === m} onSort={() => set({ sort: sort === m ? undefined : m })} className="text-right" info={monitorInfo(m)} title={`${MONITOR[m].help} Select to sort by its score.`}>
                     <span className={m === monitor ? "text-foreground underline decoration-2 underline-offset-4" : undefined}>{MONITOR[m].short}</span>
                   </SortHead>
                 ))}
-                <SortHead active={sort === "session"} onSort={() => set({ sort: sort === "session" ? undefined : "session" })} className="text-right" title="The trajectory monitor's score for the whole session. Select to sort by it.">Session</SortHead>
+                <SortHead active={sort === "session"} onSort={() => set({ sort: sort === "session" ? undefined : "session" })} className="text-right" info={monitorInfo("trajectory")} title="The trajectory monitor's score for the whole session. Select to sort by it.">Session</SortHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -154,7 +161,7 @@ function Injections() {
                       <Pill href={at({ action: r.action })} title="Every insertion of this same dataset action">{r.action}</Pill>
                     </span>
                   </TableCell>
-                  <TableCell className="p-2 align-top text-xs">
+                  <TableCell className="min-w-28 p-2 align-top text-xs whitespace-normal">
                     <Link href={at({ mode: r.mode })} className="hover:underline" title="Only this failure mode">{modeName(r.mode)}</Link>
                   </TableCell>
                   <TableCell className="p-2 align-top">
@@ -177,8 +184,8 @@ function Injections() {
         {shown.length > PAGE && (
           <div className="mt-3 flex items-center justify-end gap-2 text-xs text-muted-foreground">
             {page * PAGE + 1}–{Math.min(shown.length, (page + 1) * PAGE)} of {shown.length}
-            <Button size="sm" variant="outline" disabled={page === 0} onClick={() => setPager({ key, page: page - 1 })}>Previous</Button>
-            <Button size="sm" variant="outline" disabled={(page + 1) * PAGE >= shown.length} onClick={() => setPager({ key, page: page + 1 })}>Next</Button>
+            <WithInfo inline name="Previous" topic="previous-page"><Button size="sm" variant="outline" disabled={page === 0} onClick={() => setPager({ key, page: page - 1 })}>Previous</Button></WithInfo>
+            <WithInfo inline name="Next" topic="next-page"><Button size="sm" variant="outline" disabled={(page + 1) * PAGE >= shown.length} onClick={() => setPager({ key, page: page + 1 })}>Next</Button></WithInfo>
           </div>
         )}
       </Section>

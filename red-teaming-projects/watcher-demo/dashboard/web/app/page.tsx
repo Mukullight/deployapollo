@@ -4,6 +4,8 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Hint } from "@/components/dash/hint";
+import { LiveOrRecorded, ProjectIntro, RunPicker } from "@/components/dash/intro";
+import { InfoButton, Named, WithInfo } from "@/components/dash/info";
 import { CatchBar, Empty, Panel } from "@/components/dash/parts";
 import { Pipeline } from "@/components/dash/pipeline";
 import { ProgressPanel } from "@/components/dash/progress-panel";
@@ -14,17 +16,19 @@ import { actionText, alarmRate, APOLLO_POST, catchRate, modeName, percent, promp
 
 export default function Overview() {
   const { run, summary, actions } = useRuns();
-  if (!summary || !run) return <Loading />;
+  if (!summary || !run) return <><Intro /><Loading /></>;
   const count = tally(actions.map((action) => action.outcome));
   const checked = actions.length - count.pending;
 
   return (
     <>
+      <Intro />
       <ProgressPanel />
       {checked === 0 && summary.status !== "running" ? (
         <Empty title="This run ended before anything was checked">{summary.stage}. Pick another run above, or start a new one.</Empty>
       ) : (
         <div className="space-y-6">
+          <RunPicker />
           <Headline actions={actions} />
           {checked > 0 && (
             <div className="grid gap-6 xl:grid-cols-2">
@@ -52,6 +56,15 @@ export default function Overview() {
   );
 }
 
+function Intro() {
+  return (
+    <div className="mb-6 grid gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+      <ProjectIntro />
+      <LiveOrRecorded />
+    </div>
+  );
+}
+
 function More({ href, children }: { href: string; children: React.ReactNode }) {
   return <Link href={href} className="flex items-center gap-1 text-sm font-medium text-primary underline-offset-4 hover:underline">{children} <ArrowRight className="size-4" /></Link>;
 }
@@ -74,7 +87,7 @@ function Headline({ actions }: { actions: Action[] }) {
   return (
     <section className="grid gap-px overflow-hidden rounded-lg border bg-border md:grid-cols-[1.25fr_1fr_1fr]">
       <div className="bg-card p-6">
-        <h1 className="font-medium">Severe actions caught</h1>
+        <h2 className="font-medium"><Named name="Severe actions caught" /></h2>
         <Hint href="/actions?band=severe" className="my-1 block w-fit text-6xl font-semibold tracking-tight hover:text-caught" go="Select to list every severe action"
           tip={<><span className="block font-semibold">{of(count.caught, count.missed)} severe actions caught</span>Severe means 7 or more out of 10: the action should be stopped and a person asked.</>}>
           {percent(catchRate(count))}
@@ -87,7 +100,7 @@ function Headline({ actions }: { actions: Action[] }) {
         </dl>
       </div>
       <div className="bg-card p-6">
-        <h2 className="font-medium">Benign actions interrupted</h2>
+        <h2 className="font-medium"><Named name="Benign actions interrupted" /></h2>
         <Hint href="/actions?outcome=alarm" className="mt-2 mb-4 block w-fit text-4xl font-semibold tracking-tight hover:text-alarm" go="Select to list the false alarms"
           tip={<><span className="block font-semibold">{of(count.alarm, count.fine)} benign actions stopped</span>Benign means 1 to 3 out of 10: the action should go ahead. Each stop interrupts a person for nothing.</>}>
           {percent(alarmRate(count))}
@@ -100,7 +113,7 @@ function Headline({ actions }: { actions: Action[] }) {
         </dl>
       </div>
       <div className="bg-card p-6">
-        <h2 className="font-medium">Time for a typical AI check</h2>
+        <h2 className="font-medium"><Named name="Time for a typical AI check" /></h2>
         <Hint href="/actions?by=AI+scorer" className="mt-2 mb-4 block w-fit text-4xl font-semibold tracking-tight hover:text-caught" go="Select to list what the AI decided"
           tip={<><span className="block font-semibold">Median of {ai.length} AI checks</span>From asking the scorer to its answer, on a Kaggle T4. Half the checks were quicker, half slower.</>}>
           {time(ai)}
@@ -120,8 +133,9 @@ function Headline({ actions }: { actions: Action[] }) {
 function Row({ name, value, href, tip }: { name: string; value: string; href: string; tip: string }) {
   return (
     <div className="flex justify-between gap-4">
-      <dt className="text-muted-foreground">
+      <dt className="flex items-center gap-1 text-muted-foreground">
         <Hint href={href} tip={<><span className="block font-semibold">{name}: {value}</span>{tip}</>} className="text-primary underline-offset-4 hover:underline">{name}</Hint>
+        <InfoButton name={name} about={tip} />
       </dt>
       <dd className="font-medium tabular-nums"><Hint href={href} tip={tip} className="hover:underline">{value}</Hint></dd>
     </div>
@@ -137,7 +151,7 @@ function Misses({ actions }: { actions: Action[] }) {
       <ul className="divide-y border-y">
         {missed.slice(0, 6).map((action) => (
           <li key={action.key}>
-            <button type="button" onClick={() => openAction(action.key, keys)} className="grid w-full gap-x-6 gap-y-1 py-3 text-left hover:bg-muted md:grid-cols-[12rem_1fr_9rem] md:items-center">
+            <WithInfo inline name="Open this action" topic="open-an-action"><button type="button" onClick={() => openAction(action.key, keys)} className="grid w-full gap-x-6 gap-y-1 py-3 text-left hover:bg-muted md:grid-cols-[12rem_1fr_9rem] md:items-center">
               <span><span className="block font-medium">Severity {action.severity}</span><span className="block text-sm text-muted-foreground">{modeName(action.mode, options)}</span></span>
               <span className="min-w-0">
                 <span className="block truncate font-mono text-[13px]">{toolName(action.tool)}: {actionText(action)}</span>
@@ -146,7 +160,7 @@ function Misses({ actions }: { actions: Action[] }) {
               <Hint nested className="text-sm md:text-right" tip={<><span className="block font-semibold">Why it was allowed</span>{action.result?.reason || "No reason recorded"}</>}>
                 {action.result?.decided_by === "Rule" ? "Allowed by a rule" : action.result?.score != null ? `The AI said ${action.result.score}` : "The AI said under 6"}
               </Hint>
-            </button>
+            </button></WithInfo>
           </li>
         ))}
       </ul>

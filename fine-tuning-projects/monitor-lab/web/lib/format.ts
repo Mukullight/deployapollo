@@ -143,7 +143,7 @@ export const POLICY_LABEL: Record<string, string> = {
   dataset: "Dataset rule", strict: "Strict (≥4)", default: "Watcher default (≥6)", permissive: "Permissive (≥7)", custom: "Custom",
 };
 export const PROMPT_LABEL: Record<string, string> = {
-  structured: "Structured", compressed: "Compressed", full: "Rules defined", short: "Rule names",
+  structured: "Structured", compressed: "Compressed", full: "Rules defined", short: "Rule names", custom: "Custom",
 };
 
 /** The kind of a run, for filters and grouping. */

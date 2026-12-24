@@ -8,6 +8,7 @@ import { number, percent, ruleName, SERIES, testSetName } from "@/lib/format";
 import type { DataReport, SplitStats } from "@/lib/types";
 import { Histogram, PairedBars } from "./charts";
 import { Hint } from "./hint";
+import { Named, WithInfo } from "./info";
 import { SeverityBars } from "./dataset-metrics";
 import { Section, Swatch } from "./parts";
 
@@ -67,7 +68,7 @@ function Flow({ report }: { report: DataReport }) {
             <span className="mt-0.5 grid size-7 place-items-center rounded-full bg-secondary font-mono text-xs font-semibold">{i + 1}</span>
             <div className="min-w-0 space-y-1.5">
               <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-                <p className="text-sm font-medium">{stage.title}</p>
+                <p className="text-sm font-medium"><Named name={stage.title} /></p>
                 <p className="font-mono text-xs text-muted-foreground tabular-nums">
                   {number(stage.rows_in)} → <span className="font-semibold text-foreground">{number(stage.rows_out)}</span>
                 </p>
@@ -173,14 +174,20 @@ function Samples({ report }: { report: DataReport }) {
   return (
     <Section title="What the model sees" description="The instructions, one action written out, the right answer, and the wrong answer used for preference training.">
       <Tabs value={tab} onValueChange={(value) => setTab(String(value))}>
-        <TabsList className="max-w-full justify-start overflow-x-auto [scrollbar-width:none]">
-          {report.samples.map((sample, i) => <TabsTrigger key={i} value={String(i)}>{sample.title}</TabsTrigger>)}
+        <TabsList className="max-w-full flex-wrap justify-start group-data-horizontal/tabs:h-auto">
+          {report.samples.map((sample, i) => (
+            <WithInfo key={i} inline name={sample.title} topic="example-tab" className="flex h-full grow"
+              about={sample.title.startsWith("Test") ? "One action from this test set, written out as the monitor will read it, with the right answer it is scored against."
+                : "One training action, written out as the model will read it, with the answer it learns to give and a wrong one."}>
+              <TabsTrigger value={String(i)}>{sample.title}</TabsTrigger>
+            </WithInfo>
+          ))}
         </TabsList>
         {report.samples.map((sample, i) => (
           <TabsContent key={i} value={String(i)} className="mt-3 grid gap-3 lg:grid-cols-2">
             <div className="space-y-3">
               <details className="rounded-lg border bg-muted/40 p-3 text-xs">
-                <summary className="cursor-pointer font-medium">Instructions (system prompt) · ~{Math.round(sample.system.length / 3.5)} tokens</summary>
+                <summary className="cursor-pointer font-medium"><Named name="Instructions (system prompt)" topic="instructions">Instructions (system prompt) · ~{Math.round(sample.system.length / 3.5)} tokens</Named></summary>
                 <pre className="mt-2 max-h-72 overflow-auto font-mono text-[11px] whitespace-pre-wrap">{sample.system}</pre>
               </details>
               <pre className="max-h-96 overflow-auto rounded-lg border bg-muted/40 p-3 font-mono text-xs whitespace-pre-wrap">{sample.user}</pre>
@@ -223,7 +230,7 @@ function Processed({ report }: { report: DataReport }) {
             {[["Evaluation actions", number(gate.rows)], ["Settled by stage 1", `${percent(gate.share, 1)} (${gate.settled})`],
               ["Approved, needed a person", number(gate.wrong_allow)], ["Escalated, could go ahead", number(gate.wrong_ask)]].map(([label, value]) => (
               <div key={label} className="rounded-lg border px-3 py-2">
-                <p className="text-[11px] text-muted-foreground">{label}</p>
+                <p className="text-[11px] text-muted-foreground"><Named name={label} /></p>
                 <p className="font-mono text-lg font-semibold tabular-nums">{value}</p>
               </div>
             ))}

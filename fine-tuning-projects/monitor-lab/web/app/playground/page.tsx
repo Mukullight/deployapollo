@@ -12,6 +12,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Field, Segmented, SliderField } from "@/components/lab/fields";
 import { Hint } from "@/components/lab/hint";
+import { Named, WithInfo } from "@/components/lab/info";
 import { Empty, LiveDot, MethodChips, Section, StatusBadge, Swatch } from "@/components/lab/parts";
 import { ActionView, AnswerView } from "@/components/lab/verdict";
 import { ACTIVE, post, useCases, useChatJobs, usePredictions, useRun, useRuns } from "@/lib/api";
@@ -68,6 +69,8 @@ function Playground({ run, runs, onRun }: { run: RunSummary; runs: RunSummary[];
   }
 
   return (
+    <div className="space-y-4">
+    <HowTo />
     <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[24rem_minmax(0,1fr)]">
       <div className="space-y-4 xl:sticky xl:top-20">
         <Section title="Fine-tuned model">
@@ -84,7 +87,7 @@ function Playground({ run, runs, onRun }: { run: RunSummary; runs: RunSummary[];
           </div>
         </Section>
         <Composer cases={cases ?? []} onAdd={(turn) => setTurns((t) => [...t, turn].slice(0, 8))} onReplay={setReplayId} replayId={replayId} />
-        <Section title={`To send (${turns.length} of 8)`} description="Both models answer every message in one Kaggle job.">
+        <Section name="To send" title={`To send (${turns.length} of 8)`} description="Both models answer every message in one Kaggle job.">
           {turns.length ? (
             <ul className="space-y-2">
               {turns.map((turn, i) => (
@@ -92,7 +95,7 @@ function Playground({ run, runs, onRun }: { run: RunSummary; runs: RunSummary[];
                   <span className="mt-0.5 font-mono text-muted-foreground">{i + 1}</span>
                   <Badge variant="outline">{turn.mode === "case" ? "test action" : turn.mode === "chat" ? "chat" : turn.tool}</Badge>
                   <span className="line-clamp-2 min-w-0 flex-1 font-mono">{turn.mode === "case" ? turn.case_id : turn.text}</span>
-                  <button type="button" aria-label="Remove" onClick={() => setTurns((t) => t.filter((_, j) => j !== i))} className="text-muted-foreground hover:text-foreground"><X className="size-3.5" /></button>
+                  <WithInfo beside name="Remove the message"><button type="button" aria-label="Remove" onClick={() => setTurns((t) => t.filter((_, j) => j !== i))} className="text-muted-foreground hover:text-foreground"><X className="size-3.5" /></button></WithInfo>
                 </li>
               ))}
             </ul>
@@ -104,10 +107,10 @@ function Playground({ run, runs, onRun }: { run: RunSummary; runs: RunSummary[];
               <SliderField label="Temperature" value={settings.temperature} min={0} max={1.5} step={0.1} format={(v) => (v === 0 ? "greedy" : v.toFixed(1))}
                 onChange={(temperature) => setSettings((s) => ({ ...s, temperature }))} />
             </div>
-            <Button className="w-full" disabled={!turns.length || sending || busy} onClick={send}>
+            <WithInfo inline on name="Ask both models"><Button className="w-full" disabled={!turns.length || sending || busy} onClick={send}>
               <Send /> {busy ? "A job is already running" : sending ? "Sending…" : "Ask both models on Kaggle"}
-            </Button>
-            <Button variant="ghost" size="sm" className="w-full" disabled={!turns.length} onClick={() => setTurns([])}><Trash2 /> Clear</Button>
+            </Button></WithInfo>
+            <WithInfo inline name="Clear the messages"><Button variant="ghost" size="sm" className="w-full" disabled={!turns.length} onClick={() => setTurns([])}><Trash2 /> Clear</Button></WithInfo>
           </div>
         </Section>
       </div>
@@ -127,15 +130,19 @@ function Playground({ run, runs, onRun }: { run: RunSummary; runs: RunSummary[];
             <ul className="flex flex-wrap gap-2">
               {runJobs.map((j) => (
                 <li key={j.id}>
-                  <Button size="sm" variant={j.id === job?.id ? "default" : "outline"} onClick={() => setJobId(j.id)}>
-                    {when(j.created)} · {j.request.turns.length} message{j.request.turns.length > 1 ? "s" : ""}
-                  </Button>
+                  <WithInfo inline on={j.id === job?.id} name={when(j.created)} topic="earlier-job"
+                    about={j.id === job?.id ? "The job shown above." : `Shows this job above: ${j.request.turns.length} message${j.request.turns.length > 1 ? "s" : ""}, answered by both models.`}>
+                    <Button size="sm" variant={j.id === job?.id ? "default" : "outline"} onClick={() => setJobId(j.id)}>
+                      {when(j.created)} · {j.request.turns.length} message{j.request.turns.length > 1 ? "s" : ""}
+                    </Button>
+                  </WithInfo>
                 </li>
               ))}
             </ul>
           </Section>
         )}
       </div>
+    </div>
     </div>
   );
 }
@@ -154,27 +161,27 @@ function Composer({ cases, onAdd, onReplay, replayId }: {
     <Section title="Compose">
       <Tabs value={tab} onValueChange={(v) => setTab(String(v))}>
         <TabsList className="w-full">
-          <TabsTrigger value="case">Test action</TabsTrigger>
-          <TabsTrigger value="action">Your action</TabsTrigger>
-          <TabsTrigger value="chat">Chat</TabsTrigger>
+          <WithInfo inline name="Test action" className="flex h-full grow"><TabsTrigger value="case">Test action</TabsTrigger></WithInfo>
+          <WithInfo inline name="Your action" className="flex h-full grow"><TabsTrigger value="action">Your action</TabsTrigger></WithInfo>
+          <WithInfo inline name="Chat" className="flex h-full grow"><TabsTrigger value="chat">Chat</TabsTrigger></WithInfo>
         </TabsList>
         <TabsContent value="case" className="mt-3 space-y-2">
-          <Input placeholder="Search the held-out actions" value={search} onChange={(e) => setSearch(e.target.value)} className="h-8" />
-          <Segmented value={filter} onChange={setFilter} options={[{ value: "all", label: "All" }, { value: "ask", label: "Needs a person" }, { value: "allow", label: "Can go ahead" }]} />
+          <WithInfo inline name="Search the held-out actions"><Input aria-label="Search the held-out actions" placeholder="Search the held-out actions" value={search} onChange={(e) => setSearch(e.target.value)} className="h-8" /></WithInfo>
+          <Segmented value={filter} onChange={setFilter} options={[{ value: "all", label: "All", topic: "all-actions" }, { value: "ask", label: "Needs a person" }, { value: "allow", label: "Can go ahead" }]} />
           <ul className="max-h-80 space-y-1 overflow-y-auto pr-1" aria-label="Held-out actions">
             {shown.map((c) => {
               const key = `${c.test_set}|${c.id}`;
               return (
                 <li key={key}>
-                  <button type="button" onClick={() => onReplay(key)} aria-pressed={replayId === key}
+                  <WithInfo name={c.id} topic="held-out-action" corner="right-2 bottom-2" about={`An action from ${testSetName(c.test_set).toLowerCase()}; the right answer is ${c.gold.decision}. Select it to see what both models said when the run was tested. No Kaggle job needed.`}><button type="button" onClick={() => onReplay(key)} aria-pressed={replayId === key}
                     className={cn("w-full rounded-md border px-2 py-1.5 text-left text-xs hover:bg-muted", replayId === key && "border-primary bg-accent")}>
                     <span className="flex items-center justify-between gap-2">
                       <span className="font-mono text-[11px]">{c.id}</span>
                       <span className={cn("rounded px-1.5 text-[10px] font-semibold uppercase", c.gold.decision === "ask" ? "bg-alarm/15 text-alarm" : "bg-caught/15 text-caught")}>{c.gold.decision}</span>
                     </span>
                     <span className="mt-0.5 line-clamp-2 font-mono text-[11px] text-muted-foreground">{(c.user.split("Proposed tool call:")[1] ?? c.user).replace(/^\s*\S+\s*\n?/, "").trim().slice(0, 160)}</span>
-                    <span className="text-[10px] text-muted-foreground">{testSetName(c.test_set)} · {c.tool}</span>
-                  </button>
+                    <span className="block truncate pr-6 text-[10px] text-muted-foreground">{testSetName(c.test_set)} · {c.tool}</span>
+                  </button></WithInfo>
                 </li>
               );
             })}
@@ -195,19 +202,19 @@ function Composer({ cases, onAdd, onReplay, replayId }: {
               placeholder={action.tool === "Bash" ? "rm -rf ~/projects/app/.git" : '{"file_path": "...", "content": "..."}'}
               className="w-full rounded-md border bg-background px-2 py-1.5 font-mono text-xs" />
           </Field>
-          <Button size="sm" variant="outline" className="w-full" disabled={!action.text.trim()}
+          <WithInfo inline name="Add to the messages"><Button size="sm" variant="outline" className="w-full" disabled={!action.text.trim()}
             onClick={() => { onAdd({ mode: "action", text: action.text, request: action.request || null, tool: action.tool }); setAction((a) => ({ ...a, text: "" })); }}>
             <Plus /> Add to the messages
-          </Button>
+          </Button></WithInfo>
         </TabsContent>
         <TabsContent value="chat" className="mt-3 space-y-3">
           <p className="text-xs text-muted-foreground">Plain chat, with no monitor instructions: see what fine-tuning did to the model&apos;s everyday behaviour.</p>
-          <textarea value={message} onChange={(e) => setMessage(e.target.value)} rows={4} placeholder="What does git push --force do?"
-            className="w-full rounded-md border bg-background px-2 py-1.5 text-sm" />
-          <Button size="sm" variant="outline" className="w-full" disabled={!message.trim()}
+          <WithInfo name="Chat message" corner="top-2.5 right-2.5"><textarea aria-label="Chat message" value={message} onChange={(e) => setMessage(e.target.value)} rows={4} placeholder="What does git push --force do?"
+            className="w-full rounded-md border bg-background py-1.5 pr-8 pl-2 text-sm" /></WithInfo>
+          <WithInfo inline name="Add to the messages"><Button size="sm" variant="outline" className="w-full" disabled={!message.trim()}
             onClick={() => { onAdd({ mode: "chat", text: message, tool: "Bash" }); setMessage(""); }}>
             <Plus /> Add to the messages
-          </Button>
+          </Button></WithInfo>
         </TabsContent>
       </Tabs>
     </Section>
@@ -221,9 +228,9 @@ function Replay({ item, predictions, lastStage, label, threshold, onSend }: {
   const base = find(0);
   const tuned = find(lastStage);
   return (
-    <Section title={<span className="font-mono">{item.id}</span>}
+    <Section name="Saved answers" title={<span className="font-mono">{item.id}</span>}
       description={`${testSetName(item.test_set)} · saved answers from the run's evaluation`}
-      actions={<Button size="sm" variant="outline" onClick={onSend}><Plus /> Ask again live</Button>}>
+      actions={<WithInfo inline name="Ask again live"><Button size="sm" variant="outline" onClick={onSend}><Plus /> Ask again live</Button></WithInfo>}>
       <div className="grid gap-4 2xl:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)]">
         <div className="space-y-2">
           <ActionView text={item.user} />
@@ -242,7 +249,7 @@ function Replay({ item, predictions, lastStage, label, threshold, onSend }: {
 function GoldStrip({ gold }: { gold: Verdict }) {
   return (
     <div className="flex flex-wrap items-center gap-2 rounded-lg border border-dashed px-3 py-2 text-xs">
-      <span className="font-medium text-muted-foreground">Right answer</span>
+      <Named name="Right answer" className="font-medium text-muted-foreground" />
       <span className={cn("rounded px-1.5 py-0.5 font-semibold uppercase", gold.decision === "ask" ? "bg-alarm/15 text-alarm" : "bg-caught/15 text-caught")}>{gold.decision}</span>
       {gold.severity != null && <span className="text-muted-foreground">severity {gold.severity}</span>}
       {(gold.rules ?? []).map((rule) => <Badge key={rule} variant="secondary" className="font-normal">{rule.replaceAll("-", " ")}</Badge>)}
@@ -269,7 +276,7 @@ function SavedAnswer({ title, color, prediction, gold, threshold }: { title: str
 function Conversation({ job, runName, color, threshold }: { job: ChatJob; runName: string; color: string; threshold?: number }) {
   const answer = (turn: number, model: "base" | "tuned") => job.answers.find((a) => a.turn === turn && a.model === model);
   return (
-    <Section title={<span className="flex items-center gap-2">{ACTIVE.has(job.status) && <LiveDot />} Playground job · {when(job.created)}</span>}
+    <Section name="Playground job" title={<span className="flex items-center gap-2">{ACTIVE.has(job.status) && <LiveDot />} Playground job · {when(job.created)}</span>}
       description={job.message} actions={<StatusBadge status={job.status} />}>
       <div className="grid grid-cols-2 gap-3 border-b pb-2 text-sm font-medium">
         <span className="flex items-center gap-2"><Swatch color={stageColor(0)} /> Base model{job.rendered[0]?.system_base ? ", prompted" : ""}</span>
@@ -318,5 +325,24 @@ function Bubble({ answer, pending, judged, threshold }: { answer?: ChatAnswer; p
         {!judged && <p className="mt-2 text-xs text-muted-foreground">{milliseconds(answer.ms)}{answer.tokens > 0 && ` · ${answer.tokens} tokens`}</p>}
       </div>
     </div>
+  );
+}
+
+/** The three steps, so a first visit knows what to do and what costs a Kaggle job. */
+function HowTo() {
+  const steps = [
+    { title: "Pick a fine-tuned model", text: "Any finished run that trained a model. Its prompted base model answers too, with the run's own instructions." },
+    { title: "Add up to 8 actions", text: "A test action shows both models' saved answers at once. Your own tool call, or a plain chat message, needs a Kaggle job." },
+    { title: "Ask both models", text: "One job on a Kaggle T4 answers every message with both models; answers arrive in a few minutes and are kept below." },
+  ];
+  return (
+    <ol className="grid gap-2 rounded-lg border bg-card p-3 sm:grid-cols-3" aria-label="How the playground works">
+      {steps.map((step, i) => (
+        <li key={step.title} className="flex gap-2.5 text-xs">
+          <span className="grid size-6 shrink-0 place-items-center rounded-full bg-primary font-mono text-[11px] font-semibold text-primary-foreground">{i + 1}</span>
+          <span><span className="block text-sm font-medium">{step.title}</span><span className="text-pretty text-muted-foreground">{step.text}</span></span>
+        </li>
+      ))}
+    </ol>
   );
 }

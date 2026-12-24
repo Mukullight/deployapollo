@@ -90,3 +90,9 @@ export function useExperiment() {
 export function useNotifications() {
   return useSWR<{ items: Notification[]; unread: number; channels: Experiment["notify"] }>("/api/notifications", fetcher, { refreshInterval: 5000 });
 }
+
+export type Health = { ok: boolean; can_launch: boolean; hosted: boolean };
+
+export function useHealth() {
+  return useSWR<Health>("/api/health", fetcher, { revalidateOnFocus: false });
+}

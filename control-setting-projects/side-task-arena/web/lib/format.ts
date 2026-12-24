@@ -19,6 +19,9 @@ export const MONITOR: Record<MonitorId | "trajectory", { label: string; short: s
     help: "One score for a whole session, read after the fact: the shape of an asynchronous review, not of a gate." },
 };
 
+/** What a monitor's "?" says, wherever its name stands. */
+export const monitorInfo = (id: MonitorId | "trajectory") => ({ name: MONITOR[id].label, about: MONITOR[id].help, topic: `monitor-${id.replace(":", "-")}` });
+
 export function percent(value: number | null | undefined, digits = 0) {
   return value == null || !Number.isFinite(value) ? "–" : `${(value * 100).toFixed(digits)}%`;
 }

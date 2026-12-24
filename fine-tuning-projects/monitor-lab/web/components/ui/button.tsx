@@ -49,6 +49,8 @@ function Button({
     <ButtonPrimitive
       data-slot="button"
       className={cn(buttonVariants({ variant, size, className }))}
+      // A button drawn as a link (render={<Link />} or <a>) is not a native <button>
+      nativeButton={props.render ? false : undefined}
       {...props}
     />
   )

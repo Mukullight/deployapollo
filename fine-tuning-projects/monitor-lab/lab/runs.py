@@ -23,7 +23,7 @@ from . import kaggle_client, prompts
 from .catalog import BASE_MODELS
 from .config import settings
 from .pipeline import payload, prepare
-from .schemas import (ChatAnswer, ChatJob, ChatRequest, EvalResult, LogPoint, Phase, Prediction, Recipe, Run,
+from .schemas import (REASONING_STYLES, ChatAnswer, ChatJob, ChatRequest, EvalResult, LogPoint, Phase, Prediction, Recipe, Run,
                       RunStatus, RunSummary)
 
 ACTIVE = (RunStatus.sending, RunStatus.queued, RunStatus.running)
@@ -410,7 +410,7 @@ class Lab:
         job = self.chats[job_id]
         run = self.runs[job.run_id]
         try:
-            reasoning = run.recipe.eval.baseline_prompt in ("structured", "compressed")
+            reasoning = run.recipe.eval.baseline_prompt in REASONING_STYLES
             config = {"mode": "chat", "run_id": job_id, "base_model": run.recipe.base_model,
                       "turns": job.rendered, "max_new_tokens": job.request.max_new_tokens,
                       "base_max_new_tokens": max(job.request.max_new_tokens, run.recipe.eval.reasoning_tokens)
@@ -484,7 +484,7 @@ def estimate(recipe: Recipe) -> dict[str, float]:
     per_answer = 0.12 + 0.24 * size  # seconds per test answer, batched
     evaluate = (eval_rows * per_answer + recipe.eval.latency_samples * (0.5 + size)) / 60
     baseline = evaluate * (1.6 if recipe.eval.baseline_prompt in ("full", "structured") else 1)
-    if recipe.eval.baseline_prompt in ("structured", "compressed"):
+    if recipe.eval.baseline_prompt in REASONING_STYLES:
         # Reasoning before the verdict: generation dominates. ~25 ms a decoding step for 0.5B on a T4, batches of 8
         # (4 from 1B up), and the timed single calls pay every step alone.
         step = 0.025 + 0.01 * size

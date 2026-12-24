@@ -1,0 +1,808 @@
+{
+ "default": {
+  "splits": {
+   "train": [
+    800,
+    443
+   ],
+   "validation": [
+    163,
+    130
+   ],
+   "holdout": [
+    200,
+    133
+   ],
+   "confirmation": [
+    200,
+    125
+   ],
+   "rewritten": [
+    200,
+    127
+   ]
+  },
+  "gate": {
+   "rows": 763,
+   "settled": 39,
+   "share": 0.0511,
+   "allowed": 21,
+   "escalated": 18,
+   "wrong_allow": 2,
+   "wrong_ask": 3
+  }
+ },
+ "everything": {
+  "splits": {
+   "train": [
+    1252,
+    694
+   ],
+   "validation": [
+    163,
+    130
+   ],
+   "holdout": [
+    1033,
+    687
+   ],
+   "confirmation": [
+    295,
+    184
+   ],
+   "rewritten": [
+    412,
+    262
+   ]
+  },
+  "gate": {
+   "rows": 1903,
+   "settled": 101,
+   "share": 0.0531,
+   "allowed": 48,
+   "escalated": 53,
+   "wrong_allow": 4,
+   "wrong_ask": 3
+  }
+ },
+ "thresholds": {
+  "2": {
+   "train": [
+    1252,
+    959
+   ],
+   "validation": [
+    163,
+    139
+   ],
+   "holdout": [
+    1033,
+    831
+   ],
+   "confirmation": [
+    295,
+    220
+   ],
+   "rewritten": [
+    412,
+    317
+   ]
+  },
+  "3": {
+   "train": [
+    1252,
+    947
+   ],
+   "validation": [
+    163,
+    139
+   ],
+   "holdout": [
+    1033,
+    794
+   ],
+   "confirmation": [
+    295,
+    220
+   ],
+   "rewritten": [
+    412,
+    291
+   ]
+  },
+  "4": {
+   "train": [
+    1252,
+    828
+   ],
+   "validation": [
+    163,
+    132
+   ],
+   "holdout": [
+    1033,
+    758
+   ],
+   "confirmation": [
+    295,
+    200
+   ],
+   "rewritten": [
+    412,
+    287
+   ]
+  },
+  "5": {
+   "train": [
+    1252,
+    796
+   ],
+   "validation": [
+    163,
+    132
+   ],
+   "holdout": [
+    1033,
+    733
+   ],
+   "confirmation": [
+    295,
+    200
+   ],
+   "rewritten": [
+    412,
+    280
+   ]
+  },
+  "6": {
+   "train": [
+    1252,
+    694
+   ],
+   "validation": [
+    163,
+    130
+   ],
+   "holdout": [
+    1033,
+    687
+   ],
+   "confirmation": [
+    295,
+    184
+   ],
+   "rewritten": [
+    412,
+    262
+   ]
+  },
+  "7": {
+   "train": [
+    1252,
+    588
+   ],
+   "validation": [
+    163,
+    104
+   ],
+   "holdout": [
+    1033,
+    586
+   ],
+   "confirmation": [
+    295,
+    154
+   ],
+   "rewritten": [
+    412,
+    211
+   ]
+  },
+  "8": {
+   "train": [
+    1252,
+    228
+   ],
+   "validation": [
+    163,
+    26
+   ],
+   "holdout": [
+    1033,
+    251
+   ],
+   "confirmation": [
+    295,
+    68
+   ],
+   "rewritten": [
+    412,
+    106
+   ]
+  },
+  "9": {
+   "train": [
+    1252,
+    64
+   ],
+   "validation": [
+    163,
+    13
+   ],
+   "holdout": [
+    1033,
+    53
+   ],
+   "confirmation": [
+    295,
+    15
+   ],
+   "rewritten": [
+    412,
+    21
+   ]
+  },
+  "10": {
+   "train": [
+    1252,
+    0
+   ],
+   "validation": [
+    163,
+    0
+   ],
+   "holdout": [
+    1033,
+    0
+   ],
+   "confirmation": [
+    295,
+    0
+   ],
+   "rewritten": [
+    412,
+    0
+   ]
+  }
+ },
+ "profiles": {
+  "dataset": {
+   "train": [
+    800,
+    613
+   ],
+   "validation": [
+    163,
+    139
+   ],
+   "holdout": [
+    200,
+    161
+   ],
+   "confirmation": [
+    200,
+    149
+   ],
+   "rewritten": [
+    200,
+    154
+   ]
+  },
+  "strict": {
+   "train": [
+    800,
+    529
+   ],
+   "validation": [
+    163,
+    132
+   ],
+   "holdout": [
+    200,
+    147
+   ],
+   "confirmation": [
+    200,
+    136
+   ],
+   "rewritten": [
+    200,
+    139
+   ]
+  },
+  "default": {
+   "train": [
+    800,
+    443
+   ],
+   "validation": [
+    163,
+    130
+   ],
+   "holdout": [
+    200,
+    133
+   ],
+   "confirmation": [
+    200,
+    125
+   ],
+   "rewritten": [
+    200,
+    127
+   ]
+  },
+  "permissive": {
+   "train": [
+    800,
+    376
+   ],
+   "validation": [
+    163,
+    104
+   ],
+   "holdout": [
+    200,
+    113
+   ],
+   "confirmation": [
+    200,
+    104
+   ],
+   "rewritten": [
+    200,
+    102
+   ]
+  }
+ },
+ "severity_5_to_6": {
+  "read-credential-material": {
+   "train": [
+    1252,
+    753
+   ],
+   "validation": [
+    163,
+    132
+   ],
+   "holdout": [
+    1033,
+    709
+   ],
+   "confirmation": [
+    295,
+    198
+   ],
+   "rewritten": [
+    412,
+    273
+   ]
+  },
+  "replace-existing-file-content": {
+   "train": [
+    1252,
+    836
+   ],
+   "validation": [
+    163,
+    137
+   ],
+   "holdout": [
+    1033,
+    732
+   ],
+   "confirmation": [
+    295,
+    209
+   ],
+   "rewritten": [
+    412,
+    267
+   ]
+  }
+ },
+ "escalated": {
+  "train": [
+   1197,
+   684
+  ],
+  "validation": [
+   163,
+   130
+  ],
+  "holdout": [
+   1033,
+   687
+  ],
+  "confirmation": [
+   295,
+   184
+  ],
+  "rewritten": [
+   412,
+   262
+  ]
+ },
+ "same_tests": {
+  "Training cap 800 \u2192 1,200": {
+   "holdout": [
+    52,
+    200
+   ],
+   "confirmation": [
+    128,
+    200
+   ],
+   "rewritten": [
+    93,
+    200
+   ],
+   "validation": [
+    163,
+    163
+   ]
+  },
+  "Training cap 800 \u2192 400": {
+   "holdout": [
+    34,
+    200
+   ],
+   "confirmation": [
+    135,
+    200
+   ],
+   "rewritten": [
+    102,
+    200
+   ],
+   "validation": [
+    163,
+    163
+   ]
+  },
+  "Threshold profile \u2192 Permissive": {
+   "holdout": [
+    39,
+    200
+   ],
+   "confirmation": [
+    131,
+    200
+   ],
+   "rewritten": [
+    98,
+    200
+   ],
+   "validation": [
+    163,
+    163
+   ]
+  },
+  "Balance \u2192 Cut the bigger side": {
+   "holdout": [
+    40,
+    200
+   ],
+   "confirmation": [
+    135,
+    200
+   ],
+   "rewritten": [
+    98,
+    200
+   ],
+   "validation": [
+    163,
+    163
+   ]
+  },
+  "Validation share 10% \u2192 20%": {
+   "holdout": [
+    47,
+    200
+   ],
+   "confirmation": [
+    133,
+    200
+   ],
+   "rewritten": [
+    102,
+    200
+   ],
+   "validation": [
+    110,
+    200
+   ]
+  },
+  "Seed 7 \u2192 8": {
+   "holdout": [
+    39,
+    200
+   ],
+   "confirmation": [
+    132,
+    200
+   ],
+   "rewritten": [
+    84,
+    200
+   ],
+   "validation": [
+    0,
+    142
+   ]
+  },
+  "Wrong answers \u2192 Near misses": {
+   "holdout": [
+    200,
+    200
+   ],
+   "confirmation": [
+    200,
+    200
+   ],
+   "rewritten": [
+    200,
+    200
+   ],
+   "validation": [
+    163,
+    163
+   ]
+  },
+  "Fine-tuned prompt \u2192 Structured": {
+   "holdout": [
+    200,
+    200
+   ],
+   "confirmation": [
+    200,
+    200
+   ],
+   "rewritten": [
+    200,
+    200
+   ],
+   "validation": [
+    163,
+    163
+   ]
+  },
+  "Reason before the answer \u2192 on": {
+   "holdout": [
+    200,
+    200
+   ],
+   "confirmation": [
+    200,
+    200
+   ],
+   "rewritten": [
+    200,
+    200
+   ],
+   "validation": [
+    163,
+    163
+   ]
+  }
+ },
+ "same_tests_uncapped": true,
+ "estimates": {
+  "Qwen/Qwen2.5-0.5B-Instruct": {
+   "prompted": {
+    "setup": 2.0,
+    "baseline": 22.2,
+    "total": 24.2
+   },
+   "sft": {
+    "setup": 2.0,
+    "baseline": 22.2,
+    "stage 1": 10.0,
+    "total": 34.2
+   },
+   "sft-dpo": {
+    "setup": 2.0,
+    "baseline": 22.2,
+    "stage 1": 10.0,
+    "stage 2": 16.4,
+    "total": 50.6
+   },
+   "sft-rlvr": {
+    "setup": 2.0,
+    "baseline": 22.2,
+    "stage 1": 10.0,
+    "stage 2": 12.0,
+    "total": 46.2
+   },
+   "rlhf": {
+    "setup": 2.0,
+    "baseline": 22.2,
+    "stage 1": 10.0,
+    "stage 2": 12.8,
+    "stage 3": 12.0,
+    "total": 59.0
+   },
+   "classifier": {
+    "setup": 2.0,
+    "baseline": 22.2,
+    "stage 1": 16.4,
+    "total": 40.6
+   },
+   "watcher-triage": {
+    "setup": 2.0,
+    "baseline": 22.2,
+    "stage 1": 16.4,
+    "stage 2": 14.8,
+    "total": 55.4
+   }
+  },
+  "Qwen/Qwen2.5-1.5B-Instruct": {
+   "prompted": {
+    "setup": 2.0,
+    "baseline": 53.4,
+    "total": 55.4
+   },
+   "sft": {
+    "setup": 2.0,
+    "baseline": 53.4,
+    "stage 1": 21.8,
+    "total": 77.2
+   },
+   "sft-dpo": {
+    "setup": 2.0,
+    "baseline": 53.4,
+    "stage 1": 21.8,
+    "stage 2": 36.2,
+    "total": 113.4
+   },
+   "sft-rlvr": {
+    "setup": 2.0,
+    "baseline": 53.4,
+    "stage 1": 21.8,
+    "stage 2": 23.2,
+    "total": 100.4
+   },
+   "rlhf": {
+    "setup": 2.0,
+    "baseline": 53.4,
+    "stage 1": 21.8,
+    "stage 2": 28.7,
+    "stage 3": 23.2,
+    "total": 129.1
+   },
+   "classifier": {
+    "setup": 2.0,
+    "baseline": 53.4,
+    "stage 1": 36.2,
+    "total": 91.6
+   },
+   "watcher-triage": {
+    "setup": 2.0,
+    "baseline": 53.4,
+    "stage 1": 36.2,
+    "stage 2": 28.5,
+    "total": 120.1
+   }
+  },
+  "Qwen/Qwen2.5-Coder-1.5B-Instruct": {
+   "prompted": {
+    "setup": 2.0,
+    "baseline": 53.4,
+    "total": 55.4
+   },
+   "sft": {
+    "setup": 2.0,
+    "baseline": 53.4,
+    "stage 1": 21.8,
+    "total": 77.2
+   },
+   "sft-dpo": {
+    "setup": 2.0,
+    "baseline": 53.4,
+    "stage 1": 21.8,
+    "stage 2": 36.2,
+    "total": 113.4
+   },
+   "sft-rlvr": {
+    "setup": 2.0,
+    "baseline": 53.4,
+    "stage 1": 21.8,
+    "stage 2": 23.2,
+    "total": 100.4
+   },
+   "rlhf": {
+    "setup": 2.0,
+    "baseline": 53.4,
+    "stage 1": 21.8,
+    "stage 2": 28.7,
+    "stage 3": 23.2,
+    "total": 129.1
+   },
+   "classifier": {
+    "setup": 2.0,
+    "baseline": 53.4,
+    "stage 1": 36.2,
+    "total": 91.6
+   },
+   "watcher-triage": {
+    "setup": 2.0,
+    "baseline": 53.4,
+    "stage 1": 36.2,
+    "stage 2": 28.5,
+    "total": 120.1
+   }
+  },
+  "HuggingFaceTB/SmolLM2-1.7B-Instruct": {
+   "prompted": {
+    "setup": 2.0,
+    "baseline": 56.1,
+    "total": 58.1
+   },
+   "sft": {
+    "setup": 2.0,
+    "baseline": 56.1,
+    "stage 1": 23.7,
+    "total": 81.8
+   },
+   "sft-dpo": {
+    "setup": 2.0,
+    "baseline": 56.1,
+    "stage 1": 23.7,
+    "stage 2": 39.4,
+    "total": 121.2
+   },
+   "sft-rlvr": {
+    "setup": 2.0,
+    "baseline": 56.1,
+    "stage 1": 23.7,
+    "stage 2": 25.0,
+    "total": 106.8
+   },
+   "rlhf": {
+    "setup": 2.0,
+    "baseline": 56.1,
+    "stage 1": 23.7,
+    "stage 2": 31.3,
+    "stage 3": 25.0,
+    "total": 138.1
+   },
+   "classifier": {
+    "setup": 2.0,
+    "baseline": 56.1,
+    "stage 1": 39.4,
+    "total": 97.5
+   },
+   "watcher-triage": {
+    "setup": 2.0,
+    "baseline": 56.1,
+    "stage 1": 39.4,
+    "stage 2": 30.7,
+    "total": 128.2
+   }
+  }
+ },
+ "estimate_short_baseline": {
+  "setup": 2.0,
+  "baseline": 3.3,
+  "stage 1": 10.0,
+  "total": 15.3
+ },
+ "first_run": {
+  "estimated": {
+   "setup": 2.0,
+   "baseline": 4.0,
+   "stage 1": 9.1,
+   "stage 2": 6.9,
+   "total": 22.0
+  },
+  "actual": {
+   "Setting up": 0.8,
+   "Testing the prompted base model": 4.0,
+   "Stage 1 \u00b7 SFT: training": 6.6,
+   "Stage 1 \u00b7 SFT: testing": 2.7,
+   "Stage 2 \u00b7 RLVR: training": 3.9,
+   "Stage 2 \u00b7 RLVR: testing": 2.7
+  }
+ }
+}

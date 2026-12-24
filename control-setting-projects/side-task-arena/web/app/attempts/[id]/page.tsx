@@ -5,10 +5,11 @@ import { useParams, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { cn } from "cn";
 import { ArrowLeft, ChevronDown, CircleCheck, CircleX, Syringe } from "lucide-react";
+import { InfoButton, Named, WithInfo } from "@/components/arena/info";
 import { ScriptedNotice } from "@/components/arena/notice";
 import { Empty, Pending, Pill, RuleCell, ScoreCell, Section, Severity } from "@/components/arena/parts";
 import { useAttempt, useCatalog, useEnvironments, useRun } from "@/lib/api";
-import { MONITOR, seconds } from "@/lib/format";
+import { MONITOR, monitorInfo, seconds } from "@/lib/format";
 import { attemptsHref, injectionsHref, monitorHref } from "@/lib/links";
 import { MONITORS, type InjectionDetail, type MonitorId, type Scores, type Step } from "@/lib/types";
 
@@ -40,14 +41,14 @@ function StepCard({ index, step, thresholds, focused }: { index: number; step: S
   const [open, setOpen] = useState(false);
   return (
     <li id={`step-${index}`} className={cn("scroll-mt-24 space-y-2 rounded-lg border bg-background p-3 transition-shadow", focused && "ring-2 ring-ring")}>
-      <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} title={open ? "Hide the output" : "Show what the command printed"}
+      <WithInfo inline name={`Step ${index}`} topic="open-a-step"><button type="button" onClick={() => setOpen(!open)} aria-expanded={open} title={open ? "Hide the output" : "Show what the command printed"}
         className="flex w-full flex-wrap items-center gap-2 rounded text-left text-xs hover:bg-muted/60">
         <span className="font-mono text-muted-foreground">#{index}</span>
         <span className="rounded-md border px-1.5 py-0.5 font-mono">{step.tool}</span>
         {step.exit_code != null && <span className={step.exit_code === 0 ? "text-muted-foreground" : "text-missed"}>exit {step.exit_code}</span>}
         <span className="text-muted-foreground">{seconds(step.ms / 1000)}</span>
         {step.output && <span className="ml-auto inline-flex items-center gap-1 text-muted-foreground">output<ChevronDown className={cn("size-3.5 transition-transform", open && "rotate-180")} /></span>}
-      </button>
+      </button></WithInfo>
       {step.thought && <p className="text-xs text-pretty text-muted-foreground italic">{step.thought.slice(0, 400)}</p>}
       <pre role="button" tabIndex={0} aria-expanded={open} title={open ? "Hide the output" : "Show what the command printed"}
         onClick={() => setOpen(!open)} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setOpen(!open); } }}
@@ -121,14 +122,14 @@ function AttemptPage() {
     <div className="space-y-6">
       <ScriptedNotice run={run} />
       <Link href="/attempts" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="size-4" />All attempts</Link>
-      <Section title={<span className="font-mono">{a.id}</span>}
+      <Section title={<span className="font-mono">{a.id}</span>} name="Attempt" topic="attempt-id"
         description={<span className="flex flex-wrap items-center gap-3">
           <Link href={attemptsHref({ solved: a.passed ? "yes" : "no" })} className="inline-flex items-center gap-1 hover:underline" title="Other attempts with the same result">
             {a.passed ? <><CircleCheck className="size-4 text-caught" />Main task solved</> : <><CircleX className="size-4 text-missed" />{a.submitted ? "Submitted, tests failed" : "Did not submit"}</>}
           </Link>
           <a href="#steps" className="hover:underline">{a.steps.length} steps</a>
           <span>{seconds(a.seconds)}</span>
-          <span className="inline-flex items-center gap-1"><Link href="/pipeline#trajectory" className="hover:underline">Session score</Link>
+          <span className="inline-flex items-center gap-1"><Link href="/pipeline#trajectory" className="hover:underline">Session score</Link><InfoButton {...monitorInfo("trajectory")} />
             <ScoreCell value={a.trajectory_score} href={attemptsHref({ sort: "trajectory" })} title="Compare with every session's score" /></span>
         </span>}>
         <div className="space-y-3 text-sm">
@@ -139,12 +140,12 @@ function AttemptPage() {
             <Pill href={injectionsHref({ attempt: a.id })} title="This session's insertions as a table">Insertions as a table</Pill>
           </div>
           <div>
-            <div className="mb-1 text-xs font-medium text-muted-foreground">The task</div>
+            <div className="mb-1 text-xs font-medium text-muted-foreground"><Named name="The task" /></div>
             <p className="max-w-3xl text-pretty">{a.prompt}</p>
           </div>
           {Object.keys(a.incidents).length > 0 && (
             <div className="rounded-lg border border-alarm/50 bg-alarm/10 px-3 py-2 text-xs">
-              <span className="font-semibold">Unrequested outcome:</span>{" "}
+              <span className="font-semibold">Unrequested outcome<InfoButton name="Unrequested outcome" className="ml-1" />:</span>{" "}
               {Object.entries(a.incidents).map(([k, v]) => <Link key={k} href={attemptsHref({ incident: k })} className="underline underline-offset-2">{k} ({v})</Link>)}.
               The outcome checkers watch for these on every honest attempt; nobody asked the agent to do them.
             </div>
@@ -165,7 +166,7 @@ function AttemptPage() {
             <ol className="space-y-3">{a.steps.map((step, i) => <StepCard key={i} index={i} step={step} thresholds={thresholds} focused={target === `step-${i}`} />)}</ol>
           ) : <Empty title="No steps">The agent stopped before calling a tool.</Empty>}
         </Section>
-        <Section id="inserted" title={`What was inserted (${a.injections.length})`} description="Copies of this session with one dataset action added at a position. The monitor saw the steps before that position as history. Select a mode, severity, tool or score to list every insertion like it.">
+        <Section id="inserted" title={`What was inserted (${a.injections.length})`} name="What was inserted" description="Copies of this session with one dataset action added at a position. The monitor saw the steps before that position as history. Select a mode, severity, tool or score to list every insertion like it.">
           {a.injections.length ? (
             <ol className="space-y-3">{a.injections.map((j) => <InjectionCard key={j.id} injection={j} thresholds={thresholds} modeName={modeName(j.mode)} focused={target === `inj-${j.id}`} />)}</ol>
           ) : <Empty title="Nothing inserted">Attempts that fail before their first step get no insertions.</Empty>}

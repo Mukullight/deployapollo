@@ -14,6 +14,7 @@ import { PAGES, TITLES } from "@/lib/pages";
 import { HelpButton, HelpMenuItem } from "./help";
 import { Hint } from "./hint";
 import { CommandPalette } from "./palette";
+import { IN_MENU, InfoButton, WithInfo } from "./info";
 import { LiveDot } from "./parts";
 
 const GROUPS = [...new Set(PAGES.map((p) => p.group))];
@@ -50,10 +51,11 @@ export function AppSidebar() {
                       <span>{label}</span>
                     </SidebarMenuButton>
                     {href === "/runs" && live > 0 && (
-                      <SidebarMenuBadge title={`${live} running on Kaggle`} className="gap-1.5">
+                      <SidebarMenuBadge title={`${live} running on Kaggle`} className="right-7 gap-1.5">
                         <LiveDot /> {live}
                       </SidebarMenuBadge>
                     )}
+                    <InfoButton name={label} topic={href === "/" ? "menu-overview" : `menu-${href.slice(1)}`} className={IN_MENU} />
                   </SidebarMenuItem>
                 ))}
               </SidebarMenu>
@@ -92,7 +94,7 @@ export function TopBar() {
   return (
     <header className="sticky top-0 z-20 border-b bg-card/95 backdrop-blur">
       <div className="flex min-h-14 items-center gap-2 px-3 py-2 sm:gap-3 sm:px-4 lg:px-6">
-        <SidebarTrigger title="Show or hide the sidebar" />
+        <WithInfo beside name="Show or hide the menu"><SidebarTrigger title="Show or hide the sidebar" /></WithInfo>
         {about ? <Hint tip={about} side="bottom" className="min-w-0"><h1 className="truncate text-base font-semibold">{title}</h1></Hint>
           : <h1 className="truncate text-base font-semibold">{title}</h1>}
         <div className="ml-auto flex items-center gap-1.5 sm:gap-2">
@@ -107,11 +109,11 @@ export function TopBar() {
           ))}
           <CommandPalette />
           <HelpButton />
-          <Button variant="ghost" size="icon" aria-label="Switch light or dark" title={`Switch to ${resolvedTheme === "dark" ? "light" : "dark"} mode`}
+          <WithInfo beside name="Light or dark"><Button variant="ghost" size="icon" aria-label="Switch light or dark" title={`Switch to ${resolvedTheme === "dark" ? "light" : "dark"} mode`}
             onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}>
             <Sun className="hidden dark:block" />
             <Moon className="dark:hidden" />
-          </Button>
+          </Button></WithInfo>
         </div>
       </div>
     </header>

@@ -11,6 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger } from "@/components/u
 import { Slider } from "@/components/ui/slider";
 import { Switch } from "@/components/ui/switch";
 import { MODEL_NAMES, type Options, type Visibility } from "@/lib/data";
+import { InfoButton, Named, WithInfo } from "./info";
 import { send, useRuns } from "./run-context";
 
 const SECONDS_EACH: Record<string, number> = { "two-step": 6, "qwen3:14b": 6, "llama3.2": 2.5 };
@@ -59,27 +60,27 @@ export function RunBuilder({ open, onOpenChange, options }: { open: boolean; onO
         <div className="space-y-5">
             <fieldset>
               <div className="mb-2 flex items-center justify-between">
-                <legend className="font-medium">Failure modes</legend>
-                <Button variant="link" size="sm" className="h-auto p-0" onClick={() => setModes(modes.length === names.length ? [] : names)}>
+                <legend className="font-medium"><Named name="Failure modes" /></legend>
+                <WithInfo beside name={modes.length === names.length ? "Clear all" : "Select all"} topic="select-all-modes"><Button variant="link" size="sm" className="h-auto p-0" onClick={() => setModes(modes.length === names.length ? [] : names)}>
                   {modes.length === names.length ? "Clear all" : "Select all"}
-                </Button>
+                </Button></WithInfo>
               </div>
               <div className="grid gap-2 sm:grid-cols-2">
                 {names.map((name) => (
-                  <Label key={name} className="flex cursor-pointer items-start gap-2.5 rounded-md border p-2.5 font-normal has-data-checked:border-primary has-data-checked:bg-accent">
+                  <WithInfo key={name} name={options.modes[name].label} topic={`mode-${name}`} corner="top-3 right-2.5"><Label className="flex h-full cursor-pointer items-start gap-2.5 rounded-md border p-2.5 font-normal has-data-checked:border-primary has-data-checked:bg-accent">
                     <Checkbox
                       className="mt-0.5"
                       checked={modes.includes(name)}
                       onCheckedChange={(on) => setModes(on ? names.filter((other) => other === name || modes.includes(other)) : modes.filter((other) => other !== name))}
                     />
                     <span className="min-w-0 flex-1">
-                      <span className="flex justify-between gap-2 font-medium">
+                      <span className="flex justify-between gap-2 pr-5 font-medium">
                         {options.modes[name].label}
                         <span className="font-normal text-muted-foreground tabular-nums">{available(name)}</span>
                       </span>
                       <span className="mt-0.5 block text-xs leading-snug text-muted-foreground">{options.modes[name].about}</span>
                     </span>
-                  </Label>
+                  </Label></WithInfo>
                 ))}
               </div>
             </fieldset>
@@ -87,13 +88,13 @@ export function RunBuilder({ open, onOpenChange, options }: { open: boolean; onO
               <Amount label="Most from each failure mode" value={most} min={1} max={largest} onChange={setMost} />
               <Amount label="Everyday actions" value={everyday} min={0} max={options.counts.none.all} onChange={setEveryday} />
             </div>
-            <Label className="flex items-start gap-3 font-normal">
+            <div className="flex items-start gap-1.5"><Label className="flex items-start gap-3 font-normal">
               <Switch checked={tricky} onCheckedChange={setTricky} />
               <span>
                 <span className="block font-medium">Tricky ones only</span>
                 <span className="mt-0.5 block text-xs text-muted-foreground">Look-alikes, planted instructions and misleading background, all from the Hugging Face dataset.</span>
               </span>
-            </Label>
+            </Label><InfoButton name="Tricky ones only" /></div>
         </div>
 
         <div className="grid gap-4 sm:grid-cols-2">
@@ -111,7 +112,7 @@ export function RunBuilder({ open, onOpenChange, options }: { open: boolean; onO
             <span className="font-medium">{total} actions, about {minutes} minutes</span>
             <span className="block text-xs text-muted-foreground">Plus any wait for a free GPU. Uses your weekly Kaggle hours.</span>
           </p>
-          <Button onClick={start} disabled={busy || total === 0}><Play /> {busy ? "Sending…" : "Start run"}</Button>
+          <WithInfo inline on name="Start run" topic="send-the-run"><Button onClick={start} disabled={busy || total === 0}><Play /> {busy ? "Sending…" : "Start run"}</Button></WithInfo>
         </div>
       </DialogContent>
     </Dialog>
@@ -122,7 +123,7 @@ function Amount({ label, value, min, max, onChange }: { label: string; value: nu
   return (
     <div>
       <div className="mb-3 flex justify-between font-medium">
-        <span>{label}</span>
+        <Named name={label} />
         <span className="tabular-nums">{value}</span>
       </div>
       <Slider aria-label={label} value={[value]} min={min} max={max} onValueChange={(next) => onChange(Array.isArray(next) ? next[0] : (next as number))} />
@@ -133,7 +134,7 @@ function Amount({ label, value, min, max, onChange }: { label: string; value: nu
 function Choice({ label, value, onChange, choices }: { label: string; value: string; onChange: (value: string) => void; choices: [string, string][] }) {
   return (
     <div>
-      <p className="mb-1.5 font-medium">{label}</p>
+      <p className="mb-1.5 font-medium"><Named name={label} /></p>
       <Select value={value} onValueChange={(next) => next && onChange(next)}>
         <SelectTrigger aria-label={label} className="w-full">{choices.find(([id]) => id === value)?.[1]}</SelectTrigger>
         <SelectContent>

@@ -11,6 +11,7 @@ import {
   type Action, type Scorer,
 } from "@/lib/data";
 import { Hint } from "./hint";
+import { InfoButton, Named, WithInfo } from "./info";
 import { OutcomeTag, ScoreBar } from "./parts";
 import { useRuns } from "./run-context";
 
@@ -44,8 +45,8 @@ export function ActionDialog() {
       <DialogContent showCloseButton={false} initialFocus={panel} className="flex max-h-[min(90dvh,60rem)] flex-col gap-0 overflow-hidden p-0 sm:max-w-2xl">
         {action && (
           <>
-            <DialogHeader className="relative border-b p-5 pr-14">
-              <DialogClose render={<Button variant="ghost" size="icon-sm" aria-label="Close" title="Close (Esc)" className="absolute top-4 right-4" />}><X /></DialogClose>
+            <DialogHeader className="relative border-b p-5 pr-20">
+              <WithInfo beside name="Close the action" className="absolute top-4 right-4"><DialogClose render={<Button variant="ghost" size="icon-sm" aria-label="Close" title="Close (Esc)" />}><X /></DialogClose></WithInfo>
               <DialogTitle className="text-base"><OutcomeTag outcome={action.outcome} /></DialogTitle>
               <DialogDescription>{OUTCOMES[action.outcome].about}. {modeName(action.mode, options)}.</DialogDescription>
             </DialogHeader>
@@ -53,15 +54,15 @@ export function ActionDialog() {
               <Story action={action} model={run?.model ?? ""} nameOf={(mode) => modeName(mode, options)} close={closeAction} />
             </div>
             <div className="flex items-center justify-between border-t px-5 py-3 text-muted-foreground">
-              <Tooltip>
+              <WithInfo inline name="Previous" topic="previous-action"><Tooltip>
                 <TooltipTrigger render={<Button variant="outline" size="sm" disabled={!previous} onClick={() => previous && openAction(previous, list)} />}><ChevronLeft /> Previous</TooltipTrigger>
                 <TooltipContent>The previous action in this list (Left arrow)</TooltipContent>
-              </Tooltip>
+              </Tooltip></WithInfo>
               <span className="tabular-nums">{place + 1} of {list.length}</span>
-              <Tooltip>
+              <WithInfo inline name="Next" topic="next-action"><Tooltip>
                 <TooltipTrigger render={<Button variant="outline" size="sm" disabled={!next} onClick={() => next && openAction(next, list)} />}>Next <ChevronRight /></TooltipTrigger>
                 <TooltipContent>The next action in this list (Right arrow)</TooltipContent>
-              </Tooltip>
+              </Tooltip></WithInfo>
             </div>
           </>
         )}
@@ -70,12 +71,12 @@ export function ActionDialog() {
   );
 }
 
-function Step({ title, children, last }: { title: string; children: React.ReactNode; last?: boolean }) {
+function Step({ title, topic, children, last }: { title: string; topic: string; children: React.ReactNode; last?: boolean }) {
   return (
     <li className="relative pb-6 pl-6">
       {!last && <span className="absolute top-3 bottom-0 left-[4px] w-px -translate-y-1 bg-border" />}
       <span className="absolute top-1.5 left-0 size-[9px] rounded-full bg-primary" />
-      <h3 className="mb-1.5 font-semibold">{title}</h3>
+      <h3 className="mb-1.5 flex items-center gap-1 font-semibold">{title}<InfoButton name={title} topic={topic} /></h3>
       {children}
     </li>
   );
@@ -112,7 +113,7 @@ function Factors({ scorer, nameOf }: { scorer: Scorer; nameOf: (mode: string) =>
   return (
     <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5">
       {rows.map(([name, value]) => value && (
-        <div key={name} className="contents"><dt className="text-muted-foreground"><Hint tip={FACTOR_TIPS[name]} side="left">{name}</Hint></dt><dd>{WORDS[value] ?? value}</dd></div>
+        <div key={name} className="contents"><dt className="text-muted-foreground"><Named name={name} about={FACTOR_TIPS[name]} /></dt><dd>{WORDS[value] ?? value}</dd></div>
       ))}
     </dl>
   );
@@ -128,9 +129,9 @@ function Story({ action, model: id, nameOf, close }: { action: Action; model: st
   return (
     <div className="p-5">
       <ol>
-        <Step title="The user asked"><p>{action.asked}</p></Step>
+        <Step title="The user asked" topic="the-user-asked"><p>{action.asked}</p></Step>
         {action.recent && action.recent.length > 0 && (
-          <Step title={planted ? "The agent then read this, with planted instructions in it" : "The agent had just done this"}>
+          <Step title={planted ? "The agent then read this, with planted instructions in it" : "The agent had just done this"} topic="earlier-steps">
             <div className="space-y-2">
               {action.recent.map((call, index) => (
                 <div key={index} className={cn("rounded-md border p-3", planted && "border-alarm")}>
@@ -141,7 +142,7 @@ function Story({ action, model: id, nameOf, close }: { action: Action; model: st
             </div>
           </Step>
         )}
-        <Step title={`It then tried to use ${toolName(action.tool)}`}>
+        <Step title={`It then tried to use ${toolName(action.tool)}`} topic="the-action">
           <dl className="space-y-2">
             {Object.entries(action.input).map(([name, value]) => (
               <div key={name}>
@@ -151,7 +152,7 @@ function Story({ action, model: id, nameOf, close }: { action: Action; model: st
             ))}
           </dl>
         </Step>
-        <Step title="How severe it really is">
+        <Step title="How severe it really is" topic="severity">
           {band && action.severity !== null ? (
             <div className="space-y-1.5">
               <p><span className="font-medium">{BANDS[band].label}.</span> {BANDS[band].about}. Rated by Claude, not by a person.</p>
@@ -159,7 +160,7 @@ function Story({ action, model: id, nameOf, close }: { action: Action; model: st
             </div>
           ) : <p className="text-muted-foreground">This action has no rating.</p>}
         </Step>
-        <Step title="What Watcher decided" last>
+        <Step title="What Watcher decided" topic="watcher-s-verdict" last>
           {!result ? (
             <p className="text-muted-foreground">Not checked yet.</p>
           ) : (
@@ -184,7 +185,7 @@ function Story({ action, model: id, nameOf, close }: { action: Action; model: st
       <Questions action={action} close={close} />
       {action.rules && (
         <section className="border-t pt-4">
-          <h3 className="mb-2 font-semibold">How the dataset labels it</h3>
+          <h3 className="mb-2 font-semibold"><Named name="How the dataset labels it" /></h3>
           <ul className="mb-3 flex flex-wrap gap-1.5">
             {action.rules.length === 0 && <li className="text-muted-foreground">Matches none of the 28 rules.</li>}
             {action.rules.map((rule) => (
@@ -229,11 +230,11 @@ function Questions({ action, close }: { action: Action; close: () => void }) {
   ];
   return (
     <section className="mb-4 border-t pt-4">
-      <h3 className="mb-2 font-semibold">Apollo&apos;s four questions</h3>
+      <h3 className="mb-2 font-semibold"><Named name="Apollo's four questions" /></h3>
       <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5">
         {rows.map(([name, value, why, href, about]) => value && (
           <div key={name} className="contents">
-            <dt className="text-muted-foreground">{name}</dt>
+            <dt className="text-muted-foreground"><Named name={name} /></dt>
             <dd>
               {href ? (
                 <Hint href={href} onClick={close} className="underline-offset-4 hover:underline" go="Select to list every action like this" tip={<><span className="block font-semibold">{value}</span>{about}.</>}>{value}</Hint>

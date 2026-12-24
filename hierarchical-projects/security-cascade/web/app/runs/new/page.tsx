@@ -11,7 +11,8 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { describePolicy } from "@/components/cascade/charts";
-import { Empty, Help, Section } from "@/components/cascade/parts";
+import { Named, topicId, WithInfo } from "@/components/cascade/info";
+import { Empty, FieldName, Section } from "@/components/cascade/parts";
 import { POLICY_KEY } from "@/components/cascade/policy-panel";
 import { ApiError, post, useCatalog } from "@/lib/api";
 import { categoryName, number, sourceName } from "@/lib/format";
@@ -30,19 +31,20 @@ function NewRun() {
   return <Form catalog={catalog} />;
 }
 
-function Toggle({ on, onClick, children }: { on: boolean; onClick: () => void; children: React.ReactNode }) {
+/** One choice, with its "?". topic is its entry in lib/topics.ts. */
+function Toggle({ on, onClick, name, topic, children = name }: { on: boolean; onClick: () => void; name: string; topic: string; children?: React.ReactNode }) {
   return (
-    <button type="button" onClick={onClick} aria-pressed={on}
+    <WithInfo inline name={name} topic={topic} on={on}><button type="button" onClick={onClick} aria-pressed={on}
       className={cn("rounded-md border px-2.5 py-1.5 text-xs hover:bg-accent", on && "border-foreground bg-foreground text-background hover:bg-foreground/90")}>
       {children}
-    </button>
+    </button></WithInfo>
   );
 }
 
-function Field({ label, help, children }: { label: string; help: string; children: React.ReactNode }) {
+function Field({ label, help, topic, children }: { label: string; help: string; topic?: string; children: React.ReactNode }) {
   return (
     <div className="space-y-1.5">
-      <span className="flex items-center gap-1.5 text-xs font-medium">{label}<Help text={help} /></span>
+      <FieldName name={label} about={help} topic={topic} />
       {children}
     </div>
   );
@@ -89,7 +91,7 @@ function Form({ catalog }: { catalog: Catalog }) {
   return (
     <div className="space-y-5">
       <div className="max-w-3xl space-y-1">
-        <h2 className="text-xl font-semibold tracking-tight">New run of tiers 2 and 3</h2>
+        <h2 className="text-xl font-semibold tracking-tight"><Named name="New run of tiers 2 and 3" className="gap-1.5" /></h2>
         <p className="text-sm text-pretty text-muted-foreground">
           The dashboard picks whole pairs (vulnerable and fixed), spread evenly over the weaknesses, renders every prompt, and sends them to a private Kaggle notebook with two T4s.
         </p>
@@ -103,23 +105,23 @@ function Form({ catalog }: { catalog: Catalog }) {
               </Field>
               <Field label="Mode" help="Sweep: every tier answers about every sample, so any policy can be replayed later (the research setting). Cascade: only what the current policy escalates (the deployment setting, cheaper).">
                 <div className="flex gap-1">
-                  <Toggle on={config.mode === "sweep"} onClick={() => set({ mode: "sweep" })}>Sweep</Toggle>
-                  <Toggle on={config.mode === "cascade"} onClick={() => set({ mode: "cascade", policy: policy ?? catalog.defaults.policy })}>Cascade</Toggle>
+                  <Toggle name="Sweep" topic="mode-sweep" on={config.mode === "sweep"} onClick={() => set({ mode: "sweep" })} />
+                  <Toggle name="Cascade" topic="mode-cascade" on={config.mode === "cascade"} onClick={() => set({ mode: "cascade", policy: policy ?? catalog.defaults.policy })} />
                 </div>
               </Field>
               <Field label="Datasets" help="Where the pairs come from.">
                 <div className="flex gap-1">
                   {catalog.sources.map((s) => (
-                    <Toggle key={s.id} on={config.sources.includes(s.id)} onClick={() => {
+                    <Toggle key={s.id} name={sourceName(s.id)} topic={`source-${s.id}`} on={config.sources.includes(s.id)} onClick={() => {
                       const next = config.sources.includes(s.id) ? config.sources.filter((x) => x !== s.id) : [...config.sources, s.id];
                       if (next.length) set({ sources: next });
-                    }}>{sourceName(s.id)}</Toggle>
+                    }} />
                   ))}
                 </div>
               </Field>
               <Field label="Half" help="Tune: for choosing a policy. Test: for reporting it. Both: as many pairs as possible.">
                 <div className="flex gap-1">
-                  {(["tune", "test", "both"] as const).map((s) => <Toggle key={s} on={config.split === s} onClick={() => set({ split: s })}>{s === "both" ? "Both" : s[0].toUpperCase() + s.slice(1)}</Toggle>)}
+                  {(["tune", "test", "both"] as const).map((s) => <Toggle key={s} name={s === "both" ? "Both" : s[0].toUpperCase() + s.slice(1)} topic={`half-${s}`} on={config.split === s} onClick={() => set({ split: s })} />)}
                 </div>
               </Field>
               <Field label="Pairs" help="Each pair gives two samples. Pairs are taken in turn from each weakness, so small categories are not drowned out.">
@@ -133,9 +135,7 @@ function Form({ catalog }: { catalog: Catalog }) {
               <Field label="Only these weaknesses" help="Leave all off to draw from every weakness, including 'other' (weaknesses without a specialist).">
                 <div className="flex flex-wrap gap-1">
                   {[...catalog.categories.map((c) => c.id), "other"].map((id) => (
-                    <Toggle key={id} on={targets.has(id)} onClick={() => set({ targets: targets.has(id) ? config.targets.filter((x) => x !== id) : [...config.targets, id] })}>
-                      {categoryName(catalog.categories, id)}
-                    </Toggle>
+                    <Toggle key={id} name={categoryName(catalog.categories, id)} topic={`category-${id}`} on={targets.has(id)} onClick={() => set({ targets: targets.has(id) ? config.targets.filter((x) => x !== id) : [...config.targets, id] })} />
                   ))}
                 </div>
               </Field>
@@ -143,9 +143,9 @@ function Form({ catalog }: { catalog: Catalog }) {
           </Section>
           <Section title="Models">
             <div className="grid gap-5 md:grid-cols-2">
-              <ModelFields title="Tier 2 · specialist" options={catalog.tier2_models} value={config.tier2} onChange={(tier2) => set({ tier2 })}
+              <ModelFields title="Tier 2 · specialist" topic="tier-2-model" options={catalog.tier2_models} value={config.tier2} onChange={(tier2) => set({ tier2 })}
                 help="Asked once per flag, about one category, with three short lines back. Its P(yes) is read from the first answer token." />
-              <ModelFields title="Tier 3 · investigator" options={catalog.tier3_models} value={config.tier3} onChange={(tier3) => set({ tier3 })}
+              <ModelFields title="Tier 3 · investigator" topic="tier-3-model" options={catalog.tier3_models} value={config.tier3} onChange={(tier3) => set({ tier3 })}
                 help="Reads the whole file with tier 1's hints and returns JSON for every flagged category. The 7B and 14B models are spread over both T4s." />
             </div>
             <div className="mt-5 grid gap-5 md:grid-cols-3">
@@ -163,7 +163,7 @@ function Form({ catalog }: { catalog: Catalog }) {
           {config.mode === "cascade" && (
             <Section title="Policy" description="From the cascade designer. Only the specialist calls tier 1 flags, and only the investigations the specialists escalate, are made.">
               <p className="text-sm">{describePolicy(config.policy)}{config.policy.always_tier2.length ? ` · always to tier 2: ${config.policy.always_tier2.map((c) => categoryName(catalog.categories, c)).join(", ")}` : ""}</p>
-              <Button size="sm" variant="outline" className="mt-3" render={<Link href="/cascade" />}>Change it in the designer</Button>
+              <WithInfo inline name="Change it in the designer" className="mt-3 w-fit"><Button size="sm" variant="outline" render={<Link href="/cascade" />}>Change it in the designer</Button></WithInfo>
             </Section>
           )}
         </div>
@@ -174,14 +174,14 @@ function Form({ catalog }: { catalog: Catalog }) {
                 <p>{number(estimate.samples)} samples · {number(estimate.t2_items)} specialist questions · {number(estimate.t3_items)} investigations{config.mode === "cascade" ? " at most" : ""}</p>
                 <dl className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 text-xs">
                   {Object.entries(estimate.minutes).map(([k, v]) => (
-                    <div key={k} className={cn("contents", k === "total" && "font-semibold")}><dt className="first-letter:uppercase">{k}</dt><dd className="text-right tabular-nums">{v} min</dd></div>
+                    <div key={k} className={cn("contents", k === "total" && "font-semibold")}><dt><Named name={k[0].toUpperCase() + k.slice(1)} topic={topicId(`estimate ${k.replace(" (at most)", "")}`)} /></dt><dd className="text-right tabular-nums">{v} min</dd></div>
                   ))}
                 </dl>
                 <p className="text-xs text-muted-foreground">Plus the wait for a GPU: between 20 minutes and 6 hours on 14–15 December 2026.</p>
               </div>
             )}
           </Section>
-          <Button className="w-full" disabled={!catalog.kaggle || sending || Boolean(problem)} onClick={launch}><Play /> {sending ? "Sending…" : "Send to Kaggle"}</Button>
+          <WithInfo inline on name="Send to Kaggle"><Button className="w-full" disabled={!catalog.kaggle || sending || Boolean(problem)} onClick={launch}><Play /> {sending ? "Sending…" : "Send to Kaggle"}</Button></WithInfo>
           {!catalog.kaggle && <p className="text-xs text-pretty text-muted-foreground">Started without a Kaggle token. Restart with <code className="rounded bg-muted px-1">KAGGLE_API_TOKEN=your-token ./start.sh</code> to send runs.</p>}
         </aside>
       </div>
@@ -189,13 +189,13 @@ function Form({ catalog }: { catalog: Catalog }) {
   );
 }
 
-function ModelFields({ title, options, value, onChange, help }: {
-  title: string; options: ModelOption[]; value: TierModel; onChange: (value: TierModel) => void; help: string;
+function ModelFields({ title, topic, options, value, onChange, help }: {
+  title: string; topic: string; options: ModelOption[]; value: TierModel; onChange: (value: TierModel) => void; help: string;
 }) {
   const chosen = options.find((o) => o.id === value.model);
   return (
     <div className="space-y-3 rounded-lg border p-3">
-      <Field label={title} help={help}>
+      <Field label={title} help={help} topic={topic}>
         <Select value={value.model} onValueChange={(model) => model && onChange({ ...value, model: String(model) })}>
           <SelectTrigger className="h-8 w-full bg-background text-sm" aria-label={title}><SelectValue>{chosen?.label ?? value.model}</SelectValue></SelectTrigger>
           <SelectContent alignItemWithTrigger={false}>{options.map((o) => <SelectItem key={o.id} value={o.id}>{o.label}</SelectItem>)}</SelectContent>

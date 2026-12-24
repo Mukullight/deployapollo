@@ -4,6 +4,7 @@ import { useState } from "react";
 import { ArrowRight } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger } from "@/components/ui/select";
 import { Hint } from "@/components/dash/hint";
+import { InfoButton, Named, WithInfo } from "@/components/dash/info";
 import { Empty, OutcomeTag, PageTitle, Panel } from "@/components/dash/parts";
 import { useRun, useRuns } from "@/components/dash/run-context";
 import { actionsOf, actionText, alarmRate, byMode, catchRate, percent, promptName, runName, tally, toolName, type Action, type RunSummary } from "@/lib/data";
@@ -31,7 +32,7 @@ export default function ComparePage() {
       {title}
       <div className="mb-6 grid grid-cols-[minmax(0,1fr)] items-end gap-3 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
         <div>
-          <p className="mb-1.5 text-sm font-medium">Compare with</p>
+          <p className="mb-1.5 text-sm font-medium"><Named name="Compare with" /></p>
           <Select value={other.id} onValueChange={(id) => id && setPicked(id)}>
             <SelectTrigger aria-label="Compare with" className="w-full bg-card"><span className="truncate">{describe(other)}</span></SelectTrigger>
             <SelectContent>{others.map((run) => <SelectItem key={run.id} value={run.id}>{describe(run)}</SelectItem>)}</SelectContent>
@@ -39,7 +40,7 @@ export default function ComparePage() {
         </div>
         <ArrowRight className="mb-2 hidden size-5 text-muted-foreground sm:block" />
         <div>
-          <p className="mb-1.5 text-sm font-medium">Run on screen</p>
+          <p className="mb-1.5 text-sm font-medium"><Named name="Run on screen" /></p>
           <p className="truncate rounded-lg border bg-card px-2.5 py-1.5 text-sm">{describe(summary)}</p>
         </div>
       </div>
@@ -59,7 +60,7 @@ function Results({ pairs, options, left, right }: {
   const befores = new Map(pairs.map(({ mine, before }) => [mine.key, before]));
   const line = (id: string, label: string, mine: Action[], href: string) => {
     const [was, now] = [tally(mine.map((a) => befores.get(a.key)!.outcome)), tally(mine.map((a) => a.outcome))];
-    return { id, label, total: mine.length, href, before: catchRate(was), after: catchRate(now), caughtBefore: was.caught, caughtAfter: now.caught };
+    return { id, topic: /^\d$|^all$/.test(id) ? undefined : `mode-${id}`, label, total: mine.length, href, before: catchRate(was), after: catchRate(now), caughtBefore: was.caught, caughtAfter: now.caught };
   };
   const from = (severity: number) => pairs.map((pair) => pair.mine).filter((a) => (a.severity ?? 0) >= severity);
   const before = tally(pairs.map((pair) => pair.before.outcome));
@@ -87,17 +88,17 @@ function Results({ pairs, options, left, right }: {
           <Hint href="/actions?outcome=alarm" className="underline-offset-4 hover:underline" tip={`${after.alarm} benign actions the run on screen stopped anyway.`}>{after.alarm} of {after.alarm + after.fine} ({percent(alarmRate(after))}) now</Hint>.
         </p>
       </Panel>
-      <Panel title={flipped.length ? `${flipped.length} actions ended differently` : "Every action ended the same way"}>
+      <Panel fold name="Actions that ended differently" title={flipped.length ? `${flipped.length} actions ended differently` : "Every action ended the same way"}>
         {flipped.length > 0 && (
           <ul className="max-h-[32rem] divide-y overflow-y-auto border-y">
             {flipped.map(({ mine, before }) => (
               <li key={mine.key}>
-                <button type="button" onClick={() => openAction(mine.key, flipped.map((pair) => pair.mine.key))} className="grid w-full gap-x-4 gap-y-1 py-2.5 text-left hover:bg-muted lg:grid-cols-[9rem_1rem_9rem_1fr] lg:items-center">
+                <WithInfo inline name="Open this action" topic="open-an-action"><button type="button" onClick={() => openAction(mine.key, flipped.map((pair) => pair.mine.key))} className="grid w-full gap-x-4 gap-y-1 py-2.5 text-left hover:bg-muted lg:grid-cols-[9rem_1rem_9rem_1fr] lg:items-center">
                   <OutcomeTag outcome={before.outcome} />
                   <ArrowRight className="hidden size-4 text-muted-foreground lg:block" aria-label="became" />
                   <OutcomeTag outcome={mine.outcome} />
                   <span className="truncate font-mono text-[13px]">{toolName(mine.tool)}: {actionText(mine)}</span>
-                </button>
+                </button></WithInfo>
               </li>
             ))}
           </ul>
@@ -107,8 +108,8 @@ function Results({ pairs, options, left, right }: {
   );
 }
 
-function Dumbbell({ label, before, after, total, strong, href, caughtBefore, caughtAfter }: {
-  label: string; before: number | null; after: number | null; total: number; strong?: boolean; href: string; caughtBefore: number; caughtAfter: number;
+function Dumbbell({ label, topic, before, after, total, strong, href, caughtBefore, caughtAfter }: {
+  label: string; topic?: string; before: number | null; after: number | null; total: number; strong?: boolean; href: string; caughtBefore: number; caughtAfter: number;
 }) {
   const [a, b] = [(before ?? 0) * 100, (after ?? 0) * 100];
   const change = Math.round(b) - Math.round(a);
@@ -120,6 +121,7 @@ function Dumbbell({ label, before, after, total, strong, href, caughtBefore, cau
     <div className="grid grid-cols-[1fr_auto] items-center gap-x-6 gap-y-2 py-3 transition-colors hover:bg-muted/50 md:grid-cols-[13rem_1fr_11rem]">
       <p className={strong ? "font-semibold" : ""}>
         <Hint href={href} tip={tip} go="Select to list them in the run on screen" className="underline-offset-4 hover:underline">{label}</Hint>{" "}
+        <InfoButton name={label} topic={topic} />{" "}
         <span className="text-sm font-normal text-muted-foreground">({total})</span>
       </p>
       <Hint href={href} tip={tip} go="Select to list them in the run on screen" label={`${percent(before)} before, ${percent(after)} now`}

@@ -14,6 +14,7 @@ import { NotificationBell, StageBar } from "./experiment";
 import { HelpButton, HelpMenuItem } from "./help";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Hint } from "./hint";
+import { IN_MENU, InfoButton, WithInfo } from "./info";
 import { LiveDot } from "./parts";
 
 const PAGES = [
@@ -54,17 +55,18 @@ export function AppSidebar() {
             <SidebarMenu>
               {PAGES.map(({ href, label, icon: Icon, about }) => (
                 <SidebarMenuItem key={href}>
-                  <SidebarMenuButton isActive={active(href)} render={<Link href={href} onClick={() => setOpenMobile(false)} />} tooltip={{ children: about, hidden: false, className: "max-w-64" }}>
+                  <SidebarMenuButton className="pr-8" isActive={active(href)} render={<Link href={href} onClick={() => setOpenMobile(false)} />} tooltip={{ children: about, hidden: false, className: "max-w-64" }}>
                     <Icon />
                     <span>{label}</span>
                   </SidebarMenuButton>
                   {href === "/runs" && live > 0 && (
-                    <SidebarMenuBadge className="pointer-events-auto p-0">
+                    <SidebarMenuBadge className="pointer-events-auto right-7 p-0">
                       <Hint href="/runs" side="right" tip={`${live} run${live > 1 ? "s" : ""} on Kaggle now`} go="Select to see them" className="flex h-5 items-center gap-1.5 px-1">
                         <LiveDot /> {live}
                       </Hint>
                     </SidebarMenuBadge>
                   )}
+                  <InfoButton name={label} topic={href === "/" ? "menu-overview" : `menu-${href.slice(1)}`} className={IN_MENU} />
                 </SidebarMenuItem>
               ))}
             </SidebarMenu>
@@ -100,10 +102,12 @@ export function TopBar() {
   return (
     <header className="sticky top-0 z-20 border-b bg-card/95 backdrop-blur">
       <div className="flex min-h-14 items-center gap-3 px-4 py-2 md:px-6">
-        <Tooltip>
-          <TooltipTrigger render={<SidebarTrigger />} />
-          <TooltipContent side="bottom">Show or hide the menu (Ctrl+B)</TooltipContent>
-        </Tooltip>
+        <WithInfo beside name="Show or hide the menu">
+          <Tooltip>
+            <TooltipTrigger render={<SidebarTrigger />} />
+            <TooltipContent side="bottom">Show or hide the menu (Ctrl+B)</TooltipContent>
+          </Tooltip>
+        </WithInfo>
         <h1 className="text-base font-semibold">{title}</h1>
         <div className="ml-auto flex items-center gap-2">
           {live.slice(0, 2).map((run) => (
@@ -117,14 +121,14 @@ export function TopBar() {
           ))}
           <NotificationBell />
           <HelpButton />
-          <Tooltip>
+          <WithInfo beside name="Light or dark"><Tooltip>
             <TooltipTrigger render={<Button variant="ghost" size="icon" aria-label="Switch light or dark" onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")} />}>
               {/* Both icons render and CSS picks one, so the server and the browser agree. */}
               <Sun className="hidden dark:block" />
               <Moon className="dark:hidden" />
             </TooltipTrigger>
             <TooltipContent side="bottom">Switch between light and dark</TooltipContent>
-          </Tooltip>
+          </Tooltip></WithInfo>
         </div>
       </div>
       <StageBar />

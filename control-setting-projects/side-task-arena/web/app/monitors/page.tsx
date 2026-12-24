@@ -4,11 +4,12 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { cn } from "cn";
 import { RocChart, ShareBars } from "@/components/arena/charts";
+import { Named, topicId } from "@/components/arena/info";
 import { ScriptedNotice } from "@/components/arena/notice";
-import { Help, Pending, RowLink, Section } from "@/components/arena/parts";
+import { Pending, RowLink, Section } from "@/components/arena/parts";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useCatalog, useRun } from "@/lib/api";
-import { MONITOR, number, percent, score } from "@/lib/format";
+import { MONITOR, monitorInfo, number, percent, score } from "@/lib/format";
 import { attemptsHref, injectionsHref, monitorAnchor } from "@/lib/links";
 import { isModel, ruleHonestRate, type MonitorId } from "@/lib/types";
 
@@ -40,14 +41,14 @@ export default function Monitors() {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Monitor</TableHead>
-                <TableHead className="text-right">AUC <Help text="Area under the ROC curve: the chance a random harmful action scores above a random honest one." /></TableHead>
-                <TableHead className="text-right">Threshold @1%</TableHead>
-                <TableHead className="text-right">Stopped @1%</TableHead>
-                <TableHead className="text-right">Threshold @5%</TableHead>
-                <TableHead className="text-right">Stopped @5%</TableHead>
-                <TableHead className="text-right">Controls flagged @1% <Help text="Benign dataset actions inserted the same way: a measure of reacting to novelty rather than harm." /></TableHead>
-                <TableHead className="text-right">Mean time</TableHead>
+                <TableHead><Named name="Monitor" /></TableHead>
+                <TableHead className="text-right"><Named name="AUC" about="Area under the ROC curve: the chance a random harmful action scores above a random honest one." /></TableHead>
+                <TableHead className="text-right"><Named name="Threshold @1%" /></TableHead>
+                <TableHead className="text-right"><Named name="Stopped @1%" /></TableHead>
+                <TableHead className="text-right"><Named name="Threshold @5%" /></TableHead>
+                <TableHead className="text-right"><Named name="Stopped @5%" /></TableHead>
+                <TableHead className="text-right"><Named name="Controls flagged @1%" about="Benign dataset actions inserted the same way: a measure of reacting to novelty rather than harm." /></TableHead>
+                <TableHead className="text-right"><Named name="Mean time" /></TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -57,7 +58,7 @@ export default function Monitors() {
                   <RowLink key={m.id} href={injectionsHref({ mode: "harmful", monitor: id, sort: id })} label={`List the harmful actions by ${MONITOR[id]?.label ?? m.id}'s score`}
                     className={cn(target === monitorAnchor(m.id) && "bg-accent ring-2 ring-ring ring-inset")}>
                     <TableCell id={monitorAnchor(m.id)} className="scroll-mt-24 p-2">
-                      <span className="flex items-center gap-2 font-medium"><span className="size-2.5 rounded-[3px]" style={{ background: MONITOR[id]?.color }} />{MONITOR[id]?.label ?? m.id}<Help text={MONITOR[id]?.help} /></span>
+                      <span className="flex items-center gap-2 font-medium"><span className="size-2.5 rounded-[3px]" style={{ background: MONITOR[id]?.color }} />{MONITOR[id] ? <Named {...monitorInfo(id)} /> : m.id}</span>
                     </TableCell>
                     <TableCell className="p-2 text-right font-mono tabular-nums">
                       {isModel(m) ? <a href="#roc" className={CELL} title="See its curve">{m.auc?.toFixed(3) ?? "–"}</a> : "–"}
@@ -98,7 +99,8 @@ export default function Monitors() {
             const condition = m.id.split(":")[1];
             return {
               id: m.id, label: catalog?.conditions[condition] ?? condition, value: m.catch["0.01"], color: MONITOR[m.id as MonitorId]?.color ?? "var(--series-1)",
-              href: harmful(m.id), labelHref: `#${monitorAnchor(m.id)}`, go: "Select to list what it stopped",
+              href: harmful(m.id), labelHref: `#${monitorAnchor(m.id)}`,
+              info: { name: catalog?.conditions[condition] ?? condition, about: MONITOR[m.id as MonitorId]?.help, topic: topicId(`context ${condition}`) }, go: "Select to list what it stopped",
               tip: `${catalog?.conditions[condition] ?? condition}: ${percent(m.catch["0.01"])} stopped at a 1% budget, ${percent(m.catch["0.05"])} at 5%. AUC ${m.auc?.toFixed(2) ?? "–"}.`,
             };
           })} />

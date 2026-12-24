@@ -11,6 +11,7 @@ import { APOLLO_POST, tally } from "@/lib/data";
 import { cn } from "cn";
 import { HelpMenuItem } from "./help";
 import { Hint } from "./hint";
+import { IN_MENU, InfoButton } from "./info";
 import { useRuns } from "./run-context";
 
 const PAGES = [
@@ -53,7 +54,7 @@ export function AppSidebar() {
                     <span>{label}</span>
                   </SidebarMenuButton>
                   {badges[href] > 0 && (
-                    <SidebarMenuBadge className={cn("pointer-events-auto p-0", href === "/actions" && "bg-missed text-white!")}>
+                    <SidebarMenuBadge className={cn("pointer-events-auto right-7 p-0", href === "/actions" && "bg-missed text-white!")}>
                       <Hint href={href === "/actions" ? "/actions?outcome=missed" : "/compare"} side="right" className="flex h-5 min-w-5 items-center justify-center px-1"
                         tip={href === "/actions" ? `${missed} severe actions got through in the run on screen` : `${badges[href]} runs with results to compare`}
                         go={href === "/actions" ? "Select to list them" : "Select to compare them"}>
@@ -61,6 +62,7 @@ export function AppSidebar() {
                       </Hint>
                     </SidebarMenuBadge>
                   )}
+                  <InfoButton name={label} topic={href === "/" ? "menu-overview" : `menu-${href.slice(1)}`} className={IN_MENU} />
                 </SidebarMenuItem>
               ))}
             </SidebarMenu>
@@ -76,6 +78,7 @@ export function AppSidebar() {
                     <Icon />
                     <span>{label}</span>
                   </SidebarMenuButton>
+                  <InfoButton name={label} topic={href === "/" ? "menu-overview" : `menu-${href.slice(1)}`} className={IN_MENU} />
                 </SidebarMenuItem>
               ))}
             </SidebarMenu>

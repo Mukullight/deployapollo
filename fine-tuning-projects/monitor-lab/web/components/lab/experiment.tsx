@@ -4,16 +4,17 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { cn } from "cn";
-import { Bell, Check, CircleAlert, CircleDot, Clock, History, Loader, Lock, Mail, Plus, RefreshCcw, Send } from "lucide-react";
+import { Bell, Check, CircleAlert, CircleDot, Clock, History, Loader, Lock, Mail, Plus, RefreshCcw, Send, X } from "lucide-react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { Sheet, SheetClose, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { ApiError, post, put, useExperiment, useNotifications } from "@/lib/api";
 import { when } from "@/lib/format";
 import type { Experiment, ExperimentStage, Notification, StageKey } from "@/lib/types";
 import { Hint } from "./hint";
+import { WithInfo } from "./info";
 
 const ICON = { waiting: Lock, open: CircleDot, approved: Check, changed: RefreshCcw, running: Loader, failed: CircleAlert };
 const TONE = {
@@ -42,7 +43,7 @@ export function StageBar() {
   if (!exp) return <div className="h-12 border-b" />;
   return (
     <nav aria-label="Experiment stages" className="border-b bg-card/60 px-4 py-2 md:px-6">
-      <div className="flex items-center gap-3 overflow-x-auto [scrollbar-width:none]">
+      <div className="flex items-center gap-2 overflow-x-auto [scrollbar-width:none]">
         <ExperimentMenu exp={exp} />
         <ol className="flex items-center gap-1">
           {exp.stages.map((stage, i) => {
@@ -51,13 +52,13 @@ export function StageBar() {
             const here = href.split("?")[0] === path || (stage.key === "evaluation" && path.startsWith("/runs/") && stage.run_id && path.includes(stage.run_id));
             return (
               <li key={stage.key} className="flex items-center gap-1">
-                {i > 0 && <span className={cn("h-px w-3 shrink-0", stage.status === "waiting" ? "bg-border" : "bg-primary/60")} aria-hidden />}
-                <Hint href={href} side="bottom" go="Select to open this stage"
+                {i > 0 && <span className={cn("hidden h-px w-1.5 shrink-0 2xl:block", stage.status === "waiting" ? "bg-border" : "bg-primary/60")} aria-hidden />}
+                <WithInfo inline name={stage.title} topic={`stage-${stage.key}`}><Hint href={href} side="bottom" go="Select to open this stage"
                   tip={<><span className="block font-semibold">{i + 1}. {stage.title} · {STATUS_TEXT[stage.status]}</span>{stage.about}{stage.note && <span className="mt-1 block">{stage.note}</span>}{stage.approved_at && <span className="mt-1 block text-muted-foreground">Approved {when(stage.approved_at)}</span>}</>}
-                  className={cn("flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs whitespace-nowrap transition-colors hover:bg-muted", TONE[stage.status], here && "ring-2 ring-primary/40")}>
+                  className={cn("flex items-center gap-1 rounded-full border px-2 py-1 text-xs whitespace-nowrap transition-colors hover:bg-muted", TONE[stage.status], here && "ring-2 ring-primary/40")}>
                   <Icon className={cn("size-3.5", stage.status === "running" && "animate-spin", stage.status === "approved" && "text-caught")} />
                   <span className="font-medium">{stage.title}</span>
-                </Hint>
+                </Hint></WithInfo>
               </li>
             );
           })}
@@ -94,13 +95,16 @@ function ExperimentMenu({ exp }: { exp: Experiment }) {
   }
   return (
     <>
-      <Button size="sm" variant="ghost" className="shrink-0 gap-1.5 px-2 text-xs" onClick={() => setOpen(true)} title="Experiments">
-        <span className="max-w-40 truncate font-semibold">{exp.name}</span>
-        {exp.finished && <Badge variant="outline" className="border-caught/50 text-[10px]">complete</Badge>}
-      </Button>
+      <WithInfo inline name="Experiments" className="shrink-0">
+        <Button size="sm" variant="ghost" className="gap-1.5 px-2 text-xs" onClick={() => setOpen(true)} title="Experiments">
+          <span className="max-w-28 truncate font-semibold">{exp.name}</span>
+          {exp.finished && <Badge variant="outline" className="border-caught/50 text-[10px]">complete</Badge>}
+        </Button>
+      </WithInfo>
       <Sheet open={open} onOpenChange={setOpen}>
-        <SheetContent side="left" className="w-full sm:max-w-md">
-          <SheetHeader>
+        <SheetContent side="left" className="w-full sm:max-w-md" showCloseButton={false}>
+          <ClosePanel />
+          <SheetHeader className="pr-20">
             <SheetTitle>Experiments</SheetTitle>
             <SheetDescription>An experiment is one pass through the stages. Every change is saved on this computer as you make it.</SheetDescription>
           </SheetHeader>
@@ -109,20 +113,31 @@ function ExperimentMenu({ exp }: { exp: Experiment }) {
               <p className="text-sm font-medium">Start a new experiment</p>
               <p className="text-xs text-muted-foreground">It starts from the current data, policy and recipe; each stage needs approving again.</p>
               <div className="flex gap-2">
-                <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Strict policy, 1.5B coder" className="h-8" />
-                <Button size="sm" onClick={create}><Plus /> Start</Button>
+                <WithInfo inline name="Experiment name" className="min-w-0 flex-1">
+                  <Input aria-label="Experiment name" value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Strict policy, 1.5B coder" className="h-8" />
+                </WithInfo>
+                <WithInfo inline on name="Start a new experiment"><Button size="sm" className="h-8" onClick={create}><Plus /> Start</Button></WithInfo>
               </div>
             </div>
             <div className="space-y-2 rounded-lg border p-3">
               <p className="text-sm font-medium">Use earlier results</p>
               <p className="text-xs text-muted-foreground">Builds an experiment from the runs that already finished: the most accurate trained run&apos;s data, policy and recipe count as approved, and it opens at that run&apos;s evaluation. Nothing is sent to Kaggle.</p>
-              <Button size="sm" variant="outline" onClick={fromRuns}><History /> From earlier runs</Button>
+              <WithInfo inline name="From earlier runs" className="w-fit"><Button size="sm" variant="outline" onClick={fromRuns}><History /> From earlier runs</Button></WithInfo>
             </div>
             <ExperimentList current={exp.id} onPick={() => setOpen(false)} />
           </div>
         </SheetContent>
       </Sheet>
     </>
+  );
+}
+
+/** The close button of a side panel. */
+function ClosePanel() {
+  return (
+    <WithInfo beside name="Close the panel" className="absolute top-3 right-3 z-10">
+      <SheetClose render={<Button variant="ghost" size="icon-sm" aria-label="Close" title="Close (Esc)" />}><X /></SheetClose>
+    </WithInfo>
   );
 }
 
@@ -139,12 +154,13 @@ function ExperimentList({ current, onPick }: { current: string; onPick: () => vo
         const done = e.stages.filter((s) => s.status === "approved").length;
         return (
           <li key={e.id}>
-            <button type="button" disabled={e.id === current}
+            <WithInfo name={e.name} topic="pick-an-experiment" corner="top-4 right-3"
+              about={e.id === current ? "The experiment on screen now." : `Switches to this experiment: its data, policy and recipe replace the ones on screen. ${done} of ${e.stages.length} stages are approved.`}><button type="button" disabled={e.id === current}
               onClick={async () => { await post(`/api/experiments/${e.id}/select`, {}); mutate(); onPick(); }}
               className={cn("w-full rounded-lg border p-3 text-left text-sm hover:bg-muted", e.id === current && "border-primary bg-accent")}>
-              <span className="flex items-center justify-between gap-2"><span className="font-medium">{e.name}</span><span className="text-xs text-muted-foreground">{when(e.created)}</span></span>
+              <span className="flex items-center justify-between gap-2"><span className="font-medium">{e.name}</span><span className="shrink-0 pr-6 text-xs text-muted-foreground">{when(e.created)}</span></span>
               <span className="mt-1 block text-xs text-muted-foreground">{done} of {e.stages.length} stages approved · {e.runs.length} run{e.runs.length === 1 ? "" : "s"}</span>
-            </button>
+            </button></WithInfo>
           </li>
         );
       })}
@@ -225,9 +241,11 @@ export function ApproveCard({ stage, snapshot, disabled, reason, next, extra, on
           {extra}
         </div>
       </div>
-      <Button onClick={approve} disabled={busy || disabled || earlier.length > 0} className="shrink-0">
-        <Send /> {busy ? "Approving…" : state.status === "approved" ? "Approve again" : following ? `Approve → ${following.title}` : "Approve and finish"}
-      </Button>
+      <WithInfo inline on name="Approve" className="shrink-0">
+        <Button onClick={approve} disabled={busy || disabled || earlier.length > 0}>
+          <Send /> {busy ? "Approving…" : state.status === "approved" ? "Approve again" : following ? `Approve → ${following.title}` : "Approve and finish"}
+        </Button>
+      </WithInfo>
     </div>
   );
 }
@@ -264,16 +282,17 @@ export function NotificationBell() {
 
   return (
     <>
-      <Button variant="ghost" size="icon" aria-label={`Notifications${data?.unread ? `, ${data.unread} unread` : ""}`} title="Notifications"
+      <WithInfo beside name="Notifications"><Button variant="ghost" size="icon" aria-label={`Notifications${data?.unread ? `, ${data.unread} unread` : ""}`} title="Notifications"
         onClick={() => setOpen(true)} className="relative">
         <Bell />
         {Boolean(data?.unread) && (
           <span className="absolute -top-0.5 -right-0.5 grid min-w-4 place-items-center rounded-full bg-missed px-1 text-[10px] font-semibold text-white">{Math.min(99, data!.unread)}</span>
         )}
-      </Button>
+      </Button></WithInfo>
       <Sheet open={open} onOpenChange={(next) => { setOpen(next); if (!next && data?.unread) readAll(); }}>
-        <SheetContent className="w-full sm:max-w-md">
-          <SheetHeader>
+        <SheetContent className="w-full sm:max-w-md" showCloseButton={false}>
+          <ClosePanel />
+          <SheetHeader className="pr-20">
             <SheetTitle>Notifications</SheetTitle>
             <SheetDescription>Each stage that opens, each run that ends. Kept on this computer.</SheetDescription>
           </SheetHeader>
@@ -295,8 +314,8 @@ function NoteItem({ note, onOpen }: { note: Notification; onOpen: () => void }) 
   const sent = Object.entries(note.channels).filter(([, v]) => v !== "off");
   return (
     <li>
-      <button type="button" onClick={onOpen} className={cn("w-full space-y-1 rounded-lg border-l-4 border p-3 text-left hover:bg-muted", tone, !note.read && "bg-accent/40")}>
-        <span className="flex items-start justify-between gap-2 text-sm"><span className="font-medium">{note.title}</span><span className="shrink-0 text-[11px] text-muted-foreground">{when(note.time)}</span></span>
+      <WithInfo name={note.title} topic="notification" corner="top-3.5 right-3" about={note.href ? "Opens the page this notification is about." : "Closes this panel; this notification has no page of its own."}><button type="button" onClick={onOpen} className={cn("w-full space-y-1 rounded-lg border-l-4 border p-3 text-left hover:bg-muted", tone, !note.read && "bg-accent/40")}>
+        <span className="flex items-start justify-between gap-2 pr-6 text-sm"><span className="font-medium">{note.title}</span><span className="shrink-0 text-[11px] text-muted-foreground">{when(note.time)}</span></span>
         <span className="block text-xs text-pretty text-muted-foreground">{note.body}</span>
         {sent.length > 0 && (
           <span className="flex flex-wrap gap-1.5 pt-1">
@@ -307,7 +326,7 @@ function NoteItem({ note, onOpen }: { note: Notification; onOpen: () => void }) 
             ))}
           </span>
         )}
-      </button>
+      </button></WithInfo>
     </li>
   );
 }
@@ -324,10 +343,10 @@ function Channels({ channels }: { channels?: Experiment["notify"] }) {
         <li className="flex items-center gap-2">{channels?.ntfy ? <Check className="size-3.5 text-caught" /> : <Clock className="size-3.5 text-muted-foreground" />}
           Phone push {channels?.ntfy ? "via ntfy" : "off: set NOTIFY_NTFY_URL to an ntfy topic (free, no account)"}</li>
       </ul>
-      <Button size="sm" variant="outline" disabled={sending} onClick={async () => {
+      <WithInfo inline name="Send a test" className="w-fit"><Button size="sm" variant="outline" disabled={sending} onClick={async () => {
         setSending(true);
         try { await post("/api/notifications/test", {}); } finally { setSending(false); }
-      }}><Send /> Send a test</Button>
+      }}><Send /> Send a test</Button></WithInfo>
     </div>
   );
 }

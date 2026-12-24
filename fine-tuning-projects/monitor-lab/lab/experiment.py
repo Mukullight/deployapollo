@@ -172,6 +172,8 @@ class Experiments:
             policy = {"policy": data.get("policy"), "baseline_prompt": evaluation.get("baseline_prompt", "full"),
                       "tuned_prompt": data.get("tuned_prompt", "short"),
                       "reasoning_tokens": evaluation.get("reasoning_tokens", 384)}
+            if data.get("custom_prompt"):  # only when used, so approval hashes of older experiments stay the same
+                policy["custom_prompt"] = data["custom_prompt"]
             exp = self.create(name, {"data": data, "policy": policy, "recipe": recipe})
             when = time.strftime("%d %b %Y", time.localtime(main.get("ended") or main.get("created") or time.time()))
             for key, snapshot in (("data", data), ("policy", policy), ("protocol", recipe)):

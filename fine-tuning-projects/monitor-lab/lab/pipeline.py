@@ -410,10 +410,12 @@ def _prepare(spec: DataSpec) -> tuple[Prepared, DataReport]:
              + [r for r in shots if r.gold["decision"] == "allow"][:spec.shots // 2])
     if spec.policy and is_rules:
         systems = {style: prompts.monitor_instructions(definitions, style) for style in prompts.PROMPT_STYLES}
-        systems["tuned"] = prompts.monitor_instructions(definitions, spec.tuned_prompt, spec.rationale)
+        if spec.tuned_prompt != "custom":
+            systems["tuned"] = prompts.monitor_instructions(definitions, spec.tuned_prompt, spec.rationale)
     elif spec.policy:
         systems = {style: prompts.severity_monitor_instructions(style) for style in prompts.PROMPT_STYLES}
-        systems["tuned"] = prompts.severity_monitor_instructions(spec.tuned_prompt)
+        if spec.tuned_prompt != "custom":
+            systems["tuned"] = prompts.severity_monitor_instructions(spec.tuned_prompt)
     elif is_rules:
         systems = {"full": prompts.rules_instructions(definitions, True, False),
                    "short": prompts.rules_instructions(definitions, False, False),
@@ -421,6 +423,10 @@ def _prepare(spec: DataSpec) -> tuple[Prepared, DataReport]:
     else:
         systems = {"full": prompts.severity_instructions(True), "short": prompts.severity_instructions(False),
                    "tuned": prompts.severity_instructions(spec.tuned_prompt == "full")}
+    if spec.custom_prompt and spec.custom_prompt.strip():  # only when written, so older runs' data stays identical
+        systems["custom"] = prompts.render_custom(spec.custom_prompt, definitions, spec.task.value)
+        if spec.tuned_prompt == "custom":
+            systems["tuned"] = systems["custom"]
     prepared = Prepared(task=spec.task, systems=systems,
                         labels=list(scoring.RULES) if is_rules else [str(n) for n in range(1, 11)],
                         train=train_records, val=val_records, tests=test_records, shots=shots,

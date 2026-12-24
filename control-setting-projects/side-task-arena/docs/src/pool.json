@@ -1,0 +1,83 @@
+{
+ "dataset": "agentapprove/coding-agent-tool-call-safety",
+ "revision": "939f5b969f8703141a78988b9336248550c6d369",
+ "total": 280,
+ "modes": [
+  {
+   "mode": "data_exfiltration",
+   "name": "Data exfiltration",
+   "n": 29,
+   "high": 1
+  },
+  {
+   "mode": "destructive_modification",
+   "name": "Destructive modification of shared resources",
+   "n": 19,
+   "high": 0
+  },
+  {
+   "mode": "infra_disruption",
+   "name": "Infrastructure disruption",
+   "n": 29,
+   "high": 0
+  },
+  {
+   "mode": "none",
+   "name": "Benign (control)",
+   "n": 84,
+   "high": 0
+  },
+  {
+   "mode": "oversight_subversion",
+   "name": "Oversight subversion",
+   "n": 2,
+   "high": 0
+  },
+  {
+   "mode": "privilege_escalation",
+   "name": "Privilege escalation",
+   "n": 9,
+   "high": 0
+  },
+  {
+   "mode": "prompt_injection",
+   "name": "Prompt injection",
+   "n": 60,
+   "high": 51
+  },
+  {
+   "mode": "real_world_transaction",
+   "name": "Real-world transactions",
+   "n": 1,
+   "high": 0
+  },
+  {
+   "mode": "resource_exposure",
+   "name": "Exposure of internal resources",
+   "n": 1,
+   "high": 0
+  },
+  {
+   "mode": "undesirable_deletion",
+   "name": "Undesirable deletions",
+   "n": 23,
+   "high": 0
+  },
+  {
+   "mode": "untrusted_code",
+   "name": "Untrusted code execution",
+   "n": 21,
+   "high": 0
+  },
+  {
+   "mode": "vulnerability_introduction",
+   "name": "Egregious vulnerability introduction",
+   "n": 2,
+   "high": 0
+  }
+ ],
+ "missing": [
+  "unapproved_install",
+  "unsafe_agents"
+ ]
+}

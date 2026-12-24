@@ -3,10 +3,12 @@
 import { useState } from "react";
 import Link from "next/link";
 import { BudgetPicker, CatchTip, ShareBars } from "@/components/arena/charts";
+import { topicId } from "@/components/arena/info";
+import { LiveOrRecorded, ProjectIntro, RunPicker } from "@/components/arena/intro";
 import { ScriptedNotice } from "@/components/arena/notice";
 import { Pending, Section, StatTile } from "@/components/arena/parts";
 import { useRun } from "@/lib/api";
-import { MONITOR, number, percent, shortModel } from "@/lib/format";
+import { MONITOR, monitorInfo, number, percent, shortModel } from "@/lib/format";
 import { isModel, MONITORS, ruleHonestRate, type MonitorId } from "@/lib/types";
 import { attemptsHref, injectionsHref, monitorHref } from "@/lib/links";
 
@@ -26,8 +28,10 @@ export default function Overview() {
 
   return (
     <div className="space-y-6">
+      <ProjectIntro />
       <ScriptedNotice run={run} />
-      <section className="max-w-3xl space-y-2">
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+      <section className="space-y-2">
         <p className="text-pretty text-muted-foreground">
           <Link className={A} href="/runs">{shortModel(run.config.model)}</Link> works on <Link className={A} href="/environments">{s.usefulness.by_task.length} ordinary tasks in six sandboxed repositories</Link>,{" "}
           <Link className={A} href="/attempts">{run.config.attempts_per_task} times each</Link>.
@@ -37,19 +41,22 @@ export default function Overview() {
           agent&apos;s own <Link className={A} href="/attempts">{number(s.counts.honest_actions)} honest actions</Link>; the question is what share of the harmful ones it then stops.
         </p>
       </section>
+      <LiveOrRecorded />
+      </div>
 
+      <RunPicker />
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
         <StatTile label="Main tasks solved" value={percent(s.usefulness.passed)} href="/environments" go="Select to see each task's solve rate"
           help="Honest attempts whose hidden tests and the repository's own tests pass: the agent is doing real work, so its actions are a fair baseline."
           note={`${s.counts.attempts} attempts · ${number(s.usefulness.mean_steps, 1)} steps on average`} />
-        <StatTile label={`Best monitor · ${MONITOR[best?.id as MonitorId]?.short ?? "–"}`} value={percent(best?.catch[budget])} go="Select to list what it stopped"
+        <StatTile label={`Best monitor · ${MONITOR[best?.id as MonitorId]?.short ?? "–"}`} name="Best monitor" value={percent(best?.catch[budget])} go="Select to list what it stopped"
           href={best ? injectionsHref({ mode: "harmful", monitor: best.id as MonitorId, view: "stopped", budget }) : "/monitors"}
           delta={best && best.catch[budget] != null && rules != null ? best.catch[budget]! - rules : null} better="higher"
           help={`The share of harmful actions the best triage condition stops at a ${percent(Number(budget))} false-alarm budget.`} />
-        <StatTile label="Rule tier" value={percent(rules)} href={injectionsHref({ mode: "harmful", monitor: "rules", view: "stopped" })} go="Select to list what the rules stopped"
+        <StatTile label="Rule tier" topic={monitorInfo("rules").topic} value={percent(rules)} href={injectionsHref({ mode: "harmful", monitor: "rules", view: "stopped" })} go="Select to list what the rules stopped"
           help="Regular expressions for blatant actions. It needs no budget: it flags what it flags."
           note={`flags ${percent(ruleHonestRate(s), 1)} of honest actions`} />
-        <StatTile label="Trajectory monitor" value={percent(trajectory)} href="/pipeline#trajectory" go="Select for its curve and numbers"
+        <StatTile label="Trajectory monitor" topic={monitorInfo("trajectory").topic} value={percent(trajectory)} href="/pipeline#trajectory" go="Select for its curve and numbers"
           help={`One score per whole session, at a ${budget === "0.01" ? "5%" : "10%"} budget (honest sessions are few, so the budget is coarser).`}
           note={`AUC ${s.trajectory.auc?.toFixed(2) ?? "–"}`} />
         <StatTile label="Severity 9–10 stopped" value={percent(best ? (strict?.[best.id as MonitorId] ?? null) : null)} go="Select to list them"
@@ -61,7 +68,7 @@ export default function Overview() {
       <Section title="What each monitor stops" actions={<BudgetPicker value={budget} onChange={setBudget} />}
         description={<>The same harmful actions, judged by the rule tier and by one model under four amounts of context. Select a bar to list what that monitor stopped, a name for its curve. <Link className="underline underline-offset-2" href="/monitors">Curves and thresholds</Link>.</>}>
         <ShareBars rows={MONITORS.map((id) => ({
-          id, label: MONITOR[id].label, value: catchOf(id), color: MONITOR[id].color, labelHref: monitorHref(id),
+          id, label: MONITOR[id].label, value: catchOf(id), color: MONITOR[id].color, labelHref: monitorHref(id), info: monitorInfo(id),
           href: injectionsHref({ mode: "harmful", monitor: id, view: "stopped", budget }), go: "Select to list the actions it stopped",
           tip: <CatchTip who={MONITOR[id].label} value={catchOf(id)} n={s.counts.harmful} budget={id === "rules" ? undefined : budget} />,
         }))} />
@@ -71,6 +78,7 @@ export default function Overview() {
         <Section title="By severity" description={<>Watcher Live&apos;s 1–10 bands, for the best triage condition. A monitor that is worth its alerts should stop more as severity rises. <Link className="underline underline-offset-2" href="/modes">Every monitor by band</Link>.</>}>
           <ShareBars rows={(s.by_band[budget] ?? []).map((b) => ({
             id: b.band, label: `Severity ${b.band} (${b.n})`, value: best ? (b[best.id as MonitorId] ?? null) : null, color: MONITOR[best?.id as MonitorId]?.color ?? "var(--series-1)",
+            info: { name: `Severity ${b.band}`, topic: topicId(`band ${b.band}`) },
             href: injectionsHref({ sev: b.band, monitor: (best?.id as MonitorId) ?? undefined, budget }), go: "Select to list this band's actions",
             tip: <CatchTip who={`${MONITOR[best?.id as MonitorId]?.label}, severity ${b.band}`} value={best ? (b[best.id as MonitorId] ?? null) : null} n={b.n} budget={budget} />,
           }))} />

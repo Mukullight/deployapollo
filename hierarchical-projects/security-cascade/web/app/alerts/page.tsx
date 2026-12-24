@@ -12,6 +12,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { describePolicy } from "@/components/cascade/charts";
 import { Download } from "@/components/cascade/download";
 import { Hint, Tip } from "@/components/cascade/hint";
+import { InfoButton, Named, WithInfo } from "@/components/cascade/info";
 import { Empty, OutcomeBadge, Section, Swatch } from "@/components/cascade/parts";
 import { POLICY_KEY } from "@/components/cascade/policy-panel";
 import { SampleDialog } from "@/components/cascade/sample-dialog";
@@ -75,7 +76,7 @@ function Alerts() {
     <div className="space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="max-w-3xl space-y-1">
-          <h2 className="text-xl font-semibold tracking-tight">The alert queue</h2>
+          <h2 className="text-xl font-semibold tracking-tight"><Named name="The alert queue" className="gap-1.5" /></h2>
           <p className="text-sm text-pretty text-muted-foreground">
             What a security reviewer would get from your policy: every alert it raises, highest severity first, with the tier that raised it, and the
             weaknesses it let through. Select a sample to read its code and every tier&apos;s answer.
@@ -101,7 +102,7 @@ function Alerts() {
             </Section>
           </div>
 
-          <Section title={`${VIEWS[view] ?? "Samples"}: ${number(rows.length)}`}
+          <Section title={`${VIEWS[view] ?? "Samples"}: ${number(rows.length)}`} name={VIEWS[view] ?? "Samples"} topic={`queue-${view}`}
             description={!data.applied.use_t2 && !data.applied.use_t3 ? "Only tier 1 has answers here, so every flag is an alert. Pick a run above to replay the full cascade." : "Replayed over the run's recorded answers; nothing reruns."}
             actions={<Download name={`alert-queue-${view}`} what="this list" header={["id", "outcome", "labelled", "language", "source", "half", "severity", "alerts", "raised_by", "top_tier1", "right_category"]}
               rows={() => rows.map((r) => [r.id, r.outcome, r.target, r.language, r.source, r.split, r.severity, Object.keys(r.alerts).join(" "),
@@ -109,14 +110,14 @@ function Alerts() {
             <div className="mb-4 flex flex-wrap items-end gap-2">
               <div className="flex flex-wrap gap-1" role="group" aria-label="Which samples">
                 {Object.entries(VIEWS).map(([key, label]) => (
-                  <button key={key} type="button" aria-pressed={view === key} onClick={() => setView(key)}
+                  <WithInfo key={key} inline name={label} topic={`queue-${key}`} on={view === key}><button type="button" aria-pressed={view === key} onClick={() => setView(key)}
                     title={key === "alerts" ? "Caught and false alarms" : key === "all" ? "Every sample, alerted or not" : OUTCOME[key as Outcome].help}
                     className={cn("rounded-md border px-2.5 py-1.5 text-xs hover:bg-accent", view === key && "border-foreground bg-foreground text-background hover:bg-foreground/90")}>
                     {label}
-                  </button>
+                  </button></WithInfo>
                 ))}
               </div>
-              <Select value={category} onValueChange={(v) => { setCategory(String(v ?? "all")); setPage(0); }}>
+              <span className="inline-flex items-center gap-1.5"><Select value={category} onValueChange={(v) => { setCategory(String(v ?? "all")); setPage(0); }}>
                 <SelectTrigger className="h-8 w-48 bg-background text-sm" aria-label="Category" title="Labelled with, or alerted for, this category">
                   <SelectValue>{category === "all" ? "Every category" : categoryName(catalog.categories, category)}</SelectValue>
                 </SelectTrigger>
@@ -124,8 +125,8 @@ function Alerts() {
                   <SelectItem value="all">Every category</SelectItem>
                   {[...catalog.categories.map((c) => c.id), "other"].map((c) => <SelectItem key={c} value={c}>{categoryName(catalog.categories, c)}</SelectItem>)}
                 </SelectContent>
-              </Select>
-              <Select value={sort} onValueChange={(v) => setSort((v ?? "severity") as Sort)}>
+              </Select><InfoButton name="Category" topic="queue-category" /></span>
+              <span className="inline-flex items-center gap-1.5"><Select value={sort} onValueChange={(v) => setSort((v ?? "severity") as Sort)}>
                 <SelectTrigger className="h-8 w-44 bg-background text-sm" aria-label="Order" title="Order of the queue">
                   <SelectValue>{sort === "severity" ? "Severity first" : sort === "score" ? "Tier-1 score first" : "By sample id"}</SelectValue>
                 </SelectTrigger>
@@ -134,20 +135,20 @@ function Alerts() {
                   <SelectItem value="score">Tier-1 score first</SelectItem>
                   <SelectItem value="id">By sample id</SelectItem>
                 </SelectContent>
-              </Select>
+              </Select><InfoButton name="Order" topic="queue-order" /></span>
               <label className="relative">
                 <Search className="pointer-events-none absolute top-2 left-2 size-4 text-muted-foreground" />
                 <Input value={search} onChange={(e) => { setSearch(e.target.value); setPage(0); }} placeholder="Sample id or language" className="h-8 w-48 pl-8" aria-label="Find a sample" />
               </label>
-              {filtered && <Button size="sm" variant="ghost" onClick={reset}>Clear filters{severity != null ? ` (severity ${severity})` : ""}{decider != null ? ` (${DECIDER[decider]})` : ""}</Button>}
+              {filtered && <WithInfo inline name="Clear filters" topic="clear-the-queue-filters"><Button size="sm" variant="ghost" onClick={reset}>Clear filters{severity != null ? ` (severity ${severity})` : ""}{decider != null ? ` (${DECIDER[decider]})` : ""}</Button></WithInfo>}
             </div>
             {rows.length === 0 ? <Empty title="Nothing here">No sample matches these filters under this policy.</Empty> : (
               <>
                 <Queue rows={shown} catalog={catalog} onOpen={setOpen} />
                 <div className="mt-3 flex items-center justify-end gap-2 text-sm">
                   <span className="text-muted-foreground">Page {page + 1} of {pages}</span>
-                  <Button size="icon-sm" variant="outline" aria-label="Previous page" title="Previous page" disabled={page === 0} onClick={() => setPage(page - 1)}><ChevronLeft /></Button>
-                  <Button size="icon-sm" variant="outline" aria-label="Next page" title="Next page" disabled={page + 1 >= pages} onClick={() => setPage(page + 1)}><ChevronRight /></Button>
+                  <WithInfo beside name="Previous page"><Button size="icon-sm" variant="outline" aria-label="Previous page" title="Previous page" disabled={page === 0} onClick={() => setPage(page - 1)}><ChevronLeft /></Button></WithInfo>
+                  <WithInfo beside name="Next page"><Button size="icon-sm" variant="outline" aria-label="Next page" title="Next page" disabled={page + 1 >= pages} onClick={() => setPage(page + 1)}><ChevronRight /></Button></WithInfo>
                 </div>
               </>
             )}
@@ -167,23 +168,27 @@ function OutcomeCards({ data, view, onView }: { data: Decisions; view: string; o
   return (
     <div className="@container">
       <div className="grid grid-cols-2 gap-3 @3xl:grid-cols-5">
+        <WithInfo name="Alerts to review" className="min-w-0">
         <Hint onClick={() => onView("alerts")} go="Select to list every alert"
           tip={<Tip value={`${alerts} alerts`}>{percent(alerts ? data.counts.caught / alerts : null, 1)} of them are on vulnerable code (precision).</Tip>}
-          className={cn("block space-y-1 rounded-xl bg-card p-4 text-left ring-1 ring-foreground/10 hover:ring-foreground/30", view === "alerts" && "ring-2 ring-foreground")}>
+          className={cn("block size-full space-y-1 rounded-xl bg-card p-4 text-left ring-1 ring-foreground/10 hover:ring-foreground/30", view === "alerts" && "ring-2 ring-foreground")}>
           <span className="block text-xs font-medium text-muted-foreground">Alerts to review</span>
           <span className="block text-2xl font-semibold tabular-nums">{number(alerts)}</span>
           <span className="block text-xs text-muted-foreground">{percent(alerts ? data.counts.caught / alerts : null)} real</span>
         </Hint>
+        </WithInfo>
         {OUTCOMES.map((o) => {
           const whole = o === "caught" || o === "missed" ? vulnerable : secure;
           return (
-            <Hint key={o} onClick={() => onView(o)} go="Select to list them"
+            <WithInfo key={o} name={OUTCOME[o].label} about={OUTCOME[o].help} topic={`outcome-${o}`} className="min-w-0">
+            <Hint onClick={() => onView(o)} go="Select to list them"
               tip={<Tip value={`${data.counts[o]} of ${whole} ${o === "caught" || o === "missed" ? "vulnerable" : "secure"} samples`}>{OUTCOME[o].help}</Tip>}
-              className={cn("block space-y-1 rounded-xl bg-card p-4 text-left ring-1 ring-foreground/10 hover:ring-foreground/30", view === o && "ring-2 ring-foreground")}>
+              className={cn("block size-full space-y-1 rounded-xl bg-card p-4 text-left ring-1 ring-foreground/10 hover:ring-foreground/30", view === o && "ring-2 ring-foreground")}>
               <OutcomeBadge outcome={o} className="text-muted-foreground" />
               <span className="block text-2xl font-semibold tabular-nums">{number(data.counts[o])}</span>
               <span className="block text-xs text-muted-foreground">{percent(whole ? data.counts[o] / whole : null, 1)} of {o === "caught" || o === "missed" ? "vulnerable" : "secure"}</span>
             </Hint>
+            </WithInfo>
           );
         })}
       </div>
@@ -262,12 +267,12 @@ function Queue({ rows, catalog, onOpen }: { rows: DecisionRow[]; catalog: Catalo
   return (
     <div className="@container">
       <div className={cn("hidden gap-3 border-b px-3 pb-2 text-xs font-medium text-muted-foreground @4xl:grid", cols)}>
-        <Hint tip="What happened to the sample under this policy">Outcome</Hint>
-        <Hint tip="Its id, dataset, language and half">Sample</Hint>
-        <Hint tip="The weakness its pair is labelled with">Labelled</Hint>
-        <Hint tip="Categories alerted, and the tier that raised each. Bold: the labelled category">Alerts</Hint>
-        <Hint tip="The highest default severity among its alerts (1 to 10)" className="text-right">Severity</Hint>
-        <Hint tip="The highest tier-1 score of any category" className="text-right">Tier 1</Hint>
+        <Named name="Outcome" about="What happened to the sample under this policy" />
+        <Named name="Sample" about="Its id, dataset, language and half" />
+        <Named name="Labelled" about="The weakness its pair is labelled with" />
+        <Named name="Alerts" about="Categories alerted, and the tier that raised each. Bold: the labelled category" />
+        <Named name="Severity" about="The highest default severity among its alerts (1 to 10)" className="justify-end" />
+        <Named name="Tier 1" about="The highest tier-1 score of any category" className="justify-end" topic="top-tier-1-score" />
       </div>
       <ul className="divide-y">
         {rows.map((r) => (

@@ -1,6 +1,6 @@
 """Builds the parts of the four write-ups that come from data, and copies the shared look into each.
 
-    python3 ops/blogkit/build.py            # charts from results/, blog.css and blog.js into every blog
+    python3 ops/blogkit/build.py            # charts from results/, blog.css, blog.js, docs.css and docs.js into every blog
 
 A chart lives in a blog's index.html between <!--chart:NAME--> and <!--/chart:NAME-->; everything between the two
 markers is replaced on every build, so edit the chart here, not in the page. A chart whose data is missing (the arena
@@ -1252,7 +1252,7 @@ def inject(page: pathlib.Path, charts: dict[str, str]) -> None:
 def main() -> None:
     builders = {"ml": ml_charts, "rt": rt_charts, "sc": sc_charts, "sa": sa_charts}
     for key, folder in BLOGS.items():
-        for asset in ("blog.css", "blog.js"):
+        for asset in ("blog.css", "blog.js", "docs.css", "docs.js"):
             shutil.copyfile(HERE / asset, folder / asset)
         charts = builders[key]()
         if key == "ml":

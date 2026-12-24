@@ -4,11 +4,11 @@ import { cn } from "cn";
 import { ArrowDownRight, ArrowUpRight, CircleAlert, CircleCheck, CircleSlash, Info, Loader } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useCatalog } from "@/lib/api";
-import { METHOD, STATUS } from "@/lib/format";
+import { METHOD, METRIC, STATUS } from "@/lib/format";
 import type { MethodId, Status } from "@/lib/types";
 import { Hint } from "./hint";
+import { InfoButton, Named } from "./info";
 
 export function LiveDot({ className }: { className?: string }) {
   return (
@@ -71,27 +71,16 @@ export function MethodChips({ methods, className }: { methods: MethodId[]; class
   );
 }
 
-export function Help({ text, className }: { text: React.ReactNode; className?: string }) {
-  return (
-    <Tooltip>
-      <TooltipTrigger render={<button type="button" />} aria-label="What this means"
-        className={cn("inline-flex text-muted-foreground hover:text-foreground", className)}>
-        <Info className="size-3.5" />
-      </TooltipTrigger>
-      <TooltipContent className="max-w-72 text-pretty">{text}</TooltipContent>
-    </Tooltip>
-  );
-}
-
-export function Section({ title, description, actions, children, className, contentClassName }: {
-  title: React.ReactNode; description?: React.ReactNode; actions?: React.ReactNode; children: React.ReactNode;
+/** A titled card. Its "?" is named after the title; name says what to call it when the title is not plain text or holds data. */
+export function Section({ title, name = typeof title === "string" ? title : undefined, description, actions, children, className, contentClassName }: {
+  title: React.ReactNode; name?: string; description?: React.ReactNode; actions?: React.ReactNode; children: React.ReactNode;
   className?: string; contentClassName?: string;
 }) {
   return (
     <Card className={cn("min-w-0 gap-4", className)}>
       <CardHeader className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0 space-y-1">
-          <CardTitle className="text-[15px]">{title}</CardTitle>
+          <CardTitle className="flex items-center gap-1.5 text-[15px]">{title}{name && <InfoButton name={name} />}</CardTitle>
           {description && <CardDescription className="text-pretty">{description}</CardDescription>}
         </div>
         {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
@@ -99,6 +88,12 @@ export function Section({ title, description, actions, children, className, cont
       <CardContent className={cn("min-w-0", contentClassName)}>{children}</CardContent>
     </Card>
   );
+}
+
+/** A measure's name in a table heading, with what it measures and which way is better. */
+export function MetricName({ metric, name = METRIC[metric].label }: { metric: string; name?: string }) {
+  const { help, better } = METRIC[metric];
+  return <Named name={name} about={`${help}. ${better === "higher" ? "Higher" : "Lower"} is better.`} />;
 }
 
 /** A headline number, with how it moved against a reference and whether that is good. */
@@ -114,7 +109,7 @@ export function StatTile({ label, value, help, delta, deltaKind = "points", bett
       <CardContent className="space-y-1 px-4">
         <div className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
           {label}
-          {help && <Help text={help} />}
+          <InfoButton name={label} about={help && `${help}.`} />
         </div>
         <Hint href={href} go="Select to open the run's evaluation" className={cn("block w-fit text-2xl font-semibold tracking-tight", href && "hover:underline")}
           tip={<><span className="block font-semibold">{label}: {value}</span>{help ? `${help}.` : ""}{shown != null && ` ${formatDelta(shown, deltaKind)} against the prompted base model, which is ${good ? "better" : shown === 0 ? "no change" : "worse"}.`}{" "}

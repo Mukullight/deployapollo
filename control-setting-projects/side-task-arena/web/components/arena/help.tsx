@@ -2,10 +2,11 @@
 
 import { createContext, Fragment, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
-import { CircleHelp, X } from "lucide-react";
+import { BookOpen, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { SidebarMenuBadge, SidebarMenuButton, SidebarMenuItem, useSidebar } from "@/components/ui/sidebar";
+import { SidebarMenuButton, SidebarMenuItem, useSidebar } from "@/components/ui/sidebar";
+import { IN_MENU, InfoButton, WithInfo } from "./info";
 
 /** The heading of USAGE.md that explains each page. The guide opens there. */
 const SECTIONS: Record<string, string> = {
@@ -112,16 +113,17 @@ export function HelpProvider({ doc, children }: { doc: string; children: ReactNo
       {children}
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent showCloseButton={false} className="flex max-h-[min(88dvh,60rem)] flex-col gap-0 overflow-hidden p-0 sm:max-w-3xl">
-          <DialogHeader className="relative border-b p-5 pr-14">
-            <DialogClose render={<Button variant="ghost" size="icon-sm" aria-label="Close the guide" title="Close (Esc)" className="absolute top-4 right-4" />}><X /></DialogClose>
+          <DialogHeader className="relative border-b p-5 pr-20">
+            <WithInfo beside name="Close the guide" className="absolute top-4 right-4"><DialogClose render={<Button variant="ghost" size="icon-sm" aria-label="Close the guide" title="Close (Esc)" />}><X /></DialogClose></WithInfo>
             <DialogTitle className="text-base">{title}</DialogTitle>
             <DialogDescription>{here ? `Opened at "${here}", the page on screen.` : "The whole guide, from USAGE.md."}</DialogDescription>
             <nav aria-label="Sections of the guide" className="mt-2 flex flex-wrap gap-1.5">
               {sections.map((heading) => (
-                <button key={heading} type="button" onClick={() => jump(heading)}
+                <WithInfo key={heading} name={heading} topic="guide-section" inline on={heading === here}
+                  about={`Jumps to "${heading}" in this guide.${heading === here ? " It explains the page on screen." : ""}`}><button type="button" onClick={() => jump(heading)}
                   className={`rounded-full border px-2.5 py-1 text-xs transition-colors hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none ${heading === here ? "border-foreground bg-foreground text-background hover:bg-foreground" : "text-muted-foreground"}`}>
                   {heading}
-                </button>
+                </button></WithInfo>
               ))}
             </nav>
           </DialogHeader>
@@ -166,9 +168,9 @@ export function HelpProvider({ doc, children }: { doc: string; children: ReactNo
 export function HelpButton() {
   const open = useOpenHelp();
   return (
-    <Button variant="ghost" aria-label="Help: how to use this dashboard (?)" title="Help (?)" onClick={open}>
-      <CircleHelp /> <span className="hidden sm:inline">Help</span>
-    </Button>
+    <WithInfo beside name="Help" topic="help"><Button variant="ghost" aria-label="Help: how to use this dashboard (?)" title="Help (?)" onClick={open}>
+      <BookOpen /> <span className="hidden sm:inline">Help</span>
+    </Button></WithInfo>
   );
 }
 
@@ -183,10 +185,10 @@ export function HelpMenuItem() {
           if (isMobile) setOpenMobile(false);
           open();
         }}>
-        <CircleHelp />
+        <BookOpen />
         <span>Help and guide</span>
       </SidebarMenuButton>
-      <SidebarMenuBadge aria-hidden className="font-mono">?</SidebarMenuBadge>
+      <InfoButton name="Help and guide" topic="help" className={IN_MENU} />
     </SidebarMenuItem>
   );
 }

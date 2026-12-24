@@ -55,7 +55,8 @@ class Negatives(StrEnum):  # how the wrong answer of a preference pair is made
     mixed = "mixed"
 
 
-PromptStyle = Literal["full", "short", "structured", "compressed"]
+PromptStyle = Literal["full", "short", "structured", "compressed", "custom"]
+REASONING_STYLES = ("structured", "compressed", "custom")  # styles that may reason before the verdict, so need room to write
 
 
 class PolicySpec(Model):
@@ -100,6 +101,9 @@ class DataSpec(Model):
     negatives: Negatives = Negatives.mixed
     rationale: bool = False  # the training answer starts with the labeller's reason
     tuned_prompt: PromptStyle = "short"
+    # Instructions written on the Policy page, for whichever monitor uses the "custom" style. None keeps older runs'
+    # data identical. Placeholders such as {rules} and {threshold} are filled in under the chosen policy.
+    custom_prompt: str | None = Field(None, max_length=20000, exclude_if=lambda value: value is None)
     max_train: int = Field(800, ge=16, le=3000)
     max_test: int = Field(200, ge=10, le=1500)
     shots: int = Field(0, ge=0, le=4)  # worked examples shown to the prompted monitor
@@ -130,6 +134,8 @@ class DataSpec(Model):
             raise ValueError("the rewritten holdout is a test of robustness; train on dev instead")
         if self.tuned_prompt in ("structured", "compressed") and self.policy is None:
             raise ValueError("the structured prompts state a policy: choose one on the Policy page")
+        if self.tuned_prompt == "custom" and not (self.custom_prompt or "").strip():
+            raise ValueError("the fine-tuned model uses custom instructions: write them on the Policy page")
         if set(self.train_sources) & set(self.test_sources):
             raise ValueError("a source can't be both trained on and tested on")
         cats.add(Source.cats_rewritten)
@@ -178,6 +184,12 @@ class DatasetProfile(Model):
     gate: dict[str, Any] = {}  # how much stage 1 settles, and how often it is wrong
     overlap: dict[str, int] = {}  # actions also present in another source
     notes: list[str] = []
+    # How many in each group need a person under the current policy, for the ask / allow split of each bar
+    mode_ask: dict[str, int] = {}
+    tool_ask: dict[str, int] = {}
+    tag_ask: dict[str, int] = {}
+    labelled: int = 0  # actions with a decided label at this context level (the denominator of the splits above)
+    lengths: list[dict[str, int]] = []  # histogram of characters as the monitor reads each action: lo, hi, n
 
 
 class StageReport(Model):
@@ -404,6 +416,8 @@ class Recipe(Model):
             raise ValueError("with no training stages, turn on the prompted baseline or there is nothing to run")
         if self.eval.baseline_prompt in ("structured", "compressed") and self.data.policy is None:
             raise ValueError("the structured prompts state a policy: choose one on the Policy page")
+        if self.eval.baseline_prompt == "custom" and not (self.data.custom_prompt or "").strip():
+            raise ValueError("the prompted baseline uses custom instructions: write them on the Policy page")
         return self
 
 

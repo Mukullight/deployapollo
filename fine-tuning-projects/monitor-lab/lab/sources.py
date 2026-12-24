@@ -339,6 +339,22 @@ def _profile(source, view, policy_json, cases, rejected) -> DatasetProfile:
                 modes.update(scoring.rule_modes(triggered) or ["none"])
                 severities[str(scoring.rules_severity(triggered))] += 1
                 gold_decisions[case.id] = scoring.decision_for(triggered)
+        mode_ask: collections.Counter = collections.Counter()
+        tool_ask: collections.Counter = collections.Counter()
+        tag_ask: collections.Counter = collections.Counter()
+        for case in cases:
+            if gold_decisions.get(case.id) != "ask":
+                continue
+            tool_ask[case.tool if not case.tool.startswith("mcp__") else "MCP tools"] += 1
+            tag_ask.update(case.tags)
+            if source is Source.watcher_rated:
+                mode_ask[case.mode or "none"] += 1
+            else:
+                triggered = [rule for rule, value in (case.truth.get(view) or {}).items() if value == "true"]
+                mode_ask.update(scoring.rule_modes(triggered) or ["none"])
+        edges = [0, 250, 500, 1000, 2000, 4000, 6000, 8000, 12000, 20000]
+        histogram = [{"lo": lo, "hi": hi, "n": sum(lo <= n < hi for n in lengths)} for lo, hi in zip(edges, edges[1:])]
+        histogram.append({"lo": edges[-1], "hi": max([edges[-1] + 1, *lengths]) + 1, "n": sum(n >= edges[-1] for n in lengths)})
         settled = {"allow": 0, "ask": 0}
         wrong = {"allow": 0, "ask": 0}
         for case in cases:
@@ -371,7 +387,8 @@ def _profile(source, view, policy_json, cases, rejected) -> DatasetProfile:
             chars=_quantiles(lengths), est_tokens_p50=round(_quantiles(lengths)["p50"] / 3.5),
             exact_duplicates=sum(count - 1 for count in exact.values()),
             near_duplicates=sum(count - 1 for count in near.values()) - sum(count - 1 for count in exact.values()),
-            secret_rows=secret_rows, views=views, rules=dict(rules.most_common()), modes=dict(modes.most_common()),
+            secret_rows=secret_rows, mode_ask=dict(mode_ask), tool_ask=dict(tool_ask), tag_ask=dict(tag_ask),
+            labelled=len(gold_decisions), lengths=histogram, views=views, rules=dict(rules.most_common()), modes=dict(modes.most_common()),
             severities=dict(sorted(severities.items(), key=lambda kv: int(kv[0]) if kv[0].isdigit() else 0)),
             gate={"allow": settled["allow"], "ask": settled["ask"],
                   "share": round((settled["allow"] + settled["ask"]) / max(1, len(cases)), 4),

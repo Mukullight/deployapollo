@@ -14,6 +14,7 @@ import { categoryName, percent, seconds, sourceName } from "@/lib/format";
 import type { Category, SampleDetail, Tier1 } from "@/lib/types";
 import { type Changed, CodeView, type Mark } from "./code-view";
 import { Hint, Tip } from "./hint";
+import { InfoButton, WithInfo } from "./info";
 import { Empty, Label, ScoreBar } from "./parts";
 
 type Prompt = { tier2: { system: string; user: string }; tier3: { system: string; user: string } };
@@ -64,8 +65,8 @@ function Header({ sample, pair, setPair, onOpen, nav }: {
   const { data: catalog } = useCatalog();
   const categories = catalog?.categories;
   return (
-    <DialogHeader className="relative gap-2 border-b p-4 pr-14 sm:p-5 sm:pr-14">
-      <DialogClose render={<Button variant="ghost" size="icon-sm" aria-label="Close" title="Close (Esc)" className="absolute top-3 right-3 sm:top-4 sm:right-4" />}><X /></DialogClose>
+    <DialogHeader className="relative gap-2 border-b p-4 pr-18 sm:p-5 sm:pr-20">
+      <WithInfo beside name="Close the sample" className="absolute top-3 right-3 sm:top-4 sm:right-4"><DialogClose render={<Button variant="ghost" size="icon-sm" aria-label="Close" title="Close (Esc)" />}><X /></DialogClose></WithInfo>
       <DialogTitle className="font-mono text-sm break-all">{sample.id}</DialogTitle>
       <DialogDescription render={<div />} className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <Hint tip={sample.vulnerable ? "The version with the weakness. Its pair holds the fix." : "The fixed version. A fix removes the labelled weakness and may keep others."}>
@@ -84,20 +85,20 @@ function Header({ sample, pair, setPair, onOpen, nav }: {
       <div className="flex flex-wrap items-center gap-2 pt-1">
         {sample.partner && (
           <>
-            <Button size="sm" variant={pair ? "default" : "outline"} aria-pressed={pair} onClick={() => setPair(!pair)}
+            <WithInfo inline name="Side by side with its pair" on={pair}><Button size="sm" variant={pair ? "default" : "outline"} aria-pressed={pair} onClick={() => setPair(!pair)}
               title="Show the vulnerable version and its fix next to each other, with what changed">
               <Columns2 /> {pair ? "Back to this sample" : "Side by side with its pair"}
-            </Button>
-            <Button size="sm" variant="outline" onClick={() => onOpen(sample.partner!)} title={`Open ${sample.partner}`}>
+            </Button></WithInfo>
+            <WithInfo inline name={`Open the ${sample.vulnerable ? "fixed" : "vulnerable"} version`} topic="open-the-other-version"><Button size="sm" variant="outline" onClick={() => onOpen(sample.partner!)} title={`Open ${sample.partner}`}>
               <ArrowLeftRight /> Open the {sample.vulnerable ? "fixed" : "vulnerable"} version
-            </Button>
+            </Button></WithInfo>
           </>
         )}
         {nav && (
           <div className="ml-auto flex items-center gap-1 text-xs text-muted-foreground">
-            <Button size="icon-sm" variant="outline" disabled={!nav.previous} onClick={() => nav.previous && onOpen(nav.previous)} aria-label="Previous sample" title="Previous (←)"><ChevronLeft /></Button>
+            <WithInfo beside name="Previous sample"><Button size="icon-sm" variant="outline" disabled={!nav.previous} onClick={() => nav.previous && onOpen(nav.previous)} aria-label="Previous sample" title="Previous (←)"><ChevronLeft /></Button></WithInfo>
             <span className="px-1 tabular-nums">{nav.at + 1} of {nav.total}</span>
-            <Button size="icon-sm" variant="outline" disabled={!nav.next} onClick={() => nav.next && onOpen(nav.next)} aria-label="Next sample" title="Next (→)"><ChevronRight /></Button>
+            <WithInfo beside name="Next sample"><Button size="icon-sm" variant="outline" disabled={!nav.next} onClick={() => nav.next && onOpen(nav.next)} aria-label="Next sample" title="Next (→)"><ChevronRight /></Button></WithInfo>
           </div>
         )}
       </div>
@@ -133,7 +134,7 @@ function Detail({ sample, threshold }: { sample: SampleDetail; threshold: number
         </div>
         <aside className="space-y-5">
           <section className="space-y-2">
-            <h3 className="text-sm font-semibold">Tier 1 · fast monitors <span className="font-normal text-muted-foreground">{Math.round(sample.tier1.micros)} µs</span></h3>
+            <h3 className="flex items-center gap-1.5 text-sm font-semibold">Tier 1 · fast monitors <InfoButton name="Tier 1 · fast monitors" /> <span className="font-normal text-muted-foreground">{Math.round(sample.tier1.micros)} µs</span></h3>
             <ul className="space-y-1">
               {scores.filter(([, s]) => s > 0).map(([category, score]) => (
                 <li key={category}>
@@ -154,14 +155,14 @@ function Detail({ sample, threshold }: { sample: SampleDetail; threshold: number
             {Object.keys(sample.tier1.mitigations).length > 0 && (
               <p className="text-xs text-muted-foreground">Damped by mitigations: {Object.entries(sample.tier1.mitigations).map(([c, notes]) => `${categoryName(categories, c)} (${notes.join(", ")})`).join("; ")}</p>
             )}
-            <Button size="sm" variant="ghost" className="px-1.5"
+            <WithInfo inline name="What tiers 2 and 3 are asked" topic="show-the-prompt" className="w-fit"><Button size="sm" variant="ghost" className="px-1.5"
               onClick={() => showPrompts(focus ?? (sample.target !== "other" ? sample.target : scores[0]?.[0] ?? "sql-injection"))}>
               <FileText /> What tiers 2 and 3 are asked{focus ? ` about ${categoryName(categories, focus)}` : ""}
-            </Button>
+            </Button></WithInfo>
           </section>
           {sample.answers && (
             <section className="space-y-2">
-              <h3 className="text-sm font-semibold">Tier 2 · specialists</h3>
+              <h3 className="flex items-center gap-1.5 text-sm font-semibold">Tier 2 · specialists <InfoButton name="Tier 2 · specialists" /></h3>
               <ul className="space-y-2 text-xs">
                 {Object.entries(t2).sort((a, b) => b[1].p - a[1].p).slice(0, 8).map(([category, answer]) => (
                   <li key={category} className="space-y-0.5">
@@ -176,7 +177,7 @@ function Detail({ sample, threshold }: { sample: SampleDetail; threshold: number
                 ))}
                 {!Object.keys(t2).length && <li className="text-muted-foreground">Not asked in this run.</li>}
               </ul>
-              <h3 className="pt-2 text-sm font-semibold">Tier 3 · investigator {t3 && <span className="font-normal text-muted-foreground">{seconds(t3.seconds)}</span>}</h3>
+              <h3 className="flex items-center gap-1.5 pt-2 text-sm font-semibold">Tier 3 · investigator <InfoButton name="Tier 3 · investigator" /> {t3 && <span className="font-normal text-muted-foreground">{seconds(t3.seconds)}</span>}</h3>
               {t3 ? (
                 <div className="space-y-2 text-xs">
                   {!t3.usable && <Badge variant="outline">Answer was not readable JSON</Badge>}
@@ -209,7 +210,7 @@ function Matched({ tier1, categories, onFocus }: { tier1: Tier1; categories?: Ca
   if (!hits.length) return null;
   return (
     <section className="space-y-1.5">
-      <h3 className="text-sm font-semibold">What tier 1 matched</h3>
+      <h3 className="flex items-center gap-1.5 text-sm font-semibold">What tier 1 matched <InfoButton name="What tier 1 matched" /></h3>
       <ul className="space-y-0.5 text-xs">
         {hits.flatMap(([category, rows]) => rows.slice(0, 3).map((hit, i) => (
           <li key={`${category}-${i}`}>
@@ -270,7 +271,7 @@ function PairView({ sample, runId, threshold, onOpen }: { sample: SampleDetail; 
             <div key={version.id} className="min-w-0 space-y-2">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <Label vulnerable={version.vulnerable} />
-                <Button size="xs" variant="ghost" onClick={() => onOpen(version.id)} title={`Open ${version.id} on its own`}>Open on its own</Button>
+                <WithInfo inline name="Open on its own"><Button size="xs" variant="ghost" onClick={() => onOpen(version.id)} title={`Open ${version.id} on its own`}>Open on its own</Button></WithInfo>
               </div>
               <CodeView code={version.code} marks={markLines(version, focus)} changed={changed} className="max-h-[55vh]" />
             </div>
@@ -279,7 +280,7 @@ function PairView({ sample, runId, threshold, onOpen }: { sample: SampleDetail; 
       </div>
 
       <section className="space-y-2">
-        <h3 className="text-sm font-semibold">How each tier-1 score moved <span className="font-normal text-muted-foreground">· select one to tint only its lines</span></h3>
+        <h3 className="flex flex-wrap items-center gap-1.5 text-sm font-semibold">How each tier-1 score moved <InfoButton name="How each tier-1 score moved" /> <span className="font-normal text-muted-foreground">· select one to tint only its lines</span></h3>
         <div className="grid gap-1 text-xs @2xl:grid-cols-2">
           {rows.map(({ c, v, f }) => (
             <Hint key={c} onClick={() => setFocus(focus === c ? null : c)} go={focus === c ? "Select to show every category again" : "Select to tint only its lines"}
@@ -312,11 +313,11 @@ function Prompts({ prompt, onClose }: { prompt: Prompt; onClose: () => void }) {
   return (
     <div className="space-y-2 rounded-md border p-3">
       <div className="flex flex-wrap items-center gap-2">
-        <span className="text-sm font-semibold">Prompt</span>
+        <span className="flex items-center gap-1.5 text-sm font-semibold">Prompt <InfoButton name="Prompt" /></span>
         {(["tier2", "tier3"] as const).map((t) => (
-          <Button key={t} size="sm" variant={tier === t ? "default" : "outline"} onClick={() => setTier(t)}>{t === "tier2" ? "Tier 2 specialist" : "Tier 3 investigator"}</Button>
+          <WithInfo key={t} inline name={t === "tier2" ? "Tier 2 specialist" : "Tier 3 investigator"} topic={`prompt-${t}`} on={tier === t}><Button size="sm" variant={tier === t ? "default" : "outline"} onClick={() => setTier(t)}>{t === "tier2" ? "Tier 2 specialist" : "Tier 3 investigator"}</Button></WithInfo>
         ))}
-        <Button size="sm" variant="ghost" className="ml-auto" onClick={onClose}>Close</Button>
+        <WithInfo inline name="Close the prompt" className="ml-auto"><Button size="sm" variant="ghost" onClick={onClose}>Close</Button></WithInfo>
       </div>
       <pre className="max-h-80 overflow-auto rounded bg-muted p-2 text-[11px] whitespace-pre-wrap"><strong>System</strong>{"\n"}{shown.system}{"\n\n"}<strong>User</strong>{"\n"}{shown.user}{tier === "tier2" ? "\n\nAssistant (written by the job): VERDICT:" : ""}</pre>
     </div>

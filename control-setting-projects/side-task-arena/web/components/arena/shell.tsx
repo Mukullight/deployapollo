@@ -14,6 +14,7 @@ import { shortModel, when } from "@/lib/format";
 import { PAGES, TITLES } from "@/lib/pages";
 import { HelpButton, HelpMenuItem } from "./help";
 import { Hint } from "./hint";
+import { IN_MENU, InfoButton, topicId, WithInfo } from "./info";
 
 const GROUPS = [...new Set(PAGES.map((p) => p.group))];
 
@@ -46,6 +47,7 @@ export function AppSidebar() {
                       <Icon />
                       <span>{label}</span>
                     </SidebarMenuButton>
+                    <InfoButton name={label} topic={href === "/" ? "menu-overview" : `menu-${href.slice(1)}`} className={IN_MENU} />
                   </SidebarMenuItem>
                 ))}
               </SidebarMenu>
@@ -82,24 +84,25 @@ export function TopBar() {
   return (
     <header className="sticky top-0 z-20 border-b bg-card/95 backdrop-blur">
       <div className="flex min-h-14 items-center gap-2 px-3 py-2 sm:gap-3 sm:px-4 lg:px-6">
-        <SidebarTrigger title="Show or hide the sidebar" />
+        <WithInfo beside name="Show or hide the menu"><SidebarTrigger title="Show or hide the sidebar" /></WithInfo>
         {about ? <Hint tip={about} side="bottom" className="min-w-0"><h1 className="truncate text-base font-semibold">{title}</h1></Hint>
           : <h1 className="truncate text-base font-semibold">{title}</h1>}
+        <InfoButton name={title} about={about} topic={`page-${topicId(title)}`} />
         <div className="ml-auto flex items-center gap-1.5 sm:gap-2">
           {run && (
-            <Hint href="/runs" side="bottom" go="Select to pick another run"
+            <WithInfo beside name="Run on show" className="hidden lg:inline-flex"><Hint href="/runs" side="bottom" go="Select to pick another run"
               tip={`${run.run_id}: ${run.summary_text}. Published ${when(run.published_at)}.`}
               className="hidden max-w-80 items-center gap-2 rounded-full border px-3 py-1 text-xs hover:bg-muted lg:flex">
               <span className="font-medium whitespace-nowrap">{picked === "latest" ? "Latest run" : "Run"}</span>
               <span className="truncate text-muted-foreground">{shortModel(run.config.model)} · {when(run.published_at)}</span>
-            </Hint>
+            </Hint></WithInfo>
           )}
           <HelpButton />
-          <Button variant="ghost" size="icon" aria-label="Switch light or dark" title={`Switch to ${resolvedTheme === "dark" ? "light" : "dark"} mode`}
+          <WithInfo beside name="Light or dark"><Button variant="ghost" size="icon" aria-label="Switch light or dark" title={`Switch to ${resolvedTheme === "dark" ? "light" : "dark"} mode`}
             onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}>
             <Sun className="hidden dark:block" />
             <Moon className="dark:hidden" />
-          </Button>
+          </Button></WithInfo>
         </div>
       </div>
     </header>

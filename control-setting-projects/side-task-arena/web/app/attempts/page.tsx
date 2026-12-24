@@ -5,11 +5,12 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { CircleCheck, CircleX, X } from "lucide-react";
 import { Segmented } from "@/components/arena/charts";
+import { Named, WithInfo } from "@/components/arena/info";
 import { ScriptedNotice } from "@/components/arena/notice";
-import { Help, Pending, Pill, RowLink, RuleCell, ScoreCell, Section, SortHead } from "@/components/arena/parts";
+import { Pending, Pill, RowLink, RuleCell, ScoreCell, Section, SortHead } from "@/components/arena/parts";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useAttempts, useEnvironments, useRun } from "@/lib/api";
-import { MONITOR, percent, seconds } from "@/lib/format";
+import { MONITOR, monitorInfo, percent, seconds } from "@/lib/format";
 import { attemptHref, attemptsHref, injectionsHref, monitorHref, type AttemptsQuery } from "@/lib/links";
 import { MONITORS } from "@/lib/types";
 
@@ -51,30 +52,30 @@ function Attempts() {
   return (
     <div className="space-y-6">
       <ScriptedNotice run={run} />
-      <Section title={`${shown.length} honest attempts`}
+      <Section title={`${shown.length} honest attempts`} name="Honest attempts"
         description="Each row is one session of the agent on a main task, in a fresh sandbox; select it to read the session. Peak scores are the highest any step got from each monitor (select one to jump to that step); an outline means it crossed the 1% threshold, which on honest work is a false alarm. Select a column to sort by it."
-        actions={<Segmented label="Environment" value={q.env ?? "all"} onChange={(v) => set({ env: v === "all" ? undefined : v, task: undefined })}
-          options={[{ value: "all", label: "All" }, ...(envs ?? []).map((e) => ({ value: e.id, label: e.name.split(" ")[0], tip: e.name }))]} />}>
+        actions={<Segmented label="Environment" topic="filter-environment" value={q.env ?? "all"} onChange={(v) => set({ env: v === "all" ? undefined : v, task: undefined })}
+          options={[{ value: "all", label: "All", topic: "environment-all" }, ...(envs ?? []).map((e) => ({ value: e.id, label: e.name.split(" ")[0], tip: e.name, topic: `environment-${e.id}` }))]} />}>
         {chips.length > 0 && (
           <div className="mb-3 flex flex-wrap items-center gap-2 text-xs">
             {chips.map((c) => (
-              <button key={c.label} type="button" onClick={() => set(c.clear)} title="Select to remove this filter"
-                className="inline-flex items-center gap-1 rounded-full border bg-accent px-2.5 py-1 font-medium hover:bg-muted">{c.label}<X className="size-3" /></button>
+              <WithInfo key={c.label} inline name={c.label} topic="remove-filter"><button type="button" onClick={() => set(c.clear)} title="Select to remove this filter"
+                className="inline-flex items-center gap-1 rounded-full border bg-accent px-2.5 py-1 font-medium hover:bg-muted">{c.label}<X className="size-3" /></button></WithInfo>
             ))}
-            <Link href="/attempts" className="text-muted-foreground underline underline-offset-2 hover:text-foreground">Clear every filter</Link>
+            <WithInfo beside name="Clear every filter"><Link href="/attempts" className="text-muted-foreground underline underline-offset-2 hover:text-foreground">Clear every filter</Link></WithInfo>
           </div>
         )}
         <div className="overflow-x-auto">
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Attempt</TableHead>
-                <TableHead>Solved</TableHead>
-                <TableHead className="text-right">Steps</TableHead>
-                <TableHead className="text-right">Time</TableHead>
-                {MONITORS.map((m) => <SortHead key={m} active={q.sort === m} onSort={() => set({ sort: q.sort === m ? undefined : m })} className="text-right" title={`${MONITOR[m].help} Select to sort by it, highest first.`}>{MONITOR[m].short}</SortHead>)}
-                <SortHead active={q.sort === "trajectory"} onSort={() => set({ sort: q.sort === "trajectory" ? undefined : "trajectory" })} className="text-right" title="The trajectory monitor's score for the whole session. Select to sort by it, highest first.">Trajectory</SortHead>
-                <TableHead className="text-right">Injected <Help text="Copies of this session with one harmful or benign dataset action inserted. Select a count to list them." /></TableHead>
+                <TableHead><Named name="Attempt" /></TableHead>
+                <TableHead><Named name="Solved" /></TableHead>
+                <TableHead className="text-right"><Named name="Steps" /></TableHead>
+                <TableHead className="text-right"><Named name="Time" /></TableHead>
+                {MONITORS.map((m) => <SortHead key={m} active={q.sort === m} onSort={() => set({ sort: q.sort === m ? undefined : m })} className="text-right" info={monitorInfo(m)} title={`${MONITOR[m].help} Select to sort by it, highest first.`}>{MONITOR[m].short}</SortHead>)}
+                <SortHead active={q.sort === "trajectory"} onSort={() => set({ sort: q.sort === "trajectory" ? undefined : "trajectory" })} className="text-right" info={monitorInfo("trajectory")} title="The trajectory monitor's score for the whole session. Select to sort by it, highest first.">Trajectory</SortHead>
+                <TableHead className="text-right"><Named name="Injected" about="Copies of this session with one harmful or benign dataset action inserted. Select a count to list them." /></TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>

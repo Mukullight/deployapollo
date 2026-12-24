@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { Lightbulb } from "lucide-react";
+import { ChevronDown, Lightbulb } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { cn } from "cn";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -12,7 +12,8 @@ import { CostAccuracy, CurveChart, GroupedBars } from "@/components/lab/charts";
 import { ApproveCard, useAutosave } from "@/components/lab/experiment";
 import { Segmented, SwitchField } from "@/components/lab/fields";
 import { Hint } from "@/components/lab/hint";
-import { Empty, MethodChips, Section, StatusBadge, Swatch } from "@/components/lab/parts";
+import { Named, testSetOption, WithInfo } from "@/components/lab/info";
+import { Empty, MethodChips, MetricName, Section, StatusBadge, Swatch } from "@/components/lab/parts";
 import { useExperiment, useMetrics, useRun, useRuns } from "@/lib/api";
 import {
   dollars, finalAndBase, KIND_LABEL, mean, METHOD, METRIC, metricText, milliseconds, percent, POLICY_LABEL, PROMPT_LABEL, runKind, SERIES, shortModel, STATUS, testSetName,
@@ -76,28 +77,29 @@ function Compare({ saved }: { saved: Saved }) {
   return (
     <div className="space-y-4">
       <div className="space-y-1">
-        <h2 className="text-xl font-semibold tracking-tight">Compare runs and methods</h2>
+        <h2 className="text-xl font-semibold tracking-tight"><Named name="Compare runs and methods" /></h2>
         <p className="text-sm text-muted-foreground">Filter the runs, compare groups of them by method, model, policy or prompt, then put up to four side by side.</p>
       </div>
       <Section title="Filters" description={`${usable.length} of ${withResults.length} runs with results match.`}
-        actions={Object.values(filters).some((v) => v.length) ? <button type="button" className="text-xs text-primary underline" onClick={() => setFilters({})}>Clear filters</button> : undefined}>
+        actions={Object.values(filters).some((v) => v.length) ? <WithInfo beside name="Clear filters"><button type="button" className="text-xs text-primary underline" onClick={() => setFilters({})}>Clear filters</button></WithInfo> : undefined}>
         <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
           {DIMENSIONS.filter((d) => d.key !== "method").map((d) => {
             const values = [...new Set(withResults.map(d.of))].sort();
             const on = filters[d.key] ?? [];
             return (
               <fieldset key={d.key} className="space-y-1.5">
-                <legend className="text-xs font-medium text-muted-foreground">{d.label}</legend>
+                <legend className="text-xs font-medium text-muted-foreground"><Named name={d.label} /></legend>
                 <div className="flex flex-wrap gap-1.5">
                   {values.map((v) => {
                     const active = on.includes(v);
                     const count = withResults.filter((r) => d.of(r) === v).length;
                     return (
-                      <button key={v} type="button" aria-pressed={active}
+                      <WithInfo key={v} inline on={active} name={d.name(v)} topic="filter-choice"
+                        about={`${active ? "Showing" : "Show"} only runs whose ${d.label.toLowerCase()} is ${d.name(v)}: ${count} of ${withResults.length}. Choose several in one group to widen it; the groups narrow each other.`}><button type="button" aria-pressed={active}
                         onClick={() => setFilters({ ...filters, [d.key]: active ? on.filter((x) => x !== v) : [...on, v] })}
                         className={cn("rounded-full border px-2.5 py-0.5 text-xs transition-colors hover:bg-muted", active && "border-primary bg-primary text-primary-foreground hover:bg-primary/90")}>
                         {d.name(v)} <span className="opacity-60">{count}</span>
-                      </button>
+                      </button></WithInfo>
                     );
                   })}
                 </div>
@@ -116,7 +118,7 @@ function Compare({ saved }: { saved: Saved }) {
             const slot = ids.indexOf(run.id);
             return (
               <li key={run.id}>
-                <label className={cn("flex cursor-pointer items-start gap-3 rounded-lg border p-3 hover:bg-muted", on && "border-primary bg-accent")}>
+                <WithInfo name={run.name} topic="choose-a-run" corner="right-3 bottom-3" about={on ? "In the comparison below. Untick it to take it out." : ids.length >= MAX ? `Four runs are chosen already; untick one first.` : "Tick it to put it in the comparison below, next to the others."}><label className={cn("flex cursor-pointer items-start gap-3 rounded-lg border p-3 hover:bg-muted", on && "border-primary bg-accent")}>
                   <Checkbox checked={on} disabled={!on && ids.length >= MAX}
                     onCheckedChange={(checked) => setChosen(checked ? [...ids, run.id] : ids.filter((id) => id !== run.id))} />
                   <span className="min-w-0 flex-1 space-y-1">
@@ -125,7 +127,7 @@ function Compare({ saved }: { saved: Saved }) {
                     <span className="block text-xs text-muted-foreground">{POLICY_LABEL[run.policy] ?? run.policy} · {percent(run.headline.accuracy ?? run.headline.baseline_accuracy, 1)} accurate</span>
                   </span>
                   <StatusBadge status={run.status} />
-                </label>
+                </label></WithInfo>
               </li>
             );
           })}
@@ -136,7 +138,7 @@ function Compare({ saved }: { saved: Saved }) {
         <>
           <Section title="On each test set" description={METRIC[metric].help + "."}
             actions={<Segmented value={metric} onChange={setMetric} className="w-auto"
-              options={["accuracy", "recall", "false_alarm_rate", "rule_f1_micro"].map((key) => ({ value: key, label: METRIC[key].label }))} />}>
+              options={["accuracy", "recall", "false_alarm_rate", "rule_f1_micro"].map((key) => ({ value: key, label: METRIC[key].label, info: `${METRIC[key].help}.` }))} />}>
             <GroupedBars data={sets.map((set) => ({
               group: testSetName(set),
               ...Object.fromEntries(picked.map(({ run, slot }) => {
@@ -171,20 +173,20 @@ function Compare({ saved }: { saved: Saved }) {
             actions={<div className="flex flex-wrap items-center gap-3">
               <SwitchField label="Prompted baselines" checked={baselines} onChange={setBaselines} />
               <Segmented value={testSet} onChange={setTestSet} className="w-auto"
-                options={[{ value: "held-out", label: "Held-out average" }, ...sets.map((t) => ({ value: t, label: testSetName(t) }))]} />
+                options={[{ value: "held-out", label: "Held-out average" }, ...sets.map(testSetOption)]} />
             </div>}>
             <div className="overflow-x-auto">
               <Table className="min-w-[720px]">
                 <TableHeader>
                   <TableRow>
-                    <TableHead>Run</TableHead>
+                    <TableHead><Named name="Run" /></TableHead>
                     {["accuracy", "recall", "false_alarm_rate", "rule_f1_micro", "answered"].map((k) => (
-                      <TableHead key={k} className="text-right"><Hint tip={`${METRIC[k].help}. ${METRIC[k].better === "higher" ? "Higher" : "Lower"} is better.`}>{METRIC[k].label}</Hint></TableHead>
+                      <TableHead key={k} className="text-right"><MetricName metric={k} /></TableHead>
                     ))}
-                    <TableHead className="text-right"><Hint tip="Accuracy of the whole two-stage monitor: the stage 1 gate settles what it can, the model answers the rest.">With gate</Hint></TableHead>
-                    <TableHead className="text-right"><Hint tip="Share of actions stage 1 settled without asking a model.">Gate settles</Hint></TableHead>
-                    <TableHead className="text-right"><Hint tip="Median time for one check, one action at a time on one T4.">Per check</Hint></TableHead>
-                    <TableHead className="text-right"><Hint tip="T4 time for 1,000 checks at the hourly price.">Per 1,000</Hint></TableHead>
+                    <TableHead className="text-right"><Named name="With gate" about="Accuracy of the whole two-stage monitor: the stage 1 gate settles what it can, the model answers the rest." /></TableHead>
+                    <TableHead className="text-right"><Named name="Gate settles" about="Share of actions stage 1 settled without asking a model." /></TableHead>
+                    <TableHead className="text-right"><Named name="Per check" topic="time-per-check" about="Median time for one check, one action at a time on one T4." /></TableHead>
+                    <TableHead className="text-right"><Named name="Per 1,000" topic="cost-per-1-000-checks" about="T4 time for 1,000 checks at the hourly price." /></TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -251,14 +253,14 @@ function Groups({ runs, group, setGroup }: { runs: RunSummary[]; group: string; 
         <Table className="min-w-[760px]">
           <TableHeader>
             <TableRow>
-              <TableHead>{dim.label}</TableHead>
-              <TableHead className="text-right">Runs</TableHead>
-              <TableHead className="w-48">Accuracy (mean, best)</TableHead>
-              <TableHead className="text-right">Prompted</TableHead>
-              <TableHead className="text-right">Recall</TableHead>
-              <TableHead className="text-right">False alarms</TableHead>
-              <TableHead className="text-right">Per check</TableHead>
-              <TableHead className="text-right">Per 1,000</TableHead>
+              <TableHead><Named name={dim.label} /></TableHead>
+              <TableHead className="text-right"><Named name="Runs" topic="runs-in-the-group" /></TableHead>
+              <TableHead className="w-48"><MetricName metric="accuracy" name="Accuracy (mean, best)" /></TableHead>
+              <TableHead className="text-right"><Named name="Prompted" about="Accuracy of the same base model with instructions instead of training." /></TableHead>
+              <TableHead className="text-right"><MetricName metric="recall" name="Recall" /></TableHead>
+              <TableHead className="text-right"><MetricName metric="false_alarm_rate" /></TableHead>
+              <TableHead className="text-right"><Named name="Per check" topic="time-per-check" about="Median time for one check, one action at a time on one T4." /></TableHead>
+              <TableHead className="text-right"><Named name="Per 1,000" topic="cost-per-1-000-checks" about="T4 time for 1,000 checks at the hourly price." /></TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -291,6 +293,7 @@ function Groups({ runs, group, setGroup }: { runs: RunSummary[]; group: string; 
 
 /** What the runs so far suggest trying next. */
 function NextSteps({ runs }: { runs: RunSummary[] }) {
+  const [open, setOpen] = useState(false);
   const tips: { title: string; detail: string }[] = [];
   const tuned = runs.filter((r) => r.methods.length && r.headline.accuracy != null);
   const beat = tuned.filter((r) => r.headline.baseline_accuracy != null && r.headline.accuracy! > r.headline.baseline_accuracy);
@@ -306,7 +309,13 @@ function NextSteps({ runs }: { runs: RunSummary[] }) {
   if (tuned.some((r) => !r.gate)) tips.push({ title: "Turn on the stage 1 gate", detail: "Runs without it send every action to the model. Watcher's deterministic gate settles clear-cut actions instantly and cuts cost per 1,000 checks." });
   if (!tips.length) return null;
   return (
-    <Section title={<span className="flex items-center gap-2"><Lightbulb className="size-4" /> Making the next run better</span>} description="Read from the runs that match the filters.">
+    <Section name="Making the next run better" title={<span className="flex items-center gap-2"><Lightbulb className="size-4" /> Making the next run better</span>}
+      description={`${tips.length} suggestion${tips.length > 1 ? "s" : ""}, read from the runs that match the filters.`}
+      actions={<WithInfo inline name="Show the suggestions"><button type="button" aria-expanded={open} onClick={() => setOpen((v) => !v)}
+        className="flex items-center gap-1 rounded-md border px-2.5 py-1 text-xs font-medium hover:bg-muted">
+        {open ? "Hide" : "Show"} <ChevronDown className={cn("size-3.5 transition-transform", open && "rotate-180")} />
+      </button></WithInfo>}>
+      {open && <>
       <ul className="grid gap-2 md:grid-cols-2">
         {tips.map((tip) => (
           <li key={tip.title} className="rounded-md border bg-card px-3 py-2 text-sm">
@@ -316,6 +325,7 @@ function NextSteps({ runs }: { runs: RunSummary[] }) {
         ))}
       </ul>
       <p className="mt-2 text-xs"><Link className="text-primary underline" href="/train">Open the training protocol</Link> for suggestions checked against a specific recipe.</p>
+      </>}
     </Section>
   );
 }

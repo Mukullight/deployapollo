@@ -5,27 +5,29 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <script>try{var t=localStorage.getItem("blog-theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script>
-<title>Security cascade: cheap monitors first, for code that coding agents write</title>
+<title>Hierarchical monitoring for AI safety · Security cascade</title>
 <meta name="description" content="A three-tier monitor for security weaknesses in agent-written code: sixteen pattern monitors on the CPU, a small code model for each flag, and a bigger one only when unsure. What tier 1 catches on 1,314 test files, where it fails, and how the cascade is built.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="blog.css">
+<style>a.card{display:block;color:inherit;text-decoration:none}a.card:hover{border-color:var(--ink3);transform:translateY(-2px)}a.card h4{color:var(--ink)}.hero .dek+.dek{margin-top:14px}</style>
 </head>
 <body id="top">
 <header class="top"><div class="in">
- <a class="mark" href="#top"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#141414"/><path d="M7 10h18M10 16h12M13 22h6" fill="none" stroke="#17cfb9" stroke-width="3" stroke-linecap="round"/></svg><span>Security cascade<small>a hierarchical-monitoring project</small></span></a>
- <nav><a href="#results">Results</a><a href="#wrong">Where it fails</a><a href="#built">How it's built</a><a href="#pages">The dashboard</a><a class="live" href="https://security-cascade.vercel.app/">Live dashboard</a></nav>
+ <a class="mark" href="#top"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#141414"/><path d="M7 10h18M10 16h12M13 22h6" fill="none" stroke="#17cfb9" stroke-width="3" stroke-linecap="round"/></svg><span>Security cascade<small>Hierarchical monitoring for AI safety</small></span></a>
+ <nav><a href="#results">Results</a><a href="#wrong">Where it fails</a><a href="#built">How it's built</a><a href="overview.html">Docs</a><a class="live" href="https://security-cascade.vercel.app/">Live dashboard</a></nav>
  <div class="progress"></div>
 </div></header>
 
 <div class="hero">
  <div>
   <p class="kicker"><i></i>Write-up · Security cascade</p>
-  <h1>Cheap monitors first: a three-tier security cascade for code that coding agents write</h1>
+  <h1>Hierarchical monitoring for AI safety</h1>
+  <p class="dek"><em>Hierarchical monitoring for coding-agent security:</em> catalogue common security failure modes (hardcoded credentials, SQL injection, insecure API calls), build specialised monitors for each, then a hierarchy where fast first-pass monitors flag code for deeper investigation by more sophisticated ones.</p>
   <p class="dek">Reading every file an agent writes with a big model is slow and expensive. So the cascade starts with sixteen pattern monitors that cost under a millisecond, asks a small code model about each thing they flag, and only calls a bigger model when the small one can't decide. The first tier is built and measured. It catches two-thirds of vulnerable files and flags far too many of their fixes, which is exactly what the next two tiers are for.</p>
   <p class="byline"><span>22 December 2026</span><span>detector version 3786502335b7</span><span>about 20 minutes to read</span></p>
-  <div class="cta"><a class="btn" href="https://security-cascade.vercel.app/">Open the dashboard</a><a class="btn ghost" href="https://github.com/Mukullight/deployapollo/tree/main/hierarchical-projects/security-cascade">Source and README</a></div>
+  <div class="cta"><a class="btn" href="https://security-cascade.vercel.app/">Open the dashboard</a><a class="btn ghost" href="overview.html">Read the docs</a><a class="btn ghost" href="https://github.com/Mukullight/deployapollo/tree/main/hierarchical-projects/security-cascade">Source and README</a></div>
  </div>
  <a class="zoom shot" href="img/sc-overview.png"><div class="bar"><i></i><i></i><i></i><span>security-cascade.vercel.app</span></div><img src="img/sc-overview.png" alt="Security cascade overview: the three tiers, the saved policy's numbers on the test half, and the funnel." width="1440" height="1000"></a>
 </div>
@@ -40,15 +42,14 @@
  <a href="#policy"><span>05</span>The policy</a>
  <a href="#walk"><span>06</span>One SQL injection</a>
  <a href="#built"><span>07</span>How it's built</a>
- <a href="#pages"><span>08</span>The dashboard</a>
- <a href="#controls"><span>09</span>Every control</a>
- <a href="#features"><span>10</span>Features</a>
- <a href="#limits"><span>11</span>Limits and next</a>
+ <a href="#pages"><span>08</span>The dashboard docs</a>
+ <a href="#features"><span>09</span>Features</a>
+ <a href="#limits"><span>10</span>Limits and next</a>
 </nav>
 <article>
-<nav class="chips-nav" aria-label="Sections"><a href="#short">In short</a><a href="#catalog">Catalog</a><a href="#results">Results</a><a href="#wrong">Where it fails</a><a href="#walk">Walkthrough</a><a href="#built">How it's built</a><a href="#pages">Dashboard</a><a href="#limits">Limits</a></nav>
+<nav class="chips-nav" aria-label="Sections"><a href="#short">In short</a><a href="#catalog">Catalog</a><a href="#results">Results</a><a href="#wrong">Where it fails</a><a href="#walk">Walkthrough</a><a href="#built">How it's built</a><a href="#pages">Docs</a><a href="#limits">Limits</a></nav>
 
-<div class="callout warn"><b>Read this before any number.</b> This is my own project, not Apollo Research's, and they have not endorsed it. The failure-mode catalog, its severities and the tier-1 patterns were written by Claude and have not been checked by a security reviewer. Only tier 1 has been measured. No Kaggle run of tiers 2 and 3 has finished yet, so every number about them here is a design value or a guess, and is marked <span class="pill wait">not run yet</span>.</div>
+<div class="callout"><b>Live or recorded.</b> The dashboard has a live backend that launches runs on Kaggle GPUs, but it cannot stay connected all the time: free GPU hours are limited, and the control plane runs on my laptop. So the deployed <a href="https://security-cascade.vercel.app/">Vercel app</a> shows earlier runs from saved JSON; nothing on it starts a job. To run experiments yourself, clone the repository, add your own Kaggle API key and the environment variables listed in <a href="overview.html#replicate">Run the experiments yourself</a>, and start it locally. Tier 1 runs on the CPU and is fully measured; no run of tiers 2 and 3 has finished yet, so their numbers are designs until the first sweep. The catalog and patterns were written by Claude and have not been checked by a security reviewer.</div>
 
 <section class="short rv" id="short">
  <h2><span class="n">In short</span>What happened</h2>
@@ -363,60 +364,24 @@ VERDICT: YES or NO / LINE: … / REASON: …</div></li>
 </section>
 
 <section id="pages">
-<h2><span class="n">08 · The dashboard</span>Every page, and what it is for</h2>
-<p>The sidebar groups pages into <em>Know the weaknesses</em>, <em>Tier 1 monitors</em>, <em>The cascade</em> and <em>Kaggle</em>. The top bar holds Search (<kbd>Ctrl K</kbd>), Help (<kbd>?</kbd>) and the light and dark switch. Hover anything for what it shows; anything that leads somewhere opens on a click.</p>
-<div class="gallery" data-tabs>
- <div class="tabs" role="tablist"><button data-tab="ov">Overview</button><button data-tab="ca">Failure modes</button><button data-tab="da">Data</button><button data-tab="cv">Coverage</button><button data-tab="mo">Monitor tuning</button><button data-tab="de">Cascade designer</button><button data-tab="al">Alert queue</button><button data-tab="cp">Compare</button><button data-tab="ru">Runs</button><button data-tab="nr">New run</button></div>
- <div class="pane" data-pane="ov"><a class="zoom shot" href="img/sc-overview.png"><img src="img/sc-overview.png" alt="Overview" loading="lazy" width="1440" height="1000"></a><div><h4>Overview</h4><span class="route">/</span><ul><li>The three tiers: what each does, where it runs, roughly what it costs.</li><li>The saved policy on the test half: caught, right category, false alarms, pairs told apart, reach tier 3, GPU cost per 1,000.</li><li>The funnel from all samples to alerts.</li></ul></div></div>
- <div class="pane" data-pane="ca" hidden><a class="zoom shot" href="img/sc-catalog.png"><img src="img/sc-catalog.png" alt="Failure modes" loading="lazy" width="1440" height="1000"></a><div><h4>Failure modes</h4><span class="route">/catalog</span><ul><li>A scoreboard per category: CWEs, severity, signals, vulnerable samples, share flagged, share of fixes flagged.</li><li>Select a row to read the category in full, with every signal's weight and note.</li></ul></div></div>
- <div class="pane" data-pane="da" hidden><a class="zoom shot" href="img/sc-data.png"><img src="img/sc-data.png" alt="Data" loading="lazy" width="1440" height="1000"></a><div><h4>Data</h4><span class="route">/data</span><ul><li>Filter by dataset, weakness, vulnerable or fixed, language, half and tier-1 flag, plus a code search; all kept in the address.</li><li>A sample opens with tier 1's evidence tinted, every score, and the tier-2 prompts; side by side with its pair.</li></ul></div></div>
- <div class="pane" data-pane="cv" hidden><a class="zoom shot" href="img/sc-coverage.png"><img src="img/sc-coverage.png" alt="Coverage" loading="lazy" width="1440" height="1000"></a><div><h4>Coverage</h4><span class="route">/coverage</span><ul><li>Right category, only other categories, or nothing flagged.</li><li>A heatmap of labelled weakness against categories flagged, and each monitor in each language.</li></ul></div></div>
- <div class="pane" data-pane="mo" hidden><a class="zoom shot" href="img/sc-monitors.png"><img src="img/sc-monitors.png" alt="Monitor tuning" loading="lazy" width="1440" height="1000"></a><div><h4>Monitor tuning</h4><span class="route">/monitors</span><ul><li>Each monitor's curve: weakness flagged against fixes flagged at every score.</li><li>A suggested threshold where the weakness beats its fixes by the most; which patterns fire where, with their lift.</li></ul></div></div>
- <div class="pane" data-pane="de" hidden><a class="zoom shot" href="img/sc-cascade.png"><img src="img/sc-cascade.png" alt="Cascade designer" loading="lazy" width="1440" height="1000"></a><div><h4>Cascade designer</h4><span class="route">/cascade</span><ul><li>Every threshold and switch of the policy; every change replays at once.</li><li>The cascade against each tier alone, cost against catches, results by category, and what the specialists did.</li><li>Save, compare, open the alert queue, or run this policy on Kaggle.</li></ul></div></div>
- <div class="pane" data-pane="al" hidden><a class="zoom shot" href="img/sc-alerts.png"><img src="img/sc-alerts.png" alt="Alert queue" loading="lazy" width="1440" height="1000"></a><div><h4>Alert queue</h4><span class="route">/alerts</span><ul><li>What a reviewer would get: alerts severest first, coloured by the tier that raised them.</li><li>Caught, false alarm, missed and quiet tiles; filters, search and CSV.</li></ul></div></div>
- <div class="pane" data-pane="cp" hidden><a class="zoom shot" href="img/sc-compare.png"><img src="img/sc-compare.png" alt="Compare policies" loading="lazy" width="1440" height="1000"></a><div><h4>Compare policies</h4><span class="route">/compare</span><ul><li>Up to three saved policies beside the current one, on the same answers.</li><li>The best in each row outlined; settings with differences highlighted.</li></ul></div></div>
- <div class="pane" data-pane="ru" hidden><a class="zoom shot" href="img/sc-runs.png"><img src="img/sc-runs.png" alt="Runs" loading="lazy" width="1440" height="1000"></a><div><h4>Runs</h4><span class="route">/runs · /runs/&lt;id&gt;</span><ul><li>Every run with status, models, progress and time.</li><li>A run's phases on Kaggle with GPU and package versions, Stop, Replay in the designer, and every sample's top score per tier.</li></ul></div></div>
- <div class="pane" data-pane="nr" hidden><a class="zoom shot" href="img/sc-newrun.png"><img src="img/sc-newrun.png" alt="New run" loading="lazy" width="1440" height="1000"></a><div><h4>New run</h4><span class="route">/runs/new</span><ul><li>Sweep or cascade, datasets, half, pairs, seed, weaknesses, both models, batch sizes and limits.</li><li>A live estimate of questions, investigations and T4 minutes before anything is sent.</li></ul></div></div>
+<h2><span class="n">08 · The dashboard docs</span>One docs page per dashboard page</h2>
+<p>Each page of the dashboard has its own docs page. Every <kbd>?</kbd> button in the dashboard opens the matching section, and every control is described there with what it shows, the values it accepts and what changing it does.</p>
+<div class="cards">
+ <a class="card" href="overview.html"><h4>Overview →</h4><p>The three tiers, the saved policy's numbers, the funnel</p></a>
+ <a class="card" href="catalog.html"><h4>Failure modes →</h4><p>Sixteen security failure modes and each fast monitor's scoreboard</p></a>
+ <a class="card" href="data.html"><h4>Data →</h4><p>Vulnerable and fixed code pairs, filters and one sample</p></a>
+ <a class="card" href="coverage.html"><h4>Coverage →</h4><p>Which category tier 1 flags for each labelled weakness</p></a>
+ <a class="card" href="monitors.html"><h4>Monitor tuning →</h4><p>Thresholds and patterns for each fast monitor</p></a>
+ <a class="card" href="inspect.html"><h4>Inspector →</h4><p>Score your own code, or an edit, as you type</p></a>
+ <a class="card" href="cascade.html"><h4>Cascade designer →</h4><p>The escalation policy, replayed over recorded answers</p></a>
+ <a class="card" href="alerts.html"><h4>Alert queue →</h4><p>What a reviewer gets from a policy</p></a>
+ <a class="card" href="compare.html"><h4>Compare policies →</h4><p>Saved policies side by side</p></a>
+ <a class="card" href="runs.html"><h4>Runs →</h4><p>Sending tiers 2 and 3 to Kaggle, and reading a run</p></a>
 </div>
 </section>
 
-<section id="controls">
-<h2><span class="n">09 · Every control</span>Reference: the controls that change results</h2>
-<p>Read from the dashboard's own code. Selecting a number, bar or cell anywhere opens the samples behind it; these are the controls that change what you see.</p>
-<details class="ref"><summary>Cascade designer <small>/cascade · every change replays at once</small></summary><div class="body"><div class="tbl"><table><thead><tr><th>Control</th><th>Kind</th><th>What it does</th></tr></thead><tbody>
- <tr><td>Answers to replay · Half · Datasets</td><td class="kind">menu</td><td>Tier 1 only or a run's answers; tune or test half; which datasets.</td></tr>
- <tr><td>T4 price per hour</td><td class="kind">field</td><td>Default $0.35; used for GPU cost per 1,000 samples.</td></tr>
- <tr><td>Tier 1 threshold · per-category thresholds</td><td class="kind">slider</td><td>Default 0.30; per-category values come from Monitor tuning.</td></tr>
- <tr><td>Always send to tier 2</td><td class="kind">checkbox</td><td>One chip per category, to skip the tier-1 gate for weak monitors.</td></tr>
- <tr><td>Tier 2 drop · alert</td><td class="kind">slider</td><td>Defaults 0.20 and 0.90; equal values never escalate.</td></tr>
- <tr><td>Tier 3 threshold · Count new findings</td><td class="kind">slider</td><td>Default 0.50; also alert on categories only tier 3 found.</td></tr>
- <tr><td>Use tier 2 · Use tier 3 · Unresolved flags</td><td class="kind">switch</td><td>Turn a tier off; what happens to flags sent to a tier that's off: alert or drop.</td></tr>
- <tr><td>A policy point</td><td class="kind">select</td><td>Use that policy; dark rings mark the ones nothing beats.</td></tr>
- <tr><td>Defaults · Save · Compare · Alert queue · Run on Kaggle</td><td class="kind">button</td><td>Reset, keep in this browser, compare, review, or run this policy.</td></tr>
-</tbody></table></div></div></details>
-<details class="ref"><summary>Monitor tuning, Coverage and Data <small>/monitors · /coverage · /data</small></summary><div class="body"><div class="tbl"><table><thead><tr><th>Control</th><th>Kind</th><th>What it does</th></tr></thead><tbody>
- <tr><td>A monitor · a point on its curve</td><td class="kind">select</td><td>Show its curve and patterns; make that score its own threshold.</td></tr>
- <tr><td>Use the suggested threshold · Global</td><td class="kind">button</td><td>Where the weakness beats its fixes by the most; remove the override.</td></tr>
- <tr><td>Heatmap cells · headline numbers</td><td class="kind">select</td><td>Open the matching samples.</td></tr>
- <tr><td>Dataset · weakness · vulnerable or fixed · language · half · flag</td><td class="kind">menu</td><td>Filters, kept in the address.</td></tr>
- <tr><td>Search code · filter chips · CSV</td><td class="kind">field</td><td>Search, remove a filter another page set, download every match.</td></tr>
-</tbody></table></div></div></details>
-<details class="ref"><summary>Inspector <small>/inspect · tier 1 on your own code</small></summary><div class="body"><div class="tbl"><table><thead><tr><th>Control</th><th>Kind</th><th>What it does</th></tr></thead><tbody>
- <tr><td>Code · Language</td><td class="kind">field</td><td>Scored as you type with the designer's thresholds.</td></tr>
- <tr><td>A category · Load an example · Prompt</td><td class="kind">button</td><td>Tint only its lines; fill in its vulnerable example; show the exact tier-2 text.</td></tr>
- <tr><td>Before and after</td><td class="kind">tabs</td><td>Each category reads introduced, removed, riskier, safer or unchanged.</td></tr>
-</tbody></table></div></div></details>
-<details class="ref"><summary>New run and Run <small>/runs/new · /runs/&lt;id&gt;</small></summary><div class="body"><div class="tbl"><table><thead><tr><th>Control</th><th>Kind</th><th>What it does</th></tr></thead><tbody>
- <tr><td>Mode</td><td class="kind">toggle</td><td>Sweep (asks everything, replayable) or cascade (only what one policy sends up).</td></tr>
- <tr><td>Datasets · Half · Pairs · Seed · Only these weaknesses</td><td class="kind">field</td><td>What to run on; leave weaknesses empty for all.</td></tr>
- <tr><td>Tier-2 model · Tier-3 model · batch sizes · max new tokens</td><td class="kind">menu</td><td>The models and how they run on the T4s.</td></tr>
- <tr><td>Hints from score · Code shown · Kaggle time limit</td><td class="kind">field</td><td>Defaults 0.15, 6,000 characters and 150 minutes.</td></tr>
- <tr><td>Send to Kaggle · Stop</td><td class="kind">destructive</td><td>Start; Stop deletes the notebook and keeps answers already streamed back.</td></tr>
-</tbody></table></div></div></details>
-</section>
-
 <section id="features">
-<h2><span class="n">10 · Features</span>What the dashboard can do</h2>
+<h2><span class="n">09 · Features</span>What the dashboard can do</h2>
 <div class="cards">
  <div class="card"><h4>A catalog that drives the prompts</h4><p>One description per failure mode feeds the catalog page, the tier-2 question and tier 3's category list.</p></div>
  <div class="card"><h4>Explainable scores</h4><p>Every tier-1 score lists the lines, patterns and weights behind it, and any fix that damped it.</p></div>
@@ -431,7 +396,7 @@ VERDICT: YES or NO / LINE: … / REASON: …</div></li>
 </section>
 
 <section id="limits">
-<h2><span class="n">11 · Limits and next</span>What this does not show, and what I'd try next</h2>
+<h2><span class="n">10 · Limits and next</span>What this does not show, and what I'd try next</h2>
 <div class="grid2">
  <div class="card"><h4>What it does not show</h4><ul class="small">
   <li><strong>Whether the cascade works.</strong> No sweep of tiers 2 and 3 has run, so there's no measured catch rate, false-alarm rate, latency or cost for the full cascade.</li>

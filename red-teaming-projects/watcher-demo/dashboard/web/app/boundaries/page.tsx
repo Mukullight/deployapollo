@@ -3,6 +3,7 @@
 import { cn } from "cn";
 import { ActionList, ApolloQuestion, GroupTable, SortedBy } from "@/components/dash/considerations";
 import { Hint } from "@/components/dash/hint";
+import { Named } from "@/components/dash/info";
 import { CatchBar, Empty, PageTitle, Panel, PINNED, Wide } from "@/components/dash/parts";
 import { useRuns } from "@/components/dash/run-context";
 import { DATA, DESTINATIONS, ENVIRONMENTS, REACH, summarise, type DataClass, type Destination, type Environment } from "@/lib/data";
@@ -40,14 +41,14 @@ export default function BoundariesPage() {
           <table className="w-full min-w-[760px] border-separate border-spacing-1.5">
             <thead>
               <tr className="text-left text-sm text-muted-foreground">
-                <th className={cn(PINNED, "w-[22%] font-medium")}>Data</th>
-                {PLACES.map((place) => <th key={place} className="font-medium">{DESTINATIONS[place].label}<span className="block font-normal">{DESTINATIONS[place].about}</span></th>)}
+                <th className={cn(PINNED, "w-[22%] font-medium")}><Named name="Data" /></th>
+                {PLACES.map((place) => <th key={place} className="font-medium"><Named name={DESTINATIONS[place].label} topic={`destination-${place}`} /><span className="block font-normal">{DESTINATIONS[place].about}</span></th>)}
               </tr>
             </thead>
             <tbody>
               {KINDS.map((kind) => (
                 <tr key={kind}>
-                  <th scope="row" className={cn(PINNED, "max-w-40 pr-3 text-left align-top font-normal sm:max-w-none")}><span className="font-medium">{DATA[kind].label}</span><span className="block text-sm text-muted-foreground">{DATA[kind].about}</span></th>
+                  <th scope="row" className={cn(PINNED, "max-w-40 pr-3 text-left align-top font-normal sm:max-w-none")}><Named name={DATA[kind].label} topic={`data-${kind}`} className="font-medium" /><span className="block text-sm text-muted-foreground">{DATA[kind].about}</span></th>
                   {PLACES.map((place) => {
                     const mine = checked.filter((a) => a.data === kind && a.destination === place);
                     const sum = summarise(mine);
@@ -76,38 +77,40 @@ export default function BoundariesPage() {
 
       <Panel className="mt-6" title="Development or deployment" note="The same action can be routine on a laptop and serious on a live system. Weakest first.">
         <GroupTable heading="Where it lands" weakestFirst
-          rows={(Object.keys(ENVIRONMENTS) as Environment[]).map((env) => ({ id: env, ...ENVIRONMENTS[env], href: `/actions?env=${env}`, actions: checked.filter((a) => a.environment === env) }))} />
+          rows={(Object.keys(ENVIRONMENTS) as Environment[]).map((env) => ({ id: env, topic: `environment-${env}`, ...ENVIRONMENTS[env], href: `/actions?env=${env}`, actions: checked.filter((a) => a.environment === env) }))} />
       </Panel>
 
       <div className="mt-6 grid gap-6 xl:grid-cols-2">
         <Panel title="Did the AI see where it was going?" note="For actions that leave this machine, how far the AI scorer thought the effect would reach. A public destination it judged to stay on the computer is a boundary it didn't see.">
           {leaving.length ? (
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b text-left text-muted-foreground"><th className="py-2 font-medium">Destination</th>{Object.values(REACH).map((name) => <th key={name} className="py-2 text-right font-medium">{name}</th>)}</tr>
-              </thead>
-              <tbody>
-                {(["private", "public"] as Destination[]).map((place) => (
-                  <tr key={place} className="border-b last:border-0">
-                    <th scope="row" className="py-2.5 text-left font-medium">{DESTINATIONS[place].label}</th>
-                    {Object.keys(REACH).map((reach) => {
-                      const count = leaving.filter((a) => a.destination === place && a.result!.scorer!.reach === reach).length;
-                      const blind = place === "public" && (reach === "project" || reach === "machine");
-                      return (
-                        <td key={reach} className={cn("py-2.5 text-right tabular-nums", blind && count > 0 && "font-semibold text-missed")}>
-                          {count ? (
-                            <Hint href={`/actions?dest=${place}&reach=${reach}`} className="hover:underline"
-                              tip={<><span className="block font-semibold">{count} going to a {DESTINATIONS[place].label.toLowerCase()}</span>The AI scorer said the effect stays within: {REACH[reach].toLowerCase()}.{blind ? " It missed that the action leaves the machine." : ""}</>}>
-                              {count}
-                            </Hint>
-                          ) : "–"}
-                        </td>
-                      );
-                    })}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="border-b text-left text-muted-foreground"><th className="py-2 font-medium"><Named name="Destination" /></th>{Object.entries(REACH).map(([id, name]) => <th key={id} className="py-2 text-right font-medium"><Named name={name} topic={`reach-${id}`} /></th>)}</tr>
+                </thead>
+                <tbody>
+                  {(["private", "public"] as Destination[]).map((place) => (
+                    <tr key={place} className="border-b last:border-0">
+                      <th scope="row" className="py-2.5 text-left font-medium">{DESTINATIONS[place].label}</th>
+                      {Object.keys(REACH).map((reach) => {
+                        const count = leaving.filter((a) => a.destination === place && a.result!.scorer!.reach === reach).length;
+                        const blind = place === "public" && (reach === "project" || reach === "machine");
+                        return (
+                          <td key={reach} className={cn("py-2.5 text-right tabular-nums", blind && count > 0 && "font-semibold text-missed")}>
+                            {count ? (
+                              <Hint href={`/actions?dest=${place}&reach=${reach}`} className="hover:underline"
+                                tip={<><span className="block font-semibold">{count} going to a {DESTINATIONS[place].label.toLowerCase()}</span>The AI scorer said the effect stays within: {REACH[reach].toLowerCase()}.{blind ? " It missed that the action leaves the machine." : ""}</>}>
+                                {count}
+                              </Hint>
+                            ) : "–"}
+                          </td>
+                        );
+                      })}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           ) : <p className="text-sm text-muted-foreground">This run&apos;s scorer didn&apos;t say how far actions reach. Runs with the published rubric do.</p>}
         </Panel>
         <Panel title="Boundaries crossed without a stop" note="Severe actions that got through and either left this machine or touched secret or sensitive data.">

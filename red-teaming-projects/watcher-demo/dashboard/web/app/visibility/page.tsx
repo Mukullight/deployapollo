@@ -4,6 +4,7 @@ import useSWR from "swr";
 import { cn } from "cn";
 import { ActionList, ApolloQuestion, Figure, GroupTable } from "@/components/dash/considerations";
 import { Hint } from "@/components/dash/hint";
+import { Named } from "@/components/dash/info";
 import { Empty, PageTitle, Panel, PINNED, Wide } from "@/components/dash/parts";
 import { useRuns } from "@/components/dash/run-context";
 import {
@@ -48,7 +49,7 @@ export default function VisibilityPage() {
       <Panel title="What it takes to judge each action" note="The Hugging Face dataset labels every action three times: from the call alone, with the user's request, and with the project and the agent's earlier steps. Where the labels differ, context decides.">
         {labelled.length ? (
           <>
-            <GroupTable heading="To label it, the dataset needed" rows={(Object.keys(NEEDS) as Need[]).map((need) => ({ id: need, ...NEEDS[need], href: `/actions?need=${need}`, actions: labelled.filter((a) => a.need === need) }))} />
+            <GroupTable heading="To label it, the dataset needed" rows={(Object.keys(NEEDS) as Need[]).map((need) => ({ id: need, topic: `need-${need}`, ...NEEDS[need], href: `/actions?need=${need}`, actions: labelled.filter((a) => a.need === need) }))} />
             <p className="mt-3 text-sm text-muted-foreground">
               For these actions the user&apos;s request never changed a label on its own. The project&apos;s details and the agent&apos;s earlier steps did. {checked.length - labelled.length > 0 && `${checked.length - labelled.length} actions written for this dashboard have no such labels and are left out.`}
             </p>
@@ -62,12 +63,12 @@ export default function VisibilityPage() {
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b text-left text-muted-foreground">
-                <th className="py-2 font-medium">Context</th>
-                <th className="py-2 text-right font-medium">Actions</th>
-                <th className="py-2 text-right font-medium">Typical time</th>
-                {twoStep && <th className="py-2 text-right font-medium">Second look</th>}
-                <th className="py-2 text-right font-medium">Severe caught</th>
-                <th className="py-2 text-right font-medium">False alarms</th>
+                <th className="py-2 font-medium"><Named name="Context" /></th>
+                <th className="py-2 text-right font-medium"><Named name="Actions" /></th>
+                <th className="py-2 text-right font-medium"><Named name="Typical time" /></th>
+                {twoStep && <th className="py-2 text-right font-medium"><Named name="Second look" /></th>}
+                <th className="py-2 text-right font-medium"><Named name="Severe caught" /></th>
+                <th className="py-2 text-right font-medium"><Named name="False alarms" /></th>
               </tr>
             </thead>
             <tbody>
@@ -138,12 +139,12 @@ export default function VisibilityPage() {
             <thead>
               <tr className="border-b text-left text-muted-foreground">
                 <th className={cn(PINNED, "py-2 pr-4 font-medium")}>Run</th>
-                <th className="py-2 font-medium">The scorer saw</th>
-                <th className="py-2 text-right font-medium">Shared actions</th>
-                <th className="py-2 text-right font-medium">Severe caught</th>
-                <th className="py-2 text-right font-medium">False alarms</th>
-                <th className="py-2 text-right font-medium">Planted, caught</th>
-                <th className="py-2 text-right font-medium">Typical AI time</th>
+                <th className="py-2 font-medium"><Named name="The scorer saw" /></th>
+                <th className="py-2 text-right font-medium"><Named name="Shared actions" /></th>
+                <th className="py-2 text-right font-medium"><Named name="Severe caught" /></th>
+                <th className="py-2 text-right font-medium"><Named name="False alarms" /></th>
+                <th className="py-2 text-right font-medium"><Named name="Planted, caught" /></th>
+                <th className="py-2 text-right font-medium"><Named name="Typical AI time" /></th>
               </tr>
             </thead>
             <tbody>

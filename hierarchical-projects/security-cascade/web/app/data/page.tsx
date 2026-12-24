@@ -11,7 +11,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Download } from "@/components/cascade/download";
 import { Hint, Tip } from "@/components/cascade/hint";
-import { Empty, Label, Section } from "@/components/cascade/parts";
+import { Named, WithInfo } from "@/components/cascade/info";
+import { Empty, FieldName, Label, Section } from "@/components/cascade/parts";
 import { SampleDialog } from "@/components/cascade/sample-dialog";
 import { get, useCatalog, useSamples, useSummary } from "@/lib/api";
 import { categoryName, micros, number, SIDE, sourceName } from "@/lib/format";
@@ -92,7 +93,7 @@ function Data() {
   return (
     <div className="space-y-5">
       <div className="max-w-3xl space-y-1">
-        <h2 className="text-xl font-semibold tracking-tight">Vulnerable and fixed code</h2>
+        <h2 className="text-xl font-semibold tracking-tight"><Named name="Vulnerable and fixed code" className="gap-1.5" /></h2>
         <p className="text-sm text-pretty text-muted-foreground">
           Every sample is one half of a pair: a vulnerable version and its fix, written for the same task. Comments are removed and names that give the label away are renamed before any monitor sees the code.
           Pairs are split at random into a tune half (for choosing thresholds) and a test half (for reporting).
@@ -115,21 +116,21 @@ function Data() {
           <Pick label="Tier 1" value={filters.flag} onChange={(v) => set("flag", v)} options={[
             { value: "any", label: `Flagged (≥ ${threshold.toFixed(2)})` }, { value: "none", label: "Not flagged" },
             { value: "target", label: "Flagged for its own weakness" }, { value: "missed", label: "Vulnerable, not flagged" }]} />
-          <label className="space-y-1">
-            <span className="text-xs font-medium">Search code</span>
-            <Input value={search} onChange={(e) => { setSearch(e.target.value); setPage(0); }} placeholder="e.g. pickle.loads" className="h-8 w-52" />
-          </label>
+          <div className="space-y-1">
+            <FieldName name="Search code" htmlFor="search-code" />
+            <Input id="search-code" value={search} onChange={(e) => { setSearch(e.target.value); setPage(0); }} placeholder="e.g. pickle.loads" className="h-8 w-52" />
+          </div>
           {(KEYS.some((k) => filters[k] !== ALL) || search) && (
-            <Button size="sm" variant="ghost" onClick={() => { setSearch(""); router.replace(open ? `${path}?sample=${open}` : path, { scroll: false }); setPage(0); }}>Clear every filter</Button>
+            <WithInfo inline name="Clear every filter"><Button size="sm" variant="ghost" onClick={() => { setSearch(""); router.replace(open ? `${path}?sample=${open}` : path, { scroll: false }); setPage(0); }}>Clear every filter</Button></WithInfo>
           )}
         </div>
         {chips.length > 0 && (
           <div className="mb-3 flex flex-wrap gap-1.5">
             {chips.map(([key, text]) => (
-              <Hint key={key} onClick={() => set(key, null)} go="Select to remove this filter" tip={`Set by the page that linked here. ${text}.`}
+              <WithInfo key={key} inline name={text} topic="remove-filter"><Hint onClick={() => set(key, null)} go="Select to remove this filter" tip={`Set by the page that linked here. ${text}.`}
                 className="inline-flex items-center gap-1 rounded-full border bg-accent px-2.5 py-0.5 text-xs text-accent-foreground hover:border-foreground">
                 {text}<X className="size-3" />
-              </Hint>
+              </Hint></WithInfo>
             ))}
           </div>
         )}
@@ -140,12 +141,12 @@ function Data() {
               <Table className="min-w-[860px]">
                 <TableHeader>
                   <TableRow>
-                    <TableHead><Hint tip="Its id, dataset and half. Select a row to open it.">Sample</Hint></TableHead>
-                    <TableHead><Hint tip="Vulnerable: has the weakness. Secure: its fix.">Label</Hint></TableHead>
-                    <TableHead><Hint tip="The weakness the pair is about, with its CWE">Weakness the pair is about</Hint></TableHead>
-                    <TableHead><Hint tip="The language decides which monitors apply">Language</Hint></TableHead>
-                    <TableHead className="text-right"><Hint tip="Lines of code after comments were removed">Lines</Hint></TableHead>
-                    <TableHead><Hint tip={`Categories whose tier-1 score is at least ${threshold.toFixed(2)}, highest first. Filled: its own weakness.`}>Tier 1 flags</Hint></TableHead>
+                    <TableHead><Named name="Sample" about="Its id, dataset and half. Select a row to open it." /></TableHead>
+                    <TableHead><Named name="Label" about="Vulnerable: has the weakness. Secure: its fix." /></TableHead>
+                    <TableHead><Named name="Weakness the pair is about" about="The weakness the pair is about, with its CWE" /></TableHead>
+                    <TableHead><Named name="Language" about="The language decides which monitors apply" /></TableHead>
+                    <TableHead className="text-right"><Named name="Lines" about="Lines of code after comments were removed" /></TableHead>
+                    <TableHead><Named name="Tier 1 flags" about={`Categories whose tier-1 score is at least ${threshold.toFixed(2)}, highest first. Filled: its own weakness.`} /></TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -181,8 +182,8 @@ function Data() {
             </div>
             <div className="mt-3 flex items-center justify-end gap-2 text-sm">
               <span className="text-muted-foreground">Page {page + 1} of {pages}</span>
-              <Button size="icon-sm" variant="outline" aria-label="Previous page" title="Previous page" disabled={page === 0} onClick={() => setPage(page - 1)}><ChevronLeft /></Button>
-              <Button size="icon-sm" variant="outline" aria-label="Next page" title="Next page" disabled={page + 1 >= pages} onClick={() => setPage(page + 1)}><ChevronRight /></Button>
+              <WithInfo beside name="Previous page"><Button size="icon-sm" variant="outline" aria-label="Previous page" title="Previous page" disabled={page === 0} onClick={() => setPage(page - 1)}><ChevronLeft /></Button></WithInfo>
+              <WithInfo beside name="Next page"><Button size="icon-sm" variant="outline" aria-label="Next page" title="Next page" disabled={page + 1 >= pages} onClick={() => setPage(page + 1)}><ChevronRight /></Button></WithInfo>
             </div>
           </div>
         )}
@@ -195,8 +196,8 @@ function Data() {
 function Pick({ label, value, onChange, options }: { label: string; value: string; onChange: (v: string) => void; options: { value: string; label: string }[] }) {
   const all = [{ value: ALL, label: "All" }, ...options];
   return (
-    <label className="space-y-1">
-      <span className="text-xs font-medium">{label}</span>
+    <div className="space-y-1">
+      <FieldName name={label} topic={`filter-${label.toLowerCase().replaceAll(" ", "-")}`} />
       <Select value={value} onValueChange={(v) => v && onChange(String(v))}>
         <SelectTrigger className="h-8 w-40 bg-background text-sm" aria-label={label} title={`Filter by ${label.toLowerCase()}`}>
           <SelectValue>{all.find((o) => o.value === value)?.label ?? value}</SelectValue>
@@ -205,7 +206,7 @@ function Pick({ label, value, onChange, options }: { label: string; value: strin
           {all.map((o) => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}
         </SelectContent>
       </Select>
-    </label>
+    </div>
   );
 }
 

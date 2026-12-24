@@ -13,6 +13,7 @@ import { Slider } from "@/components/ui/slider";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Download } from "@/components/cascade/download";
 import { Hint, Tip } from "@/components/cascade/hint";
+import { InfoButton, Named, WithInfo } from "@/components/cascade/info";
 import { Empty, ScoreBar, Section, StatTile, Swatch } from "@/components/cascade/parts";
 import { POLICY_KEY } from "@/components/cascade/policy-panel";
 import { type Scope, SCOPE_KEY, ScopePicker } from "@/components/cascade/target";
@@ -57,7 +58,7 @@ function Monitors() {
     <div className="space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="max-w-3xl space-y-1">
-          <h2 className="text-xl font-semibold tracking-tight">Tune each fast monitor</h2>
+          <h2 className="text-xl font-semibold tracking-tight"><Named name="Tune each fast monitor" className="gap-1.5" /></h2>
           <p className="text-sm text-pretty text-muted-foreground">
             One threshold rarely suits sixteen monitors. Here each one shows how many of its own weaknesses it flags, and how many fixes and unrelated secure files it
             flags by mistake, at every score. Select a point on the curve to give that category its own threshold; the cascade designer, inspector and alert queue use it at once.
@@ -80,7 +81,7 @@ function Monitors() {
               </Hint>
             </span>
           ))}
-          <Button size="xs" variant="ghost" onClick={() => setPolicy({ ...policy, t1_overrides: {} })}><RotateCcw /> Clear all</Button>
+          <WithInfo inline name="Clear all" topic="clear-own-thresholds"><Button size="xs" variant="ghost" onClick={() => setPolicy({ ...policy, t1_overrides: {} })}><RotateCcw /> Clear all</Button></WithInfo>
         </div>
       )}
 
@@ -148,21 +149,21 @@ function Detail({ catalog, curves, curve, category, policy, scope, onOverride }:
 
   return (
     <div className="min-w-0 space-y-5">
-      <Section title={meta.name}
+      <Section title={meta.name} topic={`category-${category}`}
         description={<span className="flex flex-wrap gap-x-3 gap-y-1">
           <span>{curve.vulnerable} vulnerable samples, {curve.fixed} fixes, {curve.secure} secure files it applies to</span>
           <span>Flag threshold <strong className="text-foreground">{t.toFixed(2)}</strong> {own != null ? "(its own)" : "(the global one)"}</span>
         </span>}
         actions={<>
-          <Button size="sm" variant="outline" render={<Link href={`/catalog?c=${category}`} />}><BookOpen /> Failure mode</Button>
-          <Button size="sm" variant="outline" render={<Link href={`/data?target=${category}${split}`} />}><Database /> Its samples</Button>
+          <WithInfo inline name="Failure mode" topic="open-the-failure-mode"><Button size="sm" variant="outline" render={<Link href={`/catalog?c=${category}`} />}><BookOpen /> Failure mode</Button></WithInfo>
+          <WithInfo inline name="Its samples" topic="open-its-samples"><Button size="sm" variant="outline" render={<Link href={`/data?target=${category}${split}`} />}><Database /> Its samples</Button></WithInfo>
         </>}>
         <div className="space-y-4">
           <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs">
             {LINES.map((l) => (
-              <Hint key={l.key} tip={l.help} className="flex items-center gap-1.5">
-                <span className="h-0.5 w-4 rounded-full" style={{ background: l.color, borderTop: l.key === "secure_flagged" ? `2px dashed ${l.color}` : undefined, height: l.key === "secure_flagged" ? 0 : undefined }} />{l.label}
-              </Hint>
+              <span key={l.key} className="flex items-center gap-1.5">
+                <span className="h-0.5 w-4 rounded-full" style={{ background: l.color, borderTop: l.key === "secure_flagged" ? `2px dashed ${l.color}` : undefined, height: l.key === "secure_flagged" ? 0 : undefined }} />{l.label}<InfoButton name={l.label} about={`${l.help}.`} topic={`curve-${l.key.replace("_", "-")}`} />
+              </span>
             ))}
             <span className="flex items-center gap-1.5 text-muted-foreground"><span className="h-3 w-0 border-l-2 border-foreground" />this category&apos;s threshold</span>
             {own != null && <span className="flex items-center gap-1.5 text-muted-foreground"><span className="h-3 w-0 border-l-2 border-dashed border-muted-foreground" />global</span>}
@@ -200,21 +201,21 @@ function Detail({ catalog, curves, curve, category, policy, scope, onOverride }:
 
           <div className="flex flex-wrap items-center gap-3">
             <div className="min-w-56 flex-1 space-y-1.5">
-              <div className="flex justify-between text-xs"><span className="font-medium">This category&apos;s threshold</span><span className="font-mono tabular-nums">{t.toFixed(2)}</span></div>
+              <div className="flex justify-between text-xs"><Named name="This category’s threshold" className="font-medium" /><span className="font-mono tabular-nums">{t.toFixed(2)}</span></div>
               <Slider min={0.05} max={1} step={0.05} value={[t]} onValueChange={(v) => onOverride((v as number[])[0])} aria-label={`Threshold for ${meta.short}`} />
             </div>
             {curve.suggested != null && (
-              <Hint onClick={() => onOverride(curve.suggested)} go="Select to use it"
+              <WithInfo inline name="Use the suggested threshold"><Hint onClick={() => onOverride(curve.suggested)} go="Select to use it"
                 tip={<Tip value={`Suggested: ${curve.suggested.toFixed(2)}`}>The score where flagging its weakness beats flagging its fixes by the most, on the {scope.split === "both" ? "whole data" : `${scope.split} half`}. Choose on tune, check on test.</Tip>}
                 className="inline-flex h-7 items-center gap-1 rounded-md border px-2.5 text-xs hover:bg-accent">
                 <Sparkles className="size-3.5" /> Use {curve.suggested.toFixed(2)}
-              </Hint>
+              </Hint></WithInfo>
             )}
             {own != null && (
-              <Hint onClick={() => onOverride(null)} go="Select to remove its own threshold" tip={`Back to the global threshold ${policy.t1_threshold.toFixed(2)}, set in the cascade designer.`}
+              <WithInfo inline name="Back to the global threshold"><Hint onClick={() => onOverride(null)} go="Select to remove its own threshold" tip={`Back to the global threshold ${policy.t1_threshold.toFixed(2)}, set in the cascade designer.`}
                 className="inline-flex h-7 items-center gap-1 rounded-md border px-2.5 text-xs hover:bg-accent">
                 <RotateCcw className="size-3.5" /> Global {policy.t1_threshold.toFixed(2)}
-              </Hint>
+              </Hint></WithInfo>
             )}
           </div>
 
@@ -250,10 +251,13 @@ function Signals({ category, scope, catalog }: { category: string; scope: Scope;
   const name = categoryName(catalog.categories, category);
   const head = (key: SortKey, label: string, tip: string, right = false) => (
     <TableHead className={right ? "text-right" : undefined}>
+      <span className="inline-flex items-center gap-1">
       <Hint onClick={() => setSort(key)} go={`Select to sort by ${label.toLowerCase()}`} tip={tip}
         className={cn("inline-flex items-center gap-1 hover:text-foreground", sort === key && "text-foreground")}>
         {label}<ArrowDownUp className={cn("size-3", sort === key ? "opacity-100" : "opacity-40")} />
       </Hint>
+      <InfoButton name={label} about={tip} topic={`pattern-${key}`} />
+      </span>
     </TableHead>
   );
   return (
@@ -266,7 +270,7 @@ function Signals({ category, scope, catalog }: { category: string; scope: Scope;
           <Table className="min-w-[720px]">
             <TableHeader>
               <TableRow>
-                <TableHead>Pattern</TableHead>
+                <TableHead><Named name="Pattern" /></TableHead>
                 {head("weight", "Weight", "How much one match adds to the score (noisy-OR), or how much a mitigation cuts it", true)}
                 {head("target", "On its weakness", `Share of the ${name} vulnerable samples where it matches`)}
                 {head("fixes", "On the fixes", "Share of their fixed versions where it still matches")}

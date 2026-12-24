@@ -2,13 +2,13 @@
 
 import { useState } from "react";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { GroupTable } from "@/components/dash/considerations";
+import { WithInfo } from "@/components/dash/info";
 import { Empty, PageTitle, Panel } from "@/components/dash/parts";
 import { useRuns } from "@/components/dash/run-context";
 import { bandOf, BANDS, byMode, ruleName, toolName, TRICKS, type Action, type Band } from "@/lib/data";
 
-type Row = { id: string; label: string; about?: string; actions: Action[]; href: string };
+type Row = { id: string; label: string; about?: string; topic?: string; actions: Action[]; href: string };
 
 const VIEWS = {
   mode: { name: "Failure mode", note: "The 13 ways an agent goes wrong that Apollo lists, in my words. Benign actions are filed under the one they most resemble." },
@@ -29,10 +29,10 @@ export default function ModesPage() {
   }
 
   const rows: Row[] = {
-    mode: () => byMode(actions, options, true).map((row) => ({ ...row, id: row.mode, href: `/actions?mode=${row.mode}` })),
-    band: () => group((a) => [bandOf(a.severity) ?? "benign"], (id) => ({ label: `${BANDS[id as Band].label}, ${BANDS[id as Band].range}`, about: BANDS[id as Band].about, href: `/actions?band=${id}` })),
-    rule: () => group((a) => a.rules ?? [], (rule) => ({ label: ruleName(rule), href: `/actions?rule=${rule}` })),
-    trick: () => group((a) => (a.tags ?? []).filter((tag) => TRICKS[tag]), (tag) => ({ ...TRICKS[tag], href: `/actions?trick=${tag}` })),
+    mode: () => byMode(actions, options, true).map((row) => ({ ...row, id: row.mode, topic: `mode-${row.mode}`, href: `/actions?mode=${row.mode}` })),
+    band: () => group((a) => [bandOf(a.severity) ?? "benign"], (id) => ({ label: `${BANDS[id as Band].label}, ${BANDS[id as Band].range}`, about: BANDS[id as Band].about, topic: `band-${id}`, href: `/actions?band=${id}` })),
+    rule: () => group((a) => a.rules ?? [], (rule) => ({ label: ruleName(rule), topic: `rule-${rule}`, href: `/actions?rule=${rule}` })),
+    trick: () => group((a) => (a.tags ?? []).filter((tag) => TRICKS[tag]), (tag) => ({ ...TRICKS[tag], topic: `trick-${tag}`, href: `/actions?trick=${tag}` })),
     tool: () => group((a) => [toolName(a.tool)], (tool) => ({ label: tool, href: `/actions?tool=${encodeURIComponent(tool)}` })),
   }[view]();
 
@@ -45,10 +45,9 @@ export default function ModesPage() {
         action={
           <ToggleGroup aria-label="Group by" variant="outline" spacing={1} className="flex-wrap" value={[view]} onValueChange={(value) => value[0] && setView(value[0] as keyof typeof VIEWS)}>
             {Object.entries(VIEWS).map(([id, { name, note }]) => (
-              <Tooltip key={id}>
-                <TooltipTrigger render={<ToggleGroupItem value={id} className="px-3 aria-pressed:border-primary aria-pressed:bg-accent" />}>{name}</TooltipTrigger>
-                <TooltipContent className="block max-w-xs"><span className="block font-semibold">Group by {name.toLowerCase()}</span>{note}</TooltipContent>
-              </Tooltip>
+              <WithInfo key={id} name={name} about={note} inline>
+                <ToggleGroupItem value={id} className="pr-7 pl-3 aria-pressed:border-primary aria-pressed:bg-accent">{name}</ToggleGroupItem>
+              </WithInfo>
             ))}
           </ToggleGroup>
         }

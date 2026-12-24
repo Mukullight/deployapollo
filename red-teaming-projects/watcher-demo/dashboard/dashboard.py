@@ -284,6 +284,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
     def do_GET(self):
         if not self.from_this_page():
             return self.reply(403, {"error": "Not allowed"})
+        if self.path == "/api/health":
+            return self.reply(200, {"ok": True, "kaggle": has_credentials()})
         if self.path == "/api/state":
             runs = [summary(json.loads(path.read_text())) for path in saved_runs()]
             return self.reply(200, {"runs": runs, "now": time.time(), "kernel": KERNEL})

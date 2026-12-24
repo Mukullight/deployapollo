@@ -7,7 +7,8 @@ import { Slider } from "@/components/ui/slider";
 import { Download } from "@/components/cascade/download";
 import { HeatLegend, Heatmap } from "@/components/cascade/heatmap";
 import { Tip } from "@/components/cascade/hint";
-import { Empty, Help, Section, StatTile } from "@/components/cascade/parts";
+import { Named, WithInfo } from "@/components/cascade/info";
+import { Empty, FieldName, Section, StatTile } from "@/components/cascade/parts";
 import { POLICY_KEY } from "@/components/cascade/policy-panel";
 import { type Scope, SCOPE_KEY, ScopePicker } from "@/components/cascade/target";
 import { useCatalog, useConfusion } from "@/lib/api";
@@ -36,7 +37,7 @@ export default function CoveragePage() {
     <div className="space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="max-w-3xl space-y-1">
-          <h2 className="text-xl font-semibold tracking-tight">What the fast monitors cover</h2>
+          <h2 className="text-xl font-semibold tracking-tight"><Named name="What the fast monitors cover" className="gap-1.5" /></h2>
           <p className="text-sm text-pretty text-muted-foreground">
             A specialist only helps if tier 1 sends it the right question. These grids show, for each labelled weakness, which categories tier 1 actually flags, and in
             which languages each monitor works. Every cell opens the samples behind it.
@@ -44,13 +45,13 @@ export default function CoveragePage() {
         </div>
         <div className="flex flex-wrap items-end gap-4">
           <ScopePicker scope={scope} onChange={setScope} sources={catalog.sources.map((s) => s.id)} />
-          <label className="w-48 space-y-2">
+          <div className="w-48 space-y-2">
             <span className="flex items-center justify-between text-xs font-medium">
-              <span className="flex items-center gap-1.5">Flag at score<Help text="The tier-1 threshold for these grids. It starts at the global threshold in the cascade designer; per-category thresholds are not applied here." /></span>
+              <FieldName name="Flag at score" about="The tier-1 threshold for these grids. It starts at the global threshold in the cascade designer; per-category thresholds are not applied here." />
               <span className="font-mono tabular-nums">{t.toFixed(2)}</span>
             </span>
             <Slider min={0.05} max={1} step={0.05} value={[t]} onValueChange={(v) => setThreshold((v as number[])[0])} aria-label="Tier 1 threshold" />
-          </label>
+          </div>
         </div>
       </div>
 
@@ -65,11 +66,11 @@ export default function CoveragePage() {
             actions={<>
               <div className="flex gap-1" role="group" aria-label="Which samples">
                 {(["vulnerable", "secure"] as Side[]).map((s) => (
-                  <button key={s} type="button" aria-pressed={side === s} onClick={() => setSide(s)}
+                  <WithInfo key={s} inline name={s === "vulnerable" ? "Vulnerable samples" : "Their fixes"} topic={`side-${s}`} on={side === s}><button type="button" aria-pressed={side === s} onClick={() => setSide(s)}
                     title={s === "vulnerable" ? "Rows of vulnerable samples" : "Rows of their fixes"}
                     className={cn("rounded-md border px-2.5 py-1.5 text-xs hover:bg-accent", side === s && "border-foreground bg-foreground text-background hover:bg-foreground/90")}>
                     {s === "vulnerable" ? "Vulnerable samples" : "Their fixes"}
-                  </button>
+                  </button></WithInfo>
                 ))}
               </div>
               <Download name={`confusion-${side}-${scope.split}-${t.toFixed(2)}`} what="this grid" header={["labelled", "samples", "none", ...data.columns]}
@@ -124,7 +125,7 @@ function Matrix({ data, catalog, side, scope }: { data: Confusion; catalog: Cata
   const columns = [...data.columns.map((c) => ({ id: c, label: categoryName(catalog.categories, c), href: `/monitors?c=${c}` })), { id: "none", label: "Nothing flagged" }];
   return (
     <div className="space-y-3">
-      <Heatmap corner="Labelled ↓  ·  flagged →"
+      <Heatmap corner="Labelled ↓  ·  flagged →" topic="grid-labelled-by-flagged"
         rows={rows.map((r) => ({ id: r, label: categoryName(catalog.categories, r), href: r === "other" ? undefined : `/catalog?c=${r}` }))}
         columns={columns}
         rowTip={(r) => <Tip value={categoryName(catalog.categories, r, false)}>{data[side][r].n} {side === "vulnerable" ? "vulnerable samples" : "fixes"}. {r === "other" ? "No specialist exists for these." : "Select to read the failure mode."}</Tip>}
@@ -156,7 +157,7 @@ function Languages({ data, catalog, scope }: { data: Confusion; catalog: Catalog
   const covers = (c: string, lang: string) => catalog.categories.find((x) => x.id === c)?.languages.includes(lang) ?? false;
   return (
     <div className="space-y-3">
-      <Heatmap corner="Category ↓  ·  language →"
+      <Heatmap corner="Category ↓  ·  language →" topic="grid-category-by-language"
         rows={catalog.categories.map((c) => ({ id: c.id, label: c.short, href: `/monitors?c=${c.id}` }))}
         columns={languages.map((l) => ({ id: l, label: l, href: `/data?language=${l}${splitParam(scope)}` }))}
         rowTip={(r) => <Tip value={categoryName(catalog.categories, r, false)}>Select to tune its monitor</Tip>}
