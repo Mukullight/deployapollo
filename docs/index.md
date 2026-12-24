@@ -135,6 +135,7 @@
         <div class="pf-links reveal">
           <a class="btn btn-primary" href="https://monitor-lab-opal.vercel.app/" target="_blank" rel="noopener">Open the dashboard <span class="arr">↗</span></a>
           <a class="text-link" href="writeups/monitor-lab/">Read the write-up <span class="arr">→</span></a>
+          <a class="text-link" href="writeups/monitor-lab/overview.html">Read the docs <span class="arr">→</span></a>
         </div>
       </div>
       <a class="pf-media reveal" href="writeups/monitor-lab/" aria-label="Monitor Lab: read the write-up">
@@ -154,6 +155,7 @@
         <div class="pf-links reveal">
           <a class="btn btn-primary" href="https://watcher-dashboard-inky.vercel.app/" target="_blank" rel="noopener">Open the dashboard <span class="arr">↗</span></a>
           <a class="text-link" href="writeups/watcher-test-bench/">Read the write-up <span class="arr">→</span></a>
+          <a class="text-link" href="writeups/watcher-test-bench/overview.html">Read the docs <span class="arr">→</span></a>
         </div>
       </div>
       <a class="pf-media reveal" href="writeups/watcher-test-bench/" aria-label="Watcher test bench: read the write-up">
@@ -173,6 +175,7 @@
         <div class="pf-links reveal">
           <a class="btn btn-primary" href="https://security-cascade.vercel.app/" target="_blank" rel="noopener">Open the dashboard <span class="arr">↗</span></a>
           <a class="text-link" href="writeups/security-cascade/">Read the write-up <span class="arr">→</span></a>
+          <a class="text-link" href="writeups/security-cascade/overview.html">Read the docs <span class="arr">→</span></a>
         </div>
       </div>
       <a class="pf-media reveal" href="writeups/security-cascade/" aria-label="Security cascade: read the write-up">
@@ -192,6 +195,7 @@
         <div class="pf-links reveal">
           <a class="btn btn-primary" href="https://side-task-arena.vercel.app/" target="_blank" rel="noopener">Open the dashboard <span class="arr">↗</span></a>
           <a class="text-link" href="writeups/side-task-arena/">Read the write-up <span class="arr">→</span></a>
+          <a class="text-link" href="writeups/side-task-arena/overview.html">Read the docs <span class="arr">→</span></a>
         </div>
       </div>
       <a class="pf-media reveal" href="writeups/side-task-arena/" aria-label="Side-task arena: read the write-up">

@@ -261,9 +261,33 @@ def build(builders: dict) -> int:
             problems.append(f"{file}.html lacks topic ids: {', '.join(missing)}")
         (BLOG / f"{file}.html").write_text(page)
         print(f"{file}.html: {len(page) // 1024} KB, {len(topics_by_page.get(file, []))} topic ids")
+    write_up_menu()
     for p in problems:
         print("ERROR:", p, file=sys.stderr)
     return 1 if problems else 0
+
+
+def write_up_menu() -> None:
+    """Lists every docs page on the write-up (index.html): a box at the top of the article and a list in its side menu,
+    so a reader who lands on the write-up sees that the docs go on for many pages."""
+    index = BLOG / "index.html"
+    if not index.exists():
+        return
+    t = index.read_text()
+    pages = [(f, name, about) for f, name, about in P.pages if f != "index"]
+    items = "".join(f'<li><a href="{f}.html">{esc(name)}<small>{esc(about)}</small></a></li>' for f, name, about in pages)
+    box = (f'<!--docs-menu--><nav class="docs-menu" aria-label="Docs pages"><b>The docs</b><p>This page is the write-up. '
+           f'The docs go on for {len(pages)} more pages, one per part of the dashboard:</p><ol>{items}</ol></nav><!--/docs-menu-->')
+    side = ('<!--docs-toc--><b class="docs-b">Docs pages</b>' + "".join(f'<a href="{f}.html"><span>→</span>{esc(name)}</a>' for f, name, _ in pages)
+            + "<!--/docs-toc-->")
+    for mark, block, anchor_re in (("docs-menu", box, r"<article>\n?"), ("docs-toc", side, r'(?s)<nav class="toc"[^>]*>.*?(?=</nav>)')):
+        if f"<!--{mark}-->" in t:
+            t = re.sub(rf"(?s)<!--{mark}-->.*?<!--/{mark}-->", lambda _: block, t)
+        else:
+            m = re.search(anchor_re, t)
+            if m:
+                t = t[:m.end()] + block + t[m.end():]
+    index.write_text(t)
 
 
 def flow(id: str, stages: list[tuple[str, str, str]], button: str = "Play", note: str = "Select any stage to stop on it.") -> str:
