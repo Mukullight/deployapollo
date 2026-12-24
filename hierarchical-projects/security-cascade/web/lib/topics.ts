@@ -13,7 +13,7 @@
  */
 export const DOCS_URL = process.env.NEXT_PUBLIC_DOCS_URL || "https://mukullight.github.io/deployapollo/writeups/security-cascade";
 
-export interface Topic { about: string. Section: string }
+export interface Topic { about: string; section: string }
 
 export const TOPICS: Record<string, Topic | undefined> = {
   // Overview (/)
