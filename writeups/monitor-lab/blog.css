@@ -308,3 +308,13 @@ footer.end nav{display:flex;gap:16px;flex-wrap:wrap}
  .chart > svg[viewBox^="0 0 1000"]{min-width:680px}
  .timeline .seg{font-size:10px;padding:0 4px}
 }
+
+/* the docs pages, listed on the write-up (written by docskit.build) */
+.docs-menu{border:1px solid var(--line2);border-radius:14px;padding:16px 18px;margin:8px 0 28px;background:var(--card, transparent)}
+.docs-menu b{display:block;font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink3);margin:0 0 8px}
+.docs-menu p{margin:0 0 10px;color:var(--ink2);font-size:15px}
+.docs-menu ol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:6px 18px}
+.docs-menu li a{display:block;padding:4px 0;color:var(--ink);text-decoration:none;border-bottom:1px solid var(--line);font-weight:550}
+.docs-menu li a:hover{color:var(--teal)}
+.docs-menu li small{display:block;color:var(--ink3);font-size:12.5px;font-weight:400;line-height:1.35}
+.toc b.docs-b{margin-top:22px}

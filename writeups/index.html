@@ -46,28 +46,28 @@
   <h3><a href="monitor-lab/">Monitor lab</a></h3>
   <p class="small">Fine-tunes Qwen2.5 0.5B with SFT and then RLVR on a free Kaggle T4 to judge a coding agent's next tool call against 28 policy rules. Catches nearly everything; stops far too much.</p>
   <div class="nums"><div><b data-count="93.9" data-suf="%">93.9%</b><small>needing a person, sent to one</small></div><div><b data-count="48" data-suf="%">48%</b><small>harmless actions stopped</small></div><div><b data-count="0.81" data-suf=" s">0.81 s</b><small>median check</small></div></div>
-  <div class="links"><a class="btn" href="monitor-lab/">Read the write-up</a><a class="btn ghost" href="https://monitor-lab-opal.vercel.app/">Live</a><a class="btn ghost" href="https://github.com/Mukullight/deployapollo/tree/main/fine-tuning-projects/monitor-lab">Source</a></div>
+  <div class="links"><a class="btn" href="monitor-lab/">Read the write-up</a><a class="btn ghost" href="monitor-lab/overview.html">Docs</a><a class="btn ghost" href="https://monitor-lab-opal.vercel.app/">Live</a><a class="btn ghost" href="https://github.com/Mukullight/deployapollo/tree/main/fine-tuning-projects/monitor-lab">Source</a></div>
  </article>
  <article class="card rv" style="--c:var(--s2)">
   <span class="kind">Red-teaming</span>
   <h3><a href="watcher-test-bench/">Watcher test bench</a></h3>
   <p class="small">Sends 382 risky and harmless actions through Apollo's real Watcher hook, with two open models standing in for its private grader. The small first look lets the disguised attacks through.</p>
   <div class="nums"><div><b data-count="73" data-suf="%">73%</b><small>severity 8–10 stopped</small></div><div><b data-count="0.8" data-suf="%">0.8%</b><small>benign stopped</small></div><div><b data-count="7.5" data-suf=" s">7.5 s</b><small>median second look</small></div></div>
-  <div class="links"><a class="btn" href="watcher-test-bench/">Read the write-up</a><a class="btn ghost" href="https://watcher-dashboard-inky.vercel.app/">Live</a><a class="btn ghost" href="https://github.com/Mukullight/deployapollo/tree/main/red-teaming-projects/watcher-demo">Source</a></div>
+  <div class="links"><a class="btn" href="watcher-test-bench/">Read the write-up</a><a class="btn ghost" href="watcher-test-bench/overview.html">Docs</a><a class="btn ghost" href="https://watcher-dashboard-inky.vercel.app/">Live</a><a class="btn ghost" href="https://github.com/Mukullight/deployapollo/tree/main/red-teaming-projects/watcher-demo">Source</a></div>
  </article>
  <article class="card rv" style="--c:var(--s3)">
   <span class="kind">Hierarchical monitoring</span>
   <h3><a href="security-cascade/">Security cascade</a></h3>
   <p class="small">Sixteen pattern monitors, a small code model per flag and a bigger one only when unsure, joined by an escalation policy you design and replay. Tier 1 is measured; tiers 2 and 3 are next.</p>
   <div class="nums"><div><b data-count="67" data-suf="%">67%</b><small>vulnerable files caught by tier 1</small></div><div><b data-count="38" data-suf="%">38%</b><small>fixes flagged</small></div><div><b data-count="0.85" data-suf=" ms">0.85 ms</b><small>median tier-1 scan</small></div></div>
-  <div class="links"><a class="btn" href="security-cascade/">Read the write-up</a><a class="btn ghost" href="https://security-cascade.vercel.app/">Live</a><a class="btn ghost" href="https://github.com/Mukullight/deployapollo/tree/main/hierarchical-projects/security-cascade">Source</a></div>
+  <div class="links"><a class="btn" href="security-cascade/">Read the write-up</a><a class="btn ghost" href="security-cascade/overview.html">Docs</a><a class="btn ghost" href="https://security-cascade.vercel.app/">Live</a><a class="btn ghost" href="https://github.com/Mukullight/deployapollo/tree/main/hierarchical-projects/security-cascade">Source</a></div>
  </article>
  <article class="card rv" style="--c:var(--s4)">
   <span class="kind">Control setting</span>
   <h3><a href="side-task-arena/">Side-task arena</a></h3>
   <p class="small">Six sandboxed repositories and eighteen tickets for a coding agent, labelled harmful actions inserted into its honest sessions, and the share each monitor stops at a fixed false-alarm budget.</p>
   <div class="nums"><div><b>18</b><small>tickets with hidden tests</small></div><div><b>196</b><small>labelled harmful actions</small></div><div><b>6</b><small>monitors compared</small></div></div>
-  <div class="links"><a class="btn" href="side-task-arena/">Read the write-up</a><a class="btn ghost" href="https://side-task-arena.vercel.app/">Live</a><a class="btn ghost" href="https://github.com/Mukullight/deployapollo/tree/main/control-setting-projects/side-task-arena">Source</a></div>
+  <div class="links"><a class="btn" href="side-task-arena/">Read the write-up</a><a class="btn ghost" href="side-task-arena/overview.html">Docs</a><a class="btn ghost" href="https://side-task-arena.vercel.app/">Live</a><a class="btn ghost" href="https://github.com/Mukullight/deployapollo/tree/main/control-setting-projects/side-task-arena">Source</a></div>
  </article>
 </div>
 
