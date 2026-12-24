@@ -1,7 +1,7 @@
 """architecture.html: the parts of Monitor lab, where each one runs, and what happens between Launch and a score.
 
 The four diagrams are the write-up's (docs/blog/img/*.svg). Log lines in the walk-through are from the first full run,
-20261215-021118, shortened; they carry no dataset text.
+20261215-021118, shortened. They carry no dataset text.
 """
 
 from core import REPO, callout, esc, fold, lane, section, table, tabs, walk
@@ -131,15 +131,15 @@ def page() -> tuple[str, str, str]:
     [code("scoring.py"), "Reads an answer and scores it. Also packed into the job, so RL rewards and test scores use the same code."],
     [code("runs.py"), "Sends, follows, stops and archives runs. Holds the time estimate and the playground."],
     [code("experiment.py"), "Stages, approvals and drafts."],
-    [f"{code('catalog.py')}, {code('advice.py')}", "Models, methods and templates to choose from; suggestions for the next recipe."],
+    [f"{code('catalog.py')}, {code('advice.py')}", "Models, methods and templates to choose from. Suggestions for the next recipe."],
     [code("kaggle_client.py"), "The only module that talks to Kaggle."]])}
 {fold("The API, by what it is for", table(["Address", "What it does"], [
-    [f"{code('GET /api/catalog')}, {code('/api/baselines')}", "Models, methods, templates and limits; scores to compare against"],
+    [f"{code('GET /api/catalog')}, {code('/api/baselines')}", "Models, methods, templates and limits. Scores to compare against"],
     [code("POST /api/data/preview"), "Runs the pipeline and returns the counts. The last 32 are remembered."],
     [code("POST /api/datasets/profile"), "Severity and failure-mode counts for the policy page"],
     [code("POST /api/prompts/preview"), "The full text of a prompt, and its length"],
-    [f"{code('POST /api/recipes/check')}, {code('/advice')}", "Time estimate and warnings; suggestions"],
-    [f"{code('GET')} and {code('POST /api/runs')}", "Lists runs; starts one"],
+    [f"{code('POST /api/recipes/check')}, {code('/advice')}", "Time estimate and warnings. Suggestions"],
+    [f"{code('GET')} and {code('POST /api/runs')}", "Lists runs. Starts one"],
     [code("GET /api/runs/{id}"), f"One run. Add {code('/metrics')}, {code('/predictions')} or {code('/cases')} for the rest of it."],
     [code("POST /api/runs/{id}/stop"), "Stops it by deleting its Kaggle notebook"],
     [f"{code('/api/experiment')}, {code('/api/experiments')}", "Stages, drafts, approvals and history"],
@@ -159,9 +159,9 @@ def page() -> tuple[str, str, str]:
 <h3>What the job sends back</h3>
 {table(["Event", "What it carries", "Where you see it"], [
     [code("phase"), "A step started or ended", "Timeline"], [code("environment"), "GPU and library versions", "Run details"],
-    [f"{code('log')}, {code('progress')}", "Loss, reward, learning rate, memory; share of the stage done", "Training curves"],
+    [f"{code('log')}, {code('progress')}", "Loss, reward, learning rate, memory. Share of the stage done", "Training curves"],
     [code("eval"), "Scores on one test set, with and without the gate", "Evaluation"], [code("predictions"), "Every answer, word for word", "Answers"],
-    [f"{code('note')}, {code('reward_model')}", "A batch was split; how well the reward model ranks pairs", "Notes"],
+    [f"{code('note')}, {code('reward_model')}", "A batch was split. How well the reward model ranks pairs", "Notes"],
     [f"{code('done')}, {code('failed')}", "The end, with the error if there was one", "Status"]])}
 """))
 
@@ -188,7 +188,7 @@ def page() -> tuple[str, str, str]:
 
     s.append(section("publishing", "08", "The platform", "From a result to the public site", f"""
 {figure("lifecycle", 1240, 830, "The run lifecycle and the quality gates of each project.", "Each run on the platform is in exactly one of these states.")}
-<p>Three gates belong to this project; the platform adds its own, such as a valid schema and no missing numbers.</p>
+<p>Three gates belong to this project. The platform adds its own, such as a valid schema and no missing numbers.</p>
 {table(["Gate", "Stops a result when"], [
     ["Scores in range", "Any rate is below 0 or above 1"], ["Has evaluations", "Nothing was tested after the last stage"],
     ["No regression", "Caught falls, or false alarms rise, by more than 5 points against an earlier run of the same recipe"]])}
@@ -219,7 +219,7 @@ def page() -> tuple[str, str, str]:
     ["There is no Kaggle token", "Everything works except sending runs, which stops with a message saying so", f"Restart with {code('KAGGLE_API_TOKEN')} set"],
     ["The connection to Kaggle drops", "Reconnects after 5 seconds and skips lines it already has", "Nothing"],
     ["The GPU runs out of memory", "Marks the run failed, shows the error, keeps the scores of earlier stages", f'Lower {fx("longest-action", "Longest action")}, then try a {fx("base-model", "smaller model")}'],
-    ["The time limit passes", "Kaggle ends the job. Everything already printed is kept; that stage's adapter may be lost.", f'Raise the {fx("time-limit", "limit")}, or test less'],
+    ["The time limit passes", "Kaggle ends the job. Everything already printed is kept. That stage's adapter may be lost.", f'Raise the {fx("time-limit", "limit")}, or test less'],
     ["The pinned libraries won't install", "Continues with Kaggle's own versions and adds a note to the run", "Read the note before comparing that run with others"],
     ["The dataset's checksum differs", "Refuses to build any data", "Delete the cached file and let it download again"],
     ["You press Stop", "Deletes the notebook, because Kaggle has no way to cancel one", "Expect no adapters or result files from that run"],
@@ -230,7 +230,7 @@ def page() -> tuple[str, str, str]:
 {table(["Choice", "What it buys", "What it costs"], [
     ["One self-contained script per run", "Any run can be repeated from one file, and Kaggle needs no access to the laptop", "The data travels inside it, so a very large training set would not fit"],
     ["Results through the log", "Live curves with no open port, server or token on the GPU machine", "A few seconds of delay, and every line has to be parsed"],
-    ["Files instead of a database", "Easy to read, copy and back up; nothing to install", "Fine for hundreds of runs, slow for many thousands"],
+    ["Files instead of a database", "Easy to read, copy and back up. Nothing to install", "Fine for hundreds of runs, slow for many thousands"],
     ["Scoring code shared with the job", "RL is rewarded for exactly what the tests measure", "A scoring bug would affect both, so it has its own tests"],
     ["Library versions pinned", "Last month's run still means the same today", "About a minute of setup on every run"],
     ["LoRA, merged after each stage", "Any method can follow any other, on a free GPU", "Small adapters may learn less than training the whole model"],

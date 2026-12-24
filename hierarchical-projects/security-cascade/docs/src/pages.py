@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import p_architecture
 from core import (CATALOG, CATS, CURVES, DATA, M, POLICY, RUN_DEFAULTS, SIM, anchor, callout, card, ctl, curve_widget,
                   esc, flow, lane, mathblock, page_shot, p, replicate, section, table, tabs, tool_shot, walk)
 
@@ -25,12 +26,12 @@ def overview():
     s = []
     s.append(section("about-the-project", "01", "The project", "Hierarchical monitoring for AI safety", f"""
 <p class="lead">The brief, from Apollo Research's monitoring job posting: <i>design a multi-layer monitoring system for detecting security vulnerabilities introduced by coding agents. Start by cataloguing common security failure modes (hardcoded credentials, SQL injection, insecure API calls), build specialised monitors for each, then a hierarchy where fast first-pass monitors flag code for deeper investigation by more sophisticated ones.</i></p>
-<p>Security cascade is a first prototype of that, built with public data and open models. Sixteen failure modes; one fast pattern monitor per mode on the CPU; a small code model on a Kaggle T4 that answers one yes-or-no question per flag; and a larger model that reads the whole file only when the small one is unsure. Nothing here is Apollo's.</p>
+<p>Security cascade is a first prototype of that, built with public data and open models. Sixteen failure modes. One fast pattern monitor per mode on the CPU. A small code model on a Kaggle T4 that answers one yes-or-no question per flag. And a larger model that reads the whole file only when the small one is unsure. Nothing here is Apollo's.</p>
 {replicate("hierarchical-projects/security-cascade", "8600",
-           [("KAGGLE_API_TOKEN", "Your Kaggle token. With it, <code>./start.sh</code> can send runs of tiers 2 and 3 to Kaggle; without it every page works on tier 1 alone."),
+           [("KAGGLE_API_TOKEN", "Your Kaggle token. With it, <code>./start.sh</code> can send runs of tiers 2 and 3 to Kaggle. Without it every page works on tier 1 alone."),
             ("KAGGLE_USER", "The Kaggle account that owns the private notebooks (<code>security-cascade-&lt;id&gt;</code>)."),
             ("WEB_PORT · API_PORT", "Dashboard and API ports, default 8600 and 8601. The API answers only those two local addresses."),
-            ("NEXT_PUBLIC_DOCS_URL", "Where the dashboard's <kbd>?</kbd> cards link; defaults to these docs.")],
+            ("NEXT_PUBLIC_DOCS_URL", "Where the dashboard's <kbd>?</kbd> cards link. Defaults to these docs.")],
            "KAGGLE_API_TOKEN=your-token ./start.sh, then New run",
            "<p class=small>The first start installs the Python packages into <code>.venv</code>, builds the web app and downloads the two datasets (about 28 MB), each pinned to a revision and checked against its SHA-256. The token stays in the Python server's memory.</p>")}
 {page_shot("overview", "sc-overview.png", "The overview page", "<b>Figure 1.</b> The overview page.")}
@@ -39,7 +40,7 @@ def overview():
 <p>Each tier sees less than the one before and costs more per look. Play it to see what each passes on.</p>
 {flow("cascade-animation", [
         ("226", "Tier 1: fast monitors", f"Sixteen pattern monitors, {sum(SIGNALS.values())} weighted regular expressions and {MITIG} known fixes. Every file is scored in every category in about {M['t1_micros_per_sample'] / 1000:.1f} ms on the CPU. A category scoring at or above {POLICY['t1_threshold']} is flagged."),
-        (p(M["reach_t2"]), "Tier 2: specialists", f"Each flag becomes one yes-or-no question to a small code model, with tier 1's evidence lines. On the test half {p(M['reach_t2'])} of files reach it, {M['t2_calls_per_sample']:.2f} questions per file. P(yes) below {POLICY['t2_dismiss']} drops the flag; at or above {POLICY['t2_alert']} raises an alert; in between it goes up."),
+        (p(M["reach_t2"]), "Tier 2: specialists", f"Each flag becomes one yes-or-no question to a small code model, with tier 1's evidence lines. On the test half {p(M['reach_t2'])} of files reach it, {M['t2_calls_per_sample']:.2f} questions per file. P(yes) below {POLICY['t2_dismiss']} drops the flag. At or above {POLICY['t2_alert']} raises an alert. In between it goes up."),
         ("?", "Tier 3: investigator", f"A 7B code model reads the whole file with tier 1's hints and returns every weakness with likelihood, severity, lines and fix. A category alerts when its likelihood reaches {POLICY['t3_threshold']}."),
         (p(M["recall"]), "Alerts", f"Tier 1 alone (every flag alerts, no model answers yet): {p(M['recall'])} of vulnerable files caught, {p(M['false_alarm_rate'])} of fixed files flagged anyway."),
     ], "Play the cascade")}
@@ -55,7 +56,7 @@ def overview():
 {card("false-alarms", "False alarms", mathblock(r"\text{false alarms} = \frac{|\{s \in S : \text{any alert on } s\}|}{|S|}"), [("Tier 1 alone", p(M["false_alarm_rate"], 1))])}
 {card("pairs-told-apart", "Pairs told apart", "<p class=small>A pair counts when the vulnerable version alerts and its fix does not: the hardest test, because the two files differ by a few lines.</p>", [("Tier 1 alone", p(M["pair_accuracy"], 1))])}
 {card("reach-tier-3", "Reach tier 3", "", [("Tier 1 alone", "0%: no tier-3 answers recorded")])}
-{card("gpu-cost-per-1-000-samples", "GPU cost per 1,000", mathblock(r"\text{cost}_{1000} = 1000 \cdot \frac{\text{GPU seconds per file}}{3600} \cdot \text{price per hour}") + f"<p class=small>At ${CATALOG['gpu_price_per_hour']:.2f} an hour for a T4; Kaggle itself is free.</p>")}
+{card("gpu-cost-per-1-000-samples", "GPU cost per 1,000", mathblock(r"\text{cost}_{1000} = 1000 \cdot \frac{\text{GPU seconds per file}}{3600} \cdot \text{price per hour}") + f"<p class=small>At ${CATALOG['gpu_price_per_hour']:.2f} an hour for a T4. Kaggle itself is free.</p>")}
 """))
     s.append(section("the-data-and-runs", "04", "Data and runs", "The data, and runs on Kaggle", f"""
 {card("the-data", "The data", f"<p>Two sources: CyberNative DPO v2 ({DATA['per_source']['cybernative-v2']['vulnerable']} pairs, execution-verified) and SecureCode web ({DATA['per_source']['securecode-web']['vulnerable']} pairs, labels from the generator, marked not reviewed). See <a href='data.html'>Data</a>.</p>", compact=False)}
@@ -78,7 +79,7 @@ def catalog():
     rows = []
     for c in CATS:
         r = BY_CAT.get(c["id"], {})
-        rows.append([f'<a href="#category-{c["id"]}">{esc(c["name"])}</a>', c["severity"], c["owasp"], str(SIGNALS.get(c["id"], 0)), str(r.get("vulnerable", 0)), p(r.get("caught")), p(r.get("secure_flagged"), 1)])
+        rows.append([f'<a href="#category-{c["id"]}{"-tab" if c["id"] == "credentials" else ""}">{esc(c["name"])}</a>', c["severity"], c["owasp"], str(SIGNALS.get(c["id"], 0)), str(r.get("vulnerable", 0)), p(r.get("caught")), p(r.get("secure_flagged"), 1)])
     s.append(section("security-failure-modes-of-coding-agents", "01", "Catalog", "Security failure modes of coding agents", f"""
 <p class="lead">The catalog is the first step of the brief: name the failure modes, then build a monitor for each. These sixteen cover the OWASP Top 10 categories that show up in code an agent writes, plus memory safety for C. Each mode has a severity on a 1–10 scale, its CWEs, why agents write it, what to look for and what does not count.</p>
 {callout("<b>Written by Claude, not reviewed.</b> The catalog, its severities and the tier-1 patterns were written by Claude and have not been checked by a security reviewer.", warn=True)}
@@ -116,12 +117,12 @@ def data():
     s = []
     src = DATA["sources"]
     s.append(section("vulnerable-and-fixed-code", "01", "Pairs", "Vulnerable and fixed code", f"""
-<p class="lead">Every sample is one half of a pair: a vulnerable file and its fix. A monitor that flags both halves has found the topic, not the weakness; the pair is how the dashboard tells the two apart.</p>
+<p class="lead">Every sample is one half of a pair: a vulnerable file and its fix. A monitor that flags both halves has found the topic, not the weakness. The pair is how the dashboard tells the two apart.</p>
 {table(["Source", "Pairs", "Labels", "Licence"], [[f'<a href="{x["url"]}">{esc(x["name"])}</a>', str(DATA["per_source"][x["id"]]["vulnerable"]), esc(x["labels"]), esc(x["license"])] for x in src])}
 <ul>
 <li>Both are pinned to one revision and checked against SHA-256 sums. SecureCode's licence is non-commercial, so it is downloaded at first start and never committed.</li>
 <li>Comments are removed, and names the code defines that give the label away (<code>login_bad</code>, <code>secureHandler</code>) are renamed before any monitor sees the code.</li>
-<li>Pairs fall into a <b>tune</b> or <b>test</b> half by a hash of their id. The tier-1 patterns were revised once using misses on the tune half only; numbers here are on the test half.</li>
+<li>Pairs fall into a <b>tune</b> or <b>test</b> half by a hash of their id. The tier-1 patterns were revised once using misses on the tune half only. Numbers here are on the test half.</li>
 <li>A fixed version removes the labelled weakness and may keep others, so some false alarms may be real findings.</li>
 </ul>
 {page_shot("data", "sc-data.png", "The data page", "<b>Figure 1.</b> The data page.")}
@@ -130,7 +131,7 @@ def data():
     filt = "".join(card(i, t) for i, t in [("samples", "Samples"), ("filter-dataset", "Dataset"), ("filter-weakness", "Weakness"), ("filter-label", "Label"), ("filter-language", "Language"), ("filter-half", "Half"), ("filter-tier-1", "Tier 1"), ("search-code", "Search code")])
     cols = "".join(card(i, t) for i, t in [("label", "Label"), ("weakness-the-pair-is-about", "Weakness the pair is about"), ("language", "Language"), ("lines", "Lines"), ("tier-1-flags", "Tier 1 flags")])
     s.append(section("samples-table", "02", "Samples", "Finding samples", f"""
-<p>Filters live in the address, so a filtered list can be shared. Active filters show as chips; select one to remove it.</p>
+<p>Filters live in the address, so a filtered list can be shared. Active filters show as chips. Select one to remove it.</p>
 <div class="glossary">{filt}</div>
 <h3>Columns</h3><div class="glossary">{cols}</div>
 """))
@@ -156,7 +157,7 @@ def coverage():
 """))
     s.append(section("labelled-weakness-against-the-categories-flagged", "02", "Confusion", "Labelled weakness against the categories flagged", f"""
 <span{anchor("grid-labelled-by-flagged")}></span>
-<p>Rows are the labelled weakness, columns the categories tier 1 flagged. The diagonal is the right category; off-diagonal cells show which monitors fire on each other's code (injection monitors overlap, for example). A second grid does the same for the fixed versions, where every cell is a false flag.</p>
+<p>Rows are the labelled weakness, columns the categories tier 1 flagged. The diagonal is the right category. Off-diagonal cells show which monitors fire on each other's code (injection monitors overlap, for example). A second grid does the same for the fixed versions, where every cell is a false flag.</p>
 """))
     s.append(section("each-monitor-in-each-language", "03", "Languages", "Each monitor in each language", f"""
 <span{anchor("grid-category-by-language")}></span>
@@ -177,7 +178,7 @@ def monitors():
 <p>Noisy-OR treats each pattern as an independent chance of a real weakness: two patterns of weight 0.5 give 0.75, not 1. A signal counts once, at its strongest match. The category is flagged when \\(s_c(x) \\ge \\tau_c\\).</p>
 {page_shot("monitors", "sc-monitors.png", "The monitor tuning page", "<b>Figure 1.</b> The monitor tuning page.")}
 {curve_widget("All sixteen monitors together, both halves", "Move the threshold: the share of vulnerable files flagged (green) and of fixed files flagged (red). Measured on all 2,632 files.", T, {"Caught": o["caught"], "False alarms": o["false_alarms"]}, start=T.index(0.3))}
-{card("category-credentials", "Hard-coded credentials and secrets", "<p>The page opens on the first category; choose another from the list.</p>")}
+{card("category-credentials", "Hard-coded credentials and secrets", "<p>The page opens on the first category. Choose another from the list.</p>")}
 <div class="glossary">{card("curve-caught", "Flags its weakness")}{card("curve-fixed-flagged", "Flags the fixes")}{card("curve-secure-flagged", "Flags any secure code")}</div>
 {card("this-category-s-threshold", "This category's threshold", "", [("Values", "0.05–1.00 in steps of 0.05"), ("Default", str(POLICY["t1_threshold"]))], compact=False)}
 <div class="glossary">{card("flags-its-weakness", "Flags its weakness")}{card("misses", "Misses")}{card("flags-the-fixes", "Flags the fixes")}{card("flags-other-secure-code", "Flags other secure code")}</div>
@@ -205,7 +206,7 @@ def inspect():
 <p class="lead">The inspector runs tier 1 in the API on every keystroke, so you can see why a file is flagged and what a fix changes.</p>
 {walk(steps, "Play an inspection", tier_lane())}
 {page_shot("inspect", "sc-inspect.png", "The inspector", "<b>Figure 1.</b> The inspector.")}
-<div class="glossary">{card("code-to-inspect", "Code", "", [("Length", "up to 60,000 characters"), ("Language", "chosen from the list; it picks which patterns apply")])}{card("tier-1-says", "Tier 1 says")}{card("escalation", "Escalation")}{card("edit-to-inspect", "The edit")}{card("tier-1-says-after-the-edit", "Tier 1 says, after the edit")}{card("what-tiers-2-and-3-would-be-asked", "What tiers 2 and 3 would be asked")}</div>
+<div class="glossary">{card("code-to-inspect", "Code", "", [("Length", "up to 60,000 characters"), ("Language", "chosen from the list, which picks which patterns apply")])}{card("tier-1-says", "Tier 1 says")}{card("escalation", "Escalation")}{card("edit-to-inspect", "The edit")}{card("tier-1-says-after-the-edit", "Tier 1 says, after the edit")}{card("what-tiers-2-and-3-would-be-asked", "What tiers 2 and 3 would be asked")}</div>
 """)]
     return title, dek, "".join(s)
 
@@ -241,7 +242,7 @@ def cascade():
 <div class="glossary">{card("alerts", "Alerts")}{card("specialist-alert", "Raised an alert")}{card("specialist-escalate", "Escalated to tier 3")}{card("specialist-dismiss", "Dropped the flag")}</div>
 """))
     s.append(section("against-each-tier-alone", "03", "Baselines", "Against each tier alone", f"""
-<p>The same samples, three ways without a cascade: every tier-1 flag alerts; tier 2 asked about every applicable category; tier 3 reads every file. A cascade is worth it when it gets close to the best tier's catches at a fraction of its cost.</p>
+<p>The same samples, three ways without a cascade: every tier-1 flag alerts. Tier 2 asked about every applicable category. Tier 3 reads every file. A cascade is worth it when it gets close to the best tier's catches at a fraction of its cost.</p>
 <div class="glossary">{card("monitor", "Monitor")}{card("alone-t1", "Fast monitors alone")}{card("alone-t2", "Specialists alone")}{card("alone-t3", "Investigator alone")}{card("alone-cascade", "This policy")}</div>
 """))
     s.append(section("cost-against-catches", "04", "Frontier", "Cost against catches", f"""
@@ -261,7 +262,7 @@ def alerts():
     title = "Alert queue"
     dek = "What a reviewer actually gets from a policy: every alert by severity with the tier that raised it, the misses and the false alarms."
     s = [section("the-alert-queue", "01", "Queue", "The alert queue", f"""
-<p class="lead">The designer's numbers are shares; the queue is the work. Every sample falls into one of four outcomes:</p>
+<p class="lead">The designer's numbers are shares. The queue is the work. Every sample falls into one of four outcomes:</p>
 {table(["Outcome", "The file", "Alert?"], [["Caught", "vulnerable", "yes"], ["False alarm", "fixed", "yes"], ["Missed", "vulnerable", "no"], ["Quiet", "fixed", "no"]])}
 {page_shot("alerts", "sc-alerts.png", "The alert queue", "<b>Figure 1.</b> The alert queue.")}
 <div class="glossary">{card("alerts-to-review", "Alerts to review")}{card("outcome-caught", "Caught")}{card("outcome-false-alarm", "False alarm")}{card("outcome-missed", "Missed")}{card("outcome-quiet", "Quiet")}{card("alerts-by-severity", "Alerts by severity")}{card("which-tier-raised-them", "Which tier raised them")}</div>
@@ -298,7 +299,7 @@ def runs():
 <div class="glossary">{"".join(card(i, t) for i, t in [("finished-failed-and-stopped", "Finished, failed and stopped"), ("run", "Run"), ("status", "Status"), ("tier-2-calls", "Tier 2 calls"), ("tier-3-calls", "Tier 3 calls"), ("took", "Took"), ("on-kaggle-now", "On Kaggle now")])}</div>
 """))
     s.append(section("new-run-of-tiers-2-and-3", "02", "New run", "A new run of tiers 2 and 3", f"""
-<p><b>Sweep</b> asks every tier about every sample, so any policy can be replayed later; <b>cascade</b> asks only what one policy escalates, as in deployment.</p>
+<p><b>Sweep</b> asks every tier about every sample, so any policy can be replayed later. <b>Cascade</b> asks only what one policy escalates, as in deployment.</p>
 {table(["Tier 2 model", "Seconds per question (estimate)"], [[esc(m["label"]), str(m["seconds_per_item"])] for m in t2], num_cols=(1,))}
 {table(["Tier 3 model", "GPUs", "Seconds per file (estimate)"], [[esc(m["label"]), str(m["gpus"]), str(m["seconds_per_item"])] for m in t3], num_cols=(1, 2))}
 <div class="glossary">
@@ -337,8 +338,23 @@ def runs():
     return title, dek, "".join(s)
 
 
+def tracking() -> tuple[str, str, str]:
+    from core import TRACKING, tracking_page
+    return tracking_page(TRACKING, [
+        ("recall", "Caught", "pct"), ("false_alarm_rate", "False alarms", "pct"), ("precision", "Precision", "pct"),
+        ("pair_accuracy", "Pairs told apart", "pct"), ("reach_t2", "Reach tier 2", "pct"), ("n", "Files", "num")],
+        [("sc-mlflow-runs", "MLflow runs", "The security-cascade experiment in MLflow."),
+         ("sc-mlflow-run", "MLflow run", "The tier-1 run: its metrics, the policy as parameters, and the pinned datasets."),
+         ("sc-mlflow-metrics", "MLflow metrics", "Its metrics as charts."),
+         ("prefect-runs", "Prefect flow runs", "Prefect's flow runs: the reconcile every five minutes."),
+         ("prefect-dashboard", "Prefect dashboard", "Prefect's dashboard for the whole platform.")],
+        "The one run here is tier 1 only. The platform computed it itself on the test half (no GPU needed) and logged it with <code>labkit backfill</code>. "
+        "When a run of tiers 2 and 3 finishes on Kaggle, it lands here as a second row with GPU time and cost filled in.")
+
+
 BUILDERS = {
     "overview": (overview, {}, "Overview"),
+    "architecture": (p_architecture.page, {}, "Architecture"),
     "catalog": (catalog, {}, "Failure modes"),
     "data": (data, {}, "Data"),
     "coverage": (coverage, {}, "Coverage"),
@@ -348,4 +364,5 @@ BUILDERS = {
     "alerts": (alerts, {}, "Alert queue"),
     "compare": (compare, {}, "Compare policies"),
     "runs": (runs, {}, "Runs"),
+    "tracking": (tracking, {}, "Tracking"),
 }

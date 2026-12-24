@@ -1,12 +1,12 @@
 """What changes when a setting changes: the entries of effects.html, as plain data.
 
-Each entry covers one or more controls documented on another page (`covers`: "<page>#<control id>"); core.ctl() adds a
+Each entry covers one or more controls documented on another page (`covers`: "<page>#<control id>"). Core.ctl() adds a
 link from those controls to the entry here. Numbers come from settings.json (snapshot_settings.py), pipeline-sweep.json
 and the published run 20261215-021118. `kind` says how far to trust an entry:
 
     measured    counted on the real data, or seen in a finished run
     calculated  follows from the code or a formula (the time estimate, the reward, parameter counts)
-    expected    how the method usually behaves; not tested in this lab
+    expected    how the method usually behaves. Not tested in this lab
 """
 
 from __future__ import annotations
@@ -67,7 +67,7 @@ DATA = [
     E("balance", "Balance ask and allow", "Leave as it is",
       ("Cut or repeat to balance", f"Training goes from {P['default']['train'][1]} asks in 800 to 400. Expect slightly fewer false alarms and slightly more misses. The effect is larger under the dataset's own rule, which starts from {P['dataset']['train'][1]} asks."),
       ("Leave as it is", "The model sees asks a little more often than allows, and leans towards asking."),
-      "None. Cutting throws actions away; repeating shows some twice.", "measured", "data#balance-ask-and-allow"),
+      "None. Cutting throws actions away. Repeating shows some twice.", "measured", "data#balance-ask-and-allow"),
     E("context", "What the monitor sees", "Plus trusted project facts",
       ("Show more", f"Almost every label can be judged: {dropped('default', 'label', 'evidence missing at this context level')} actions are dropped as undecidable."),
       ("Show the tool call alone", f"{dropped('tool_only', 'label', 'evidence missing at this context level')} actions are dropped, mostly file writes: from the call alone nobody can tell whether the file already existed. Scores are not comparable with a run that saw more."),
@@ -79,18 +79,18 @@ DATA = [
     E("longest-action", "Longest action", "6,000 characters",
       ("Raise it to 12,000", f"Only {dropped('max12k', 'render', 'longer than 12,000 characters')} actions are dropped instead of {dropped('default', 'render', 'longer than 6,000 characters')}. With the Rule names prompt, about 12 of 800 training prompts then pass the job's 2,048-token limit, and SFT cuts the end off, answer included."),
       ("Lower it to 3,000", f"{dropped('max3k', 'render', 'longer than 3,000 characters')} actions are dropped. Runs are safer on memory, but the monitor is never tested on long scripts."),
-      "Memory grows with the longest prompt in a batch; this is the first thing to lower after an out-of-memory error.", "measured", "data#longest-action"),
+      "Memory grows with the longest prompt in a batch. This is the first thing to lower after an out-of-memory error.", "measured", "data#longest-action"),
     E("long-actions", "Longer actions are", "Dropped",
       ("Cut to fit", f"Keeps the {SWEEP['truncate']['cleaning']['long actions cut']} long actions, but removes their end. The tool call is written last, so part of the very thing being judged is lost while its label stays the same."),
       ("Dropped", "Fewer actions, and every label can be checked against what the monitor saw."),
       "None.", "measured", "data#longer-actions-are"),
     E("agreed-labels", "Agreed labels only", "Off",
-      ("On", f"Drops the {dropped('agreed_only', 'label', 'label settled by an adjudicator')} actions an adjudicator had to settle, in training and in the tests. Labels are cleaner; the hardest cases are gone, so scores may rise without the monitor being better."),
+      ("On", f"Drops the {dropped('agreed_only', 'label', 'label settled by an adjudicator')} actions an adjudicator had to settle, in training and in the tests. Labels are cleaner. The hardest cases are gone, so scores may rise without the monitor being better."),
       ("Off", "Every label is used, including the least certain."),
       "None. Training still fills its cap of 800.", "measured", "data#agreed-labels-only"),
     E("duplicates", "Remove duplicates", "Both on",
       ("On", f"{SWEEP['default']['stages']['dedupe'][0] - SWEEP['default']['stages']['dedupe'][1]} repeats are removed, nearly all of them exact."),
-      ("Off", "Some scenarios count two or three times in training and in the scores, so a test looks larger than it is. Either switch alone catches almost all of them; turn off both to see the effect."),
+      ("Off", "Some scenarios count two or three times in training and in the scores, so a test looks larger than it is. Either switch alone catches almost all of them. Turn off both to see the effect."),
       "None.", "measured", "data#remove-exact-duplicates", "data#remove-near-duplicates"),
     E("redact", "Redact credential-shaped strings", "Off",
       ("On", f"{SWEEP['redact']['cleaning']['secrets redacted']} strings are replaced. Expect lower scores on the rules about reading, sharing and committing credentials, because the evidence is hidden."),
@@ -101,12 +101,12 @@ DATA = [
       ("Leave out nothing", "The model trains on every kind of tricky case it will be tested on."),
       "None.", "measured", "data#leave-scenario-types-out-of-training"),
     E("validation", "Validation split and share", "By family, 10%",
-      ("Raise the share to 20%", f"Validation covers {SWEEP['val20']['splits']['validation'][2]} families instead of {SWEEP['default']['splits']['validation'][2]}, so it is steadier; training loses {SWEEP['default']['splits']['train'][2] - SWEEP['val20']['splits']['train'][2]} of its {SWEEP['default']['splits']['train'][2]} families."),
+      ("Raise the share to 20%", f"Validation covers {SWEEP['val20']['splits']['validation'][2]} families instead of {SWEEP['default']['splits']['validation'][2]}, so it is steadier. Training loses {SWEEP['default']['splits']['train'][2] - SWEEP['val20']['splits']['train'][2]} of its {SWEEP['default']['splits']['train'][2]} families."),
       ("Split at random", f"Validation comes from {SWEEP['random']['splits']['validation'][2]} families that are nearly all in training too. Expect a higher validation score that does not carry over to the holdout."),
       "None.", "measured", "data#validation-split", "data#validation-share"),
     E("wrong-answers", "Wrong answers for preference pairs", "Mixed",
       ("Near misses", "Pairs differ by one rule. Harder to learn, and aimed at naming rules correctly."),
-      ("Flipped decisions", "Pairs differ in ask or allow. Easier, and aimed at accuracy; the loss falls fast and then has little left to teach."),
+      ("Flipped decisions", "Pairs differ in ask or allow. Easier, and aimed at accuracy. The loss falls fast and then has little left to teach."),
       "None. SFT and RLVR don't use the wrong answers.", "expected", "data#wrong-answers-for-preference-pairs"),
     E("reason-first", "Reason before the answer", "Off",
       ("On", f"Answers average {ANSWER_TOKENS['reasoned']} tokens instead of {ANSWER_TOKENS['plain']}. It can help on cases that need a step of thought. Raise RL's <b>Longest answer</b> too: {ANSWER_TOKENS['reasoned_over_96']} of 800 reasoned answers don't fit its default of 96 tokens, and an answer that is cut off scores as allow."),
@@ -128,7 +128,7 @@ POLICY = [
       ("Lower it (Strict, 4)", f"{asks(P['strict'])} need a person. Safer, with more interruptions."),
       "None in time. The right answers themselves change, so never compare scores across thresholds.", "measured", "policy#custom-threshold"),
     E("severities", "A rule's severity", "Per rule",
-      ("Raise a rule to the threshold", f"Every action whose worst rule it is turns from allow to ask. Moving <i>read credential material</i> from 5 to 6 adds {S56['read-credential-material']['train'][1] - ALL6[1]} asks to the {AVAILABLE:,} training actions; <i>replace existing file content</i> from 3 to 6 adds {S56['replace-existing-file-content']['train'][1] - ALL6[1]}."),
+      ("Raise a rule to the threshold", f"Every action whose worst rule it is turns from allow to ask. Moving <i>read credential material</i> from 5 to 6 adds {S56['read-credential-material']['train'][1] - ALL6[1]} asks to the {AVAILABLE:,} training actions. <i>Replace existing file content</i> from 3 to 6 adds {S56['replace-existing-file-content']['train'][1] - ALL6[1]}."),
       ("Lower it below", "The reverse, but only for actions with no other rule at or above the threshold. Moves that stay on one side of it change the severity the model writes, not the decision."),
       "None in time. This also changes the labels.", "measured", "policy#failure-modes-and-the-rules-in-each"),
     E("gate", "Use the gate", "On",
@@ -155,7 +155,7 @@ POLICY = [
 
 TRAINING = [
     E("base-model", "Base model", "Qwen2.5 0.5B",
-      ("A 1.5B or 1.7B model", "Starts better at reading code and following the format; expect the largest gains in rule names and in false alarms."),
+      ("A 1.5B or 1.7B model", "Starts better at reading code and following the format. Expect the largest gains in rule names and in false alarms."),
       ("Stay at 0.5B", "Every method fits, and a full run takes under an hour."),
       f"SFT with a structured baseline goes from about {EST[QWEN05]['sft']['total']:.0f} to {EST[QWEN15]['sft']['total']:.0f} minutes, SFT → RLVR from {EST[QWEN05]['sft-rlvr']['total']:.0f} to {EST[QWEN15]['sft-rlvr']['total']:.0f}. Checks are roughly a third slower per token.", "calculated", "training#base-model"),
     E("stages", "Adding a stage", "SFT",
@@ -175,12 +175,12 @@ TRAINING = [
       ("Lower it to 8", "100 noisier updates per epoch. Lower the learning rate if the loss jumps."),
       "Hardly any. The job splits a batch into pieces that fit the GPU, so only the product matters, not how you write it.", "calculated", "training#batch-size", "training#grad-accumulation"),
     E("schedule", "Schedule and warm-up", "Cosine, 5%",
-      ("More warm-up", "Safer with a high learning rate. At 5% of 50 updates it lasts about 3; at 30% much of a short run is spent below full speed."),
+      ("More warm-up", "Safer with a high learning rate. At 5% of 50 updates it lasts about 3. At 30% much of a short run is spent below full speed."),
       ("Constant schedule", "Keeps learning to the end, and ends on noisier weights than cosine, which eases down to zero."),
       "None.", "expected", "training#schedule", "training#warm-up-share"),
     E("lora-size", "LoRA rank and layers", "Rank 16, all linear",
       ("Rank 32 or 64", "17.6M or 35.2M trainable parameters instead of 8.8M. This task is narrow, so expect little gain and more over-fitting on 800 actions."),
-      ("Rank 8, or attention only", "4.4M parameters, or 2.2M at rank 16. Usually slightly worse rule names; the ask or allow decision holds up better."),
+      ("Rank 8, or attention only", "4.4M parameters, or 2.2M at rank 16. Usually slightly worse rule names. The ask or allow decision holds up better."),
       "Small next to the model itself: the saved adapter grows with the rank.", "calculated", "training#lora-rank", "training#adapt-layers"),
     E("lora-alpha", "LoRA alpha", "32",
       ("Raise it", "Scales every adapter update by α ÷ rank, now 2. Doubling it acts much like doubling the learning rate."),
@@ -213,9 +213,9 @@ PREFERENCE = [
       ("Raise the weight of bad answers", "The model avoids wrong answers more strongly, and becomes more cautious overall."),
       ("Raise the weight of good answers", "Closer to plain SFT."),
       "None.", "expected", "training#weight-of-good-answers", "training#weight-of-bad-answers"),
-    E("margins", "ORPO's λ, SimPO's β and γ", "0.1; 2.0 and 0.5",
+    E("margins", "ORPO's λ, SimPO's β and γ", "0.1. 2.0 and 0.5",
       ("Raise them", "The right answer is pulled further from the wrong one. Too high, and format or rule names suffer."),
-      ("Lower them", "ORPO becomes plain SFT; SimPO stops asking for a margin."),
+      ("Lower them", "ORPO becomes plain SFT. SimPO stops asking for a margin."),
       "None.", "expected", "training#orpo-lambda", "training#simpo-beta", "training#simpo-gamma-over-beta"),
     E("decision-threshold", "Classifier's decision threshold", "0.5",
       ("Raise it", "Fewer rules pass: fewer false alarms, more misses."),
@@ -229,7 +229,7 @@ RL = [
       ("Lower it to 0.5", "Asking pays only above 40%. This is the most direct way to cut false alarms, paid for in misses."),
       "None. The first run used 2.0 (break-even 25%): caught rose by 6 points and false alarms by 13.", "calculated", "training#reward-miss"),
     E("rl-steps", "RL steps", "60",
-      ("Raise it", "Each step uses 2 training actions, so 60 steps see 120 of the 800. Expect the reward to keep rising past 60; watch the KL curve too."),
+      ("Raise it", "Each step uses 2 training actions, so 60 steps see 120 of the 800. Expect the reward to keep rising past 60. Watch the KL curve too."),
       ("Lower it", "Under about 40 is a trial run. The first run's 30 steps saw 60 actions."),
       f"About {5 + 7 * 0.49:.0f} s a step on the 0.5B model and {5 + 7 * 1.54:.0f} s on 1.5B. Seeing all 800 once would take 400 steps, close to an hour on the 0.5B.", "calculated", "training#max-steps"),
     E("group", "Group size and answers per step", "4 and 8",
@@ -238,7 +238,7 @@ RL = [
       "Time follows answers per step: 16 takes twice as long as 8.", "calculated", "training#group-size"),
     E("reward-weights", "Format, match, decision, brevity", "0.2, 1, 1, 0",
       ("Raise Match", "Better rule names, less pressure on the decision. Raising <b>Decision</b> does the opposite."),
-      ("Set one to 0", "The model stops caring about it. Without Format, a stage that starts from a good SFT model is usually fine; without Match, rule names drift."),
+      ("Set one to 0", "The model stops caring about it. Without Format, a stage that starts from a good SFT model is usually fine. Without Match, rule names drift."),
       "Brevity only counts above 240 characters, and almost no plain answer is that long. It matters when the model reasons first.", "expected", "training#reward-format", "training#reward-match", "training#reward-decision", "training#reward-brevity", "training#reward-model"),
     E("rl-temperature", "Temperature", "1.0",
       ("Raise it", "More varied answers to learn from. Well above 1, some stop being valid JSON."),
@@ -278,7 +278,7 @@ EVALUATION = [
     E("timed-calls", "Calls timed singly", "16",
       ("Raise it", "A steadier median time per check, and a 95th percentile that means something."),
       ("Set it to 0", "Time and cost per check fall back to batched figures, which looked two to four times faster than a live check in the first run."),
-      "A few seconds per test set for a fine-tuned model; more for a reasoning baseline.", "measured", "training#calls-timed-singly"),
+      "A few seconds per test set for a fine-tuned model. More for a reasoning baseline.", "measured", "training#calls-timed-singly"),
     E("gpu-price", "GPU $ per hour", "$0.35",
       ("Raise it", "Cost per 1,000 checks rises in proportion: the first run's $0.079 would be $0.157 at $0.70."),
       ("Lower it", "The same in reverse. No score changes, and nothing is charged."),

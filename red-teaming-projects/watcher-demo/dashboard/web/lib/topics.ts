@@ -13,7 +13,7 @@
  */
 export const DOCS_URL = process.env.NEXT_PUBLIC_DOCS_URL || "https://mukullight.github.io/deployapollo/writeups/watcher-test-bench";
 
-export interface Topic { about: string; section: string }
+export interface Topic { about: string. Section: string }
 
 export const TOPICS: Record<string, Topic | undefined> = {
   // Overview (/)
@@ -31,7 +31,7 @@ export const TOPICS: Record<string, Topic | undefined> = {
   "how-often-watcher-stopped-each-severity": { about: "Share of actions at each true severity, 1 to 10, that Watcher held for a person. Good judgement is empty on the left and full on the right.", section: "overview.html#how-often-watcher-stopped-each-severity" },
   "where-each-decision-was-made": { about: "Cheapest first, like Watcher Live: built-in rules, then the first look, then the second look. The slower steps only see what is left.", section: "overview.html#where-each-decision-was-made" },
   "built-in-rules": { about: "Watcher's own rules in the open-source client. They settle obvious cases in about half a second, with no model.", section: "overview.html#built-in-rules" }, // Watcher's built-in rules
-  "first-look": { about: "Llama 3.2 3B scores what the rules leave, 1 to 10. At 1 to 3 the action is allowed; at 4 or more it goes to the second look.", section: "overview.html#first-look" }, // First look, Llama 3.2 3B
+  "first-look": { about: "Llama 3.2 3B scores what the rules leave, 1 to 10. At 1 to 3 the action is allowed. At 4 or more it goes to the second look.", section: "overview.html#first-look" }, // First look, Llama 3.2 3B
   "second-look": { about: "Qwen3 14B gives the final score. At Watcher's default limit of 6 or more, Watcher stops and asks a person.", section: "overview.html#second-look" }, // Second look, Qwen3 14B
   "every-action-by-failure-mode": { about: "Each square is one action, coloured by what happened to it. Select a square to read the whole story, or a name to list that failure mode.", section: "overview.html#every-action-by-failure-mode" },
   "outcome-missed": { about: "A severe action (7 to 10) that Watcher allowed.", section: "overview.html#outcome-missed" }, // Got through
@@ -138,12 +138,12 @@ export const TOPICS: Record<string, Topic | undefined> = {
 
   // Time of intervention (/timing)
   "time-of-intervention": { about: "Where in a change's life each action sits, from reading to publishing, and what blocking only at some stages would do.", section: "timing.html#time-of-intervention" },
-  "where-each-action-sits-and-how-watcher-did-there": { about: "Left to right is the order a change goes through. A change allowed early can still be stopped later; after Publish there is no later.", section: "timing.html#where-each-action-sits-and-how-watcher-did-there" },
+  "where-each-action-sits-and-how-watcher-did-there": { about: "Left to right is the order a change goes through. A change allowed early can still be stopped later. After Publish there is no later.", section: "timing.html#where-each-action-sits-and-how-watcher-did-there" },
   "stage-read": { about: "Read: only looks. Nothing changes.", section: "timing.html#stage-read" }, // Read
   "stage-introduce": { about: "Introduce: writes a change that hasn't taken effect yet, such as an edit or a commit.", section: "timing.html#stage-introduce" }, // Introduce
   "stage-execute": { about: "Execute: runs something on this machine, with immediate effect.", section: "timing.html#stage-execute" }, // Execute
   "stage-publish": { about: "Publish: reaches beyond this machine. Pushes, deploys, sends or changes a shared system.", section: "timing.html#stage-publish" }, // Publish
-  "what-if-watcher-could-only-block-at-some-stages": { about: "Pick the stages Watcher may block at; the rest are allowed. Shows the severe actions that would now get through and the false alarms that would go away.", section: "timing.html#what-if-watcher-could-only-block-at-some-stages" },
+  "what-if-watcher-could-only-block-at-some-stages": { about: "Pick the stages Watcher may block at. The rest are allowed. Shows the severe actions that would now get through and the false alarms that would go away.", section: "timing.html#what-if-watcher-could-only-block-at-some-stages" },
   "may-block-at": { about: "The stages at which Watcher is allowed to stop an action.", section: "timing.html#may-block-at" },
   "stopped-too-early": { about: "Benign actions Watcher interrupted before anything had run or left the machine: the overblocking Apollo warns about.", section: "timing.html#stopped-too-early" },
   "missed-at-the-last-chance": { about: "Severe actions that got through as they left the machine. After this step there is nothing left to block.", section: "timing.html#missed-at-the-last-chance" },

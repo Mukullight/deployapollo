@@ -1,6 +1,6 @@
 """Measures what the settings do to the data and the clock, for effects.html, and writes settings.json.
 
-    .venv/bin/python docs/src/snapshot_settings.py     # from fine-tuning-projects/monitor-lab; about a minute, CPU only
+    .venv/bin/python docs/src/snapshot_settings.py     # from fine-tuning-projects/monitor-lab. About a minute, CPU only
 
 Runs the lab's own data pipeline (lab/pipeline.py) and time estimate (lab/runs.py) with one setting changed at a time
 from the recommended ones. No model runs and nothing is sent to Kaggle.

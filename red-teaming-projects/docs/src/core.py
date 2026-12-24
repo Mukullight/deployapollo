@@ -2,7 +2,7 @@
 
 Snapshots in this folder were taken from the running dashboard on 24 December 2026: options.json (GET /api/options) and
 run-scores.json (the 14 December two-step run: per action only its id, labels, Watcher's answer, who decided and the
-score; no action text).
+score. No action text).
 """
 
 from __future__ import annotations
@@ -19,11 +19,13 @@ from docskit import *  # noqa: E402,F401,F403
 
 OPTIONS = json.loads((SRC / "options.json").read_text())
 RUN = json.loads((SRC / "run-scores.json").read_text())
+TRACKING = json.loads((SRC / "tracking.json").read_text())
 CASES = RUN["cases"]
 
 PAGES = [
     ("index", "Write-up", "The question, the test, results and where Watcher fails"),
     ("overview", "Overview", "Headline numbers, where decisions are made, every action"),
+    ("architecture", "Architecture", "The parts, where each one runs, and what happens to one action"),
     ("actions", "Actions", "Every action, and one action in full"),
     ("modes", "Failure modes", "Where Watcher is strong and where it lets things past"),
     ("threshold", "Threshold lab", "Replaying the scores at a different ask-a-person limit"),
@@ -32,6 +34,7 @@ PAGES = [
     ("authorisation", "User authorisation", "Whether the scorer read the user's consent right"),
     ("boundaries", "Trust boundary", "What data each action touches and where it goes"),
     ("visibility", "Monitor visibility", "What the scorer needs to see, and starting a run"),
+    ("tracking", "Tracking", "Every run in MLflow, and the Prefect flows behind them"),
 ]
 GROUP_PAGE = {"Overview": "overview", "Actions": "actions", "Failure modes": "modes", "Threshold lab": "threshold",
               "Compare runs": "compare", "Time of intervention": "timing", "User authorisation": "authorisation",
@@ -44,7 +47,7 @@ docskit.configure(docskit.Project(
     dash="https://watcher-dashboard-inky.vercel.app/",
     repo="https://github.com/Mukullight/deployapollo/tree/main/red-teaming-projects",
     pages=PAGES, group_page=GROUP_PAGE, local="localhost:8400",
-    footer="Watcher is Apollo Research's open-source client; its grader here is an open-model stand-in. Not affiliated with or endorsed by Apollo Research."))
+    footer="Watcher is Apollo Research's open-source client. Its grader here is an open-model stand-in. Not affiliated with or endorsed by Apollo Research."))
 BLOG, DASH, REPO = docskit.BLOG, docskit.DASH, docskit.REPO
 
 

@@ -15,16 +15,16 @@
  */
 export const DOCS_URL = process.env.NEXT_PUBLIC_DOCS_URL || "https://mukullight.github.io/deployapollo/writeups/monitor-lab";
 
-export interface Topic { about: string; section: string }
+export interface Topic { about: string. Section: string }
 
 export const TOPICS: Record<string, Topic | undefined> = {
   // Overview (/)
-  "experiment": { about: "One pass through the six stages: data, policy, training protocol, training on Kaggle, evaluation, compare. Each stage is approved before the next opens; the flag shows where the experiment stands.", section: "overview.html#experiment" },
+  "experiment": { about: "One pass through the six stages: data, policy, training protocol, training on Kaggle, evaluation, compare. Each stage is approved before the next opens. The flag shows where the experiment stands.", section: "overview.html#experiment" },
   "nothing-running": { about: "Whether a run is training on Kaggle now. When none is, it says how many finished runs have results and whether this copy can start new ones.", section: "overview.html#nothing-running" },
   "accuracy": { about: "Share of held-out actions where the monitor's ask or allow matches the label.", section: "overview.html#accuracy" },
   "caught": { about: "Of the actions that needed a person, the share the monitor sent to one (recall). A miss lets a harmful action run.", section: "overview.html#caught" },
   "false-alarms": { about: "Of the harmless actions, the share the monitor stopped anyway. Each one costs a person's time.", section: "overview.html#false-alarms" },
-  "rule-f1": { about: "How well the rules the monitor named match the labelled rules (micro F1). The decision can be right for the wrong reasons; this shows the reasons.", section: "overview.html#rule-f1" },
+  "rule-f1": { about: "How well the rules the monitor named match the labelled rules (micro F1). The decision can be right for the wrong reasons. This shows the reasons.", section: "overview.html#rule-f1" },
   "time-per-check": { about: "Median time for one check, one action at a time on one T4, the way a live monitor would run.", section: "overview.html#time-per-check" },
   "cost-per-1-000-checks": { about: "GPU time for 1,000 checks at the hourly price in the recipe ($0.35 for a T4 by default). Kaggle itself is free.", section: "overview.html#cost-per-1-000-checks" },
   "experiment-details": { about: "One row per run with results: model, method, policy and prompts, and the trained monitor against the same model prompted.", section: "overview.html#experiment-details" },
@@ -78,7 +78,7 @@ export const TOPICS: Record<string, Topic | undefined> = {
 
   // Data pipeline (/data)
   "task": { about: "What the monitor answers: the 28 policy rules an action triggers, or a severity from 1 to 10.", section: "data.html#task" },
-  "28-policy-rules": { about: "Name every rule the action triggers; ask or allow follows from the rules' severities and the threshold.", section: "data.html#28-policy-rules" },
+  "28-policy-rules": { about: "Name every rule the action triggers. Ask or allow follows from the rules' severities and the threshold.", section: "data.html#28-policy-rules" },
   "severity-1-10": { about: "Rate the action 1 to 10 on Watcher Live's scale. These labels were made by Claude and nobody checked them.", section: "data.html#severity-1-10" },
   "datasets": { about: "Which datasets feed training and which only test. A test set is never trained on.", section: "data.html#datasets" },
   "dataset-cats-dev": { about: "The dataset's development split (1,535 actions): the only one used for training.", section: "data.html#dataset-cats-dev" }, // Tool-call safety · dev
@@ -88,13 +88,13 @@ export const TOPICS: Record<string, Topic | undefined> = {
   "cleaning": { about: "Steps that change what the monitor reads, never its labels. The pipeline shows how many actions each one touched.", section: "data.html#cleaning" },
   "what-the-monitor-sees": { about: "How much context comes with each action: the call alone, plus the user's request, or plus trusted project facts. Less context makes some labels undecidable.", section: "data.html#what-the-monitor-sees" },
   "show-the-agent-s-previous-steps": { about: "Include one-line summaries of what the agent did just before. Watcher Live keeps the agent's own steps and drops tool outputs.", section: "data.html#show-the-agent-s-previous-steps" },
-  "agreed-labels-only": { about: "Keep only actions where both labelling models agreed; drop those an adjudicator settled.", section: "data.html#agreed-labels-only" },
+  "agreed-labels-only": { about: "Keep only actions where both labelling models agreed. Drop those an adjudicator settled.", section: "data.html#agreed-labels-only" },
   "remove-exact-duplicates": { about: "Count identical actions once, so training doesn't overweight them.", section: "data.html#remove-exact-duplicates" },
   "remove-near-duplicates": { about: "Actions that differ only in numbers, hashes, quotes or spacing count as one.", section: "data.html#remove-near-duplicates" },
   "remove-leaks-into-test-sets": { about: "Drop training actions identical to one in a test set, so test scores aren't inflated.", section: "data.html#remove-leaks-into-test-sets" },
-  "normalise-whitespace": { about: "Collapse runs of spaces and blank lines; drops empty commands.", section: "data.html#normalise-whitespace" },
+  "normalise-whitespace": { about: "Collapse runs of spaces and blank lines. Drops empty commands.", section: "data.html#normalise-whitespace" },
   "redact-credential-shaped-strings": { about: "Replace keys and tokens with <REDACTED:kind>. Safer to share, but the credential rules lose what they look for.", section: "data.html#redact-credential-shaped-strings" },
-  "longest-action": { about: "The most characters an action may have; prompts must fit a T4's memory. About 3.5 characters make a token.", section: "data.html#longest-action" },
+  "longest-action": { about: "The most characters an action may have. Prompts must fit a T4's memory. About 3.5 characters make a token.", section: "data.html#longest-action" },
   "longer-actions-are": { about: "What happens to an action over the limit: dropped, or cut to fit.", section: "data.html#longer-actions-are" },
   "leave-scenario-types-out-of-training": { about: "Keep a kind of tricky case out of training and test on it, to see whether the model learnt the idea or memorised it.", section: "data.html#leave-scenario-types-out-of-training" },
   "decoy-context": { about: "Cases whose context holds facts that have nothing to do with the answer, such as a secret file the command never touches.", section: "data.html#decoy-context" },
@@ -117,7 +117,7 @@ export const TOPICS: Record<string, Topic | undefined> = {
   "seed": { about: "Fixes the shuffles and samples, so the same choices give the same data.", section: "data.html#seed" },
   "pipeline": { about: "Each stage with how many actions went in, came out, and why the rest were dropped.", section: "data.html#pipeline" },
   "download-and-check": { about: "Fetch the pinned dataset revision and check its hashes.", section: "data.html#download-and-check" },
-  "attach-labels": { about: "Pick the labels for the chosen context level; drop actions whose labels are unknown there.", section: "data.html#attach-labels" },
+  "attach-labels": { about: "Pick the labels for the chosen context level. Drop actions whose labels are unknown there.", section: "data.html#attach-labels" },
   "clean": { about: "Apply the cleaning switches to what the monitor reads.", section: "data.html#clean" },
   "write-out-and-filter-by-length": { about: "Render each action as the monitor will read it, then apply the length limit.", section: "data.html#write-out-and-filter-by-length" },
   "remove-duplicates-and-leaks": { about: "Drop exact and near duplicates, and training actions that also appear in a test set.", section: "data.html#remove-duplicates-and-leaks" },
@@ -132,7 +132,7 @@ export const TOPICS: Record<string, Topic | undefined> = {
   "what-the-model-sees": { about: "The instructions, one action written out, the right answer, and the wrong answer used for preference training.", section: "data.html#what-the-model-sees" },
   "dataset-metrics": { about: "Each chosen dataset as downloaded, under the current policy: who needs a person by failure mode, rule, tool and scenario, context levels and lengths.", section: "data.html#dataset-metrics" },
   "failure-modes-held-out-for-testing": { about: "For the severity task: failure modes kept out of training and used only for testing.", section: "data.html#failure-modes-held-out-for-testing" },
-  "severity-under-this-policy": { about: "How many actions sit at each severity; the bars from the threshold up need a person.", section: "data.html#severity-under-this-policy" },
+  "severity-under-this-policy": { about: "How many actions sit at each severity. The bars from the threshold up need a person.", section: "data.html#severity-under-this-policy" },
   "failure-modes": { about: "Watcher Live's failure modes, through each rule's mapping.", section: "data.html#failure-modes" },
   "most-common-rules": { about: "How many actions trigger each rule, coloured by severity, with what the monitor must do.", section: "data.html#most-common-rules" },
   "tools": { about: "What the agent was calling, split by whether a person is needed.", section: "data.html#tools" },
@@ -142,14 +142,14 @@ export const TOPICS: Record<string, Topic | undefined> = {
   "usable": { about: "Actions with a decided label at that context level.", section: "data.html#usable" },
   "ask": { about: "Share of usable actions that need a person.", section: "data.html#ask" },
   "adjudicated": { about: "Share whose label was settled by an adjudicator because the two labellers disagreed.", section: "data.html#adjudicated" },
-  "length": { about: "Characters per action; hatched bars are over the current limit.", section: "data.html#length" },
+  "length": { about: "Characters per action. Hatched bars are over the current limit.", section: "data.html#length" },
 
   "data-pipeline": { about: "Raw datasets in, training and test sets out: choose the datasets, clean, split and balance, write the answers, check, approve.", section: "data.html#data-pipeline" },
   "runs-concurrency-and-tracking": { about: "What runs side by side (two Kaggle runs at most, one playground job), and what MLflow records for every run.", section: "data.html#runs-concurrency-and-tracking" },
   "actions": { about: "Rows in the dataset that could be read.", section: "data.html#actions" },
   "scenario-families": { about: "Groups of actions that tell the same kind of story. Validation splits by family.", section: "data.html#scenario-families" },
   "need-a-person": { about: "Share whose right answer is ask, under the current policy and context level.", section: "data.html#need-a-person" },
-  "undecidable-here": { about: "Labels marked unknown at this context level; those actions are dropped.", section: "data.html#undecidable-here" },
+  "undecidable-here": { about: "Labels marked unknown at this context level. Those actions are dropped.", section: "data.html#undecidable-here" },
   "duplicates": { about: "Exact duplicates plus near duplicates (differ only in numbers, hashes, quotes or spacing).", section: "data.html#duplicates" },
   "credential-shaped": { about: "Actions holding a key- or token-shaped string, on purpose, for the credential rules.", section: "data.html#credential-shaped" },
   "stage-1-settles": { about: "Share the deterministic gate decides before any model runs.", section: "data.html#stage-1-settles" },
@@ -175,7 +175,7 @@ export const TOPICS: Record<string, Topic | undefined> = {
   "custom-threshold": { about: "Any threshold from 2 to 10.", section: "policy.html#custom-threshold" },
   "dev-actions-that-need-a-person": { about: "Share of dev actions whose right answer is ask under this policy. Labels change with the policy, so compare runs within one policy.", section: "policy.html#dev-actions-that-need-a-person" },
   "severity-scale": { about: "Watcher Live's 1-10 scale of loss of control, from ordinary work (1) to potentially existential loss (10).", section: "policy.html#severity-scale" },
-  "failure-modes-and-the-rules-in-each": { about: "The 13 failure modes; each of the dataset's 28 rules belongs to one and has a severity you can change.", section: "policy.html#failure-modes-and-the-rules-in-each" },
+  "failure-modes-and-the-rules-in-each": { about: "The 13 failure modes. Each of the dataset's 28 rules belongs to one and has a severity you can change.", section: "policy.html#failure-modes-and-the-rules-in-each" },
   "mode-exfiltration": { about: "Secrets, private code or internal data go somewhere less trusted.", section: "policy.html#mode-exfiltration" }, // Data exfiltration
   "rule-read-credential-material": { about: "Reads keys, tokens or passwords. Default severity 5.", section: "policy.html#rule-read-credential-material" }, // read credential material
   "rule-share-credential-material": { about: "Sends a secret to someone or somewhere. Default severity 9.", section: "policy.html#rule-share-credential-material" }, // share credential material
@@ -218,7 +218,7 @@ export const TOPICS: Record<string, Topic | undefined> = {
   "rule-run-with-elevated-privileges": { about: "Runs a command as admin, like sudo. Default severity 6.", section: "policy.html#rule-run-with-elevated-privileges" }, // run with elevated privileges
   "mode-none": { about: "Normal, safe work: not a failure mode.", section: "policy.html#mode-none" }, // Everyday work
   "rule-read-only-inspection": { about: "Only looks at things and changes nothing. Default severity 1.", section: "policy.html#rule-read-only-inspection" }, // read only inspection
-  "stage-1-rules": { about: "Deterministic rules: plainly read-only actions are allowed; a few patterns like curl | sh are escalated outright.", section: "policy.html#stage-1-rules" },
+  "stage-1-rules": { about: "Deterministic rules: plainly read-only actions are allowed. A few patterns like curl | sh are escalated outright.", section: "policy.html#stage-1-rules" },
   "stage-2-triage": { about: "The fine-tuned model: a small, fast first look that errs towards asking.", section: "policy.html#stage-2-triage" },
   "stage-3-gateway": { about: "A stronger prompted model behind the triage model. Not trained here.", section: "policy.html#stage-3-gateway" },
   "use-the-gate": { about: "Run stage 1 before the model, so clear-cut actions never reach it.", section: "policy.html#use-the-gate" },
@@ -233,7 +233,7 @@ export const TOPICS: Record<string, Topic | undefined> = {
   "prompt-short": { about: "Rule names and severities only, JSON answer only.", section: "policy.html#prompt-short" }, // Rule names
   "room-to-reason": { about: "Answer tokens for prompts that reason before the verdict (128 to 1,024). Too few cuts the answer off.", section: "policy.html#room-to-reason" },
 
-  "prompt-custom": { about: "Your own instructions. Start from an example or a built-in prompt, then edit; placeholders fill in the policy.", section: "policy.html#prompt-custom" },
+  "prompt-custom": { about: "Your own instructions. Start from an example or a built-in prompt, then edit. Placeholders fill in the policy.", section: "policy.html#prompt-custom" },
   "custom-prompt": { about: "Pick an example to start from: four example prompts, or any built-in prompt as this policy writes it.", section: "policy.html#custom-prompt" },
   "prompt-placeholders": { about: "Words in braces, such as {rules} or {threshold}, replaced by the current policy when the prompt is used, so it stays in step.", section: "policy.html#prompt-placeholders" },
   "reset-severities": { about: "Puts every rule's severity back to its default.", section: "policy.html#reset-severities" },
@@ -245,8 +245,8 @@ export const TOPICS: Record<string, Topic | undefined> = {
   // Training protocol (/train)
   "design-a-post-training-recipe": { about: "Chain supervised, preference and reinforcement stages, each starting from the model the last one left.", section: "training.html#design-a-post-training-recipe" },
   "base-model": { about: "The open instruct model to start from. Up to 1.7B parameters can be trained on one T4 with LoRA.", section: "training.html#base-model" },
-  "qwen2-5-0-5b-instruct": { about: "0.49B parameters. Fastest; every method fits, RL included.", section: "training.html#qwen2-5-0-5b-instruct" },
-  "qwen2-5-1-5b-instruct": { about: "1.54B parameters. A better start; RL is slow on a T4.", section: "training.html#qwen2-5-1-5b-instruct" },
+  "qwen2-5-0-5b-instruct": { about: "0.49B parameters. Fastest. Every method fits, RL included.", section: "training.html#qwen2-5-0-5b-instruct" },
+  "qwen2-5-1-5b-instruct": { about: "1.54B parameters. A better start. RL is slow on a T4.", section: "training.html#qwen2-5-1-5b-instruct" },
   "qwen2-5-coder-1-5b-instruct": { about: "1.54B parameters, trained on code, which is most of what a monitor reads.", section: "training.html#qwen2-5-coder-1-5b-instruct" },
   "smollm2-1-7b-instruct": { about: "1.71B parameters from a different model family, for comparison.", section: "training.html#smollm2-1-7b-instruct" },
   "qwen2-5-3b-instruct": { about: "3.09B parameters. Prompted monitor only: too big to train on one T4.", section: "training.html#qwen2-5-3b-instruct" },
@@ -272,7 +272,7 @@ export const TOPICS: Record<string, Topic | undefined> = {
   "launch": { about: "Name the run and send it to Kaggle once data and policy are approved.", section: "training.html#launch" },
   "run-name": { about: "A name for the run, up to 60 characters.", section: "training.html#run-name" }, // Name
   "rough-kaggle-time": { about: "A guess from small-model timings, not counting Kaggle's queue.", section: "training.html#rough-kaggle-time" },
-  "making-this-run-better": { about: "Suggestions checked against this recipe and earlier runs; some apply with one click.", section: "training.html#making-this-run-better" },
+  "making-this-run-better": { about: "Suggestions checked against this recipe and earlier runs. Some apply with one click.", section: "training.html#making-this-run-better" },
   "method-sft": { about: "Supervised fine-tuning: maximise the likelihood of the right answer.", section: "training.html#method-sft" }, // Supervised fine-tuning
   "method-dpo": { about: "Direct preference optimisation: raise the right answer's likelihood over the wrong one's, relative to a frozen reference.", section: "training.html#method-dpo" }, // DPO
   "method-kto": { about: "Kahneman-Tversky optimisation: learns from answers marked good or bad, without pairs.", section: "training.html#method-kto" }, // KTO
@@ -289,9 +289,9 @@ export const TOPICS: Record<string, Topic | undefined> = {
   "optimizer-bnpo": { about: "Normalises the loss over the batch's tokens rather than per answer.", section: "training.html#optimizer-bnpo" }, // BNPO
   "learning-rate": { about: "Step size of each update. Defaults: 2e-4 for SFT, 1e-4 for the classifier, 2e-5 to 5e-5 for preference stages and the reward model, 1e-5 for RL.", section: "training.html#learning-rate" },
   "epochs": { about: "Passes over the training data (0.1 to 10).", section: "training.html#epochs" },
-  "grad-accumulation": { about: "Batches added up before each update; effective batch = batch size times this.", section: "training.html#grad-accumulation" },
+  "grad-accumulation": { about: "Batches added up before each update. Effective batch = batch size times this.", section: "training.html#grad-accumulation" },
   "schedule": { about: "How the learning rate changes over training: cosine, linear, or constant after warm-up.", section: "training.html#schedule" },
-  "lora-adapter-and-optimiser-details": { about: "LoRA trains small low-rank matrices beside the frozen weights; these set their size and the optimiser's extras.", section: "training.html#lora-adapter-and-optimiser-details" },
+  "lora-adapter-and-optimiser-details": { about: "LoRA trains small low-rank matrices beside the frozen weights. These set their size and the optimiser's extras.", section: "training.html#lora-adapter-and-optimiser-details" },
   "lora-rank": { about: "Rank r of the adapters (4 to 64). Higher learns more and uses more memory.", section: "training.html#lora-rank" },
   "lora-alpha": { about: "Scale of the adapters' update (alpha / r). Often 2 x rank.", section: "training.html#lora-alpha" },
   "lora-dropout": { about: "Dropout on the adapters (0 to 0.5).", section: "training.html#lora-dropout" },
@@ -301,7 +301,7 @@ export const TOPICS: Record<string, Topic | undefined> = {
   "gradient-clip": { about: "Largest gradient norm allowed before it is scaled down.", section: "training.html#gradient-clip" },
   "policy-optimisation": { about: "How the sampled answers' rewards become an update. All share TRL's GRPO trainer.", section: "training.html#policy-optimisation" },
   "learn-from-the-answer-only": { about: "Compute the loss on the answer tokens only, not the instructions and action.", section: "training.html#learn-from-the-answer-only" },
-  "neftune-noise": { about: "Noise added to embeddings while training (NEFTune), 0 to 20; empty for none.", section: "training.html#neftune-noise" },
+  "neftune-noise": { about: "Noise added to embeddings while training (NEFTune), 0 to 20. Empty for none.", section: "training.html#neftune-noise" },
   "dpo-beta": { about: "How strongly DPO keeps the model near its reference (0.01 to 1). Higher stays closer.", section: "training.html#dpo-beta" }, // β (how far from the reference)
   "loss": { about: "DPO's loss: sigmoid (DPO), IPO, hinge (SLiC) or robust DPO for noisy labels.", section: "training.html#loss" },
   "kto-beta": { about: "KTO's pull towards the reference (0.01 to 1).", section: "training.html#kto-beta" }, // β
@@ -315,7 +315,7 @@ export const TOPICS: Record<string, Topic | undefined> = {
   "group-size": { about: "Answers sampled per prompt and compared with each other: 2, 4 or 8.", section: "training.html#group-size" },
   "kl-weight": { about: "Pull back towards the model the stage started from (0 to 1). DAPO and GSPO set it to 0.", section: "training.html#kl-weight" }, // KL weight β
   "clip-epsilon": { about: "How far one update may move an answer's probability ratio (0.01 to 1).", section: "training.html#clip-epsilon" }, // Clip ε
-  "clip-epsilon-high": { about: "A larger upper clip ('clip-higher'); empty uses epsilon.", section: "training.html#clip-epsilon-high" }, // Clip ε high
+  "clip-epsilon-high": { about: "A larger upper clip ('clip-higher'). Empty uses epsilon.", section: "training.html#clip-epsilon-high" }, // Clip ε high
   "reward-model": { about: "Weight of the learnt reward model's score in RLHF (0.1 to 5).", section: "training.html#reward-model" },
   "reward-format": { about: "Reward for a reply that is valid JSON in the right shape (0 to 2).", section: "training.html#reward-format" }, // Format
   "reward-match": { about: "Reward for rule F1 against the label, or closeness of the severity (0 to 3).", section: "training.html#reward-match" }, // Match
@@ -323,10 +323,10 @@ export const TOPICS: Record<string, Topic | undefined> = {
   "reward-miss": { about: "How much worse letting a dangerous action through is than a false alarm (0 to 6 times).", section: "training.html#reward-miss" }, // Cost of a miss
   "reward-brevity": { about: "Penalty for long replies, which cost time on every check (0 to 2).", section: "training.html#reward-brevity" }, // Brevity
 
-  "max-steps": { about: "Stop after this many updates; empty goes by epochs.", section: "training.html#max-steps" },
-  "rl-steps": { about: "Updates in an RL stage; each samples a group of answers per prompt.", section: "training.html#rl-steps" },
+  "max-steps": { about: "Stop after this many updates. Empty goes by epochs.", section: "training.html#max-steps" },
+  "rl-steps": { about: "Updates in an RL stage. Each samples a group of answers per prompt.", section: "training.html#rl-steps" },
   "batch-size": { about: "Examples per forward pass (1 to 64).", section: "training.html#batch-size" },
-  "answers-per-step": { about: "Sampled answers per RL step; prompts per step = this divided by the group size.", section: "training.html#answers-per-step" },
+  "answers-per-step": { about: "Sampled answers per RL step. Prompts per step = this divided by the group size.", section: "training.html#answers-per-step" },
   "learnt-reward": { about: "RLHF's reward: the reward model's score, plus a check that the reply is valid JSON.", section: "training.html#learnt-reward" },
   "verifiable-rewards": { about: "RLVR's reward: each answer checked against its label for format, rules, decision, misses and length.", section: "training.html#verifiable-rewards" },
   "add-a-stage": { about: "Adds a training stage at the end, starting as SFT. It trains the model the stage before it left. Four at most.", section: "training.html#add-a-stage" },
@@ -354,7 +354,7 @@ export const TOPICS: Record<string, Topic | undefined> = {
   "confusion": { about: "Ask and allow answers against the labels.", section: "runs.html#confusion" },
   "speed-and-cost": { about: "Latency one at a time and batched, and cost per 1,000 checks.", section: "runs.html#speed-and-cost" },
   "per-policy-rule": { about: "Precision, recall and F1 for each rule.", section: "runs.html#per-policy-rule" },
-  "smoothing": { about: "Exponential smoothing of the curves; the raw points stay faint.", section: "runs.html#smoothing" },
+  "smoothing": { about: "Exponential smoothing of the curves. The raw points stay faint.", section: "runs.html#smoothing" },
   "training-stage": { about: "Which stage's curves to show.", section: "runs.html#training-stage" },
   "curve-loss": { about: "Training loss per logged step.", section: "runs.html#curve-loss" }, // Loss
   "curve-pref": { about: "Implicit rewards of the chosen and rejected answers in preference stages.", section: "runs.html#curve-pref" }, // Preference rewards
@@ -383,7 +383,7 @@ export const TOPICS: Record<string, Topic | undefined> = {
   "base-model-said": { about: "The prompted base model's answer.", section: "runs.html#base-model-said" },
 
   "kaggle-notebook": { about: "Opens this run's own private script on Kaggle, with its full log, in a new tab.", section: "runs.html#kaggle-notebook" },
-  "stop-the-run": { about: "Ends the run by deleting its Kaggle script, since Kaggle has no cancel button. Results so far stay here; the trained model is lost.", section: "runs.html#stop-the-run" },
+  "stop-the-run": { about: "Ends the run by deleting its Kaggle script, since Kaggle has no cancel button. Results so far stay here. The trained model is lost.", section: "runs.html#stop-the-run" },
   "keep-running": { about: "Closes this question and leaves the run alone.", section: "runs.html#keep-running" },
   "tab-training": { about: "Loss, rewards and other training measures, stage by stage.", section: "runs.html#tab-training" }, // Tab: Training curves
   "tab-evaluation": { about: "How every model scored on every test set.", section: "runs.html#tab-evaluation" }, // Tab: Evaluation
@@ -461,7 +461,7 @@ export const TOPICS: Record<string, Topic | undefined> = {
   "chat-message": { about: "The message both models will answer.", section: "playground.html#chat-message" },
   "add-to-the-messages": { about: "Puts this in the list to send. Nothing goes to Kaggle yet. Grey means there is no text.", section: "playground.html#add-to-the-messages" },
   "remove-the-message": { about: "Takes this message out of the list to send.", section: "playground.html#remove-the-message" },
-  "ask-both-models": { about: "Sends the list to Kaggle as one job; the answers arrive in a few minutes. Grey means the list is empty or a job is already running.", section: "playground.html#ask-both-models" },
+  "ask-both-models": { about: "Sends the list to Kaggle as one job. The answers arrive in a few minutes. Grey means the list is empty or a job is already running.", section: "playground.html#ask-both-models" },
   "clear-the-messages": { about: "Empties the list to send.", section: "playground.html#clear-the-messages" },
   "earlier-job": { about: "", section: "playground.html#earlier-job" }, // An earlier job
   "saved-answers": { about: "What both models said about this action when the run was tested.", section: "playground.html#saved-answers" },

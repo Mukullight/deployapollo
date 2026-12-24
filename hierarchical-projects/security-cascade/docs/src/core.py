@@ -20,6 +20,7 @@ CATALOG = json.loads((SRC / "catalog.json").read_text())
 DATA = json.loads((SRC / "data-summary.json").read_text())
 CURVES = json.loads((SRC / "tier1-curves.json").read_text())
 SIM = json.loads((SRC / "simulate-test.json").read_text())
+TRACKING = json.loads((SRC / "tracking.json").read_text())
 CATS = CATALOG["categories"]
 M = SIM["metrics"]
 POLICY = CATALOG["defaults"]["policy"]
@@ -28,6 +29,7 @@ RUN_DEFAULTS = CATALOG["defaults"]["run"]
 PAGES = [
     ("index", "Write-up", "The question, the catalog, tier 1's results and how it is built"),
     ("overview", "Overview", "The three tiers, the saved policy's numbers, the funnel"),
+    ("architecture", "Architecture", "The parts, where each tier runs, and what happens to one file"),
     ("catalog", "Failure modes", "Sixteen security failure modes and each fast monitor's scoreboard"),
     ("data", "Data", "Vulnerable and fixed code pairs, filters and one sample"),
     ("coverage", "Coverage", "Which category tier 1 flags for each labelled weakness"),
@@ -37,6 +39,7 @@ PAGES = [
     ("alerts", "Alert queue", "What a reviewer gets from a policy"),
     ("compare", "Compare policies", "Saved policies side by side"),
     ("runs", "Runs", "Sending tiers 2 and 3 to Kaggle, and reading a run"),
+    ("tracking", "Tracking", "Every run in MLflow, and the Prefect flows behind them"),
 ]
 GROUP_PAGE = {"Overview": "overview", "Failure modes": "catalog", "Data": "data", "Coverage": "coverage",
               "Monitor tuning": "monitors", "Inspector": "inspect", "Cascade designer": "cascade",

@@ -17,6 +17,7 @@ import docskit  # noqa: E402
 from docskit import *  # noqa: E402,F401,F403
 
 RUN = json.loads((SRC / "run.json").read_text())
+TRACKING = json.loads((SRC / "tracking.json").read_text())
 CATALOG = json.loads((SRC / "catalog.json").read_text())
 ENVS = json.loads((SRC / "environments.json").read_text())
 POOL = json.loads((SRC / "pool.json").read_text())
@@ -28,6 +29,7 @@ LABEL = {"rules": "Rule tier", "triage:action": "Action alone", "triage:task": "
 PAGES = [
     ("index", "Write-up", "The question, the setting, the run and its results"),
     ("overview", "Overview", "Headline numbers, what each monitor stops, by severity"),
+    ("architecture", "Architecture", "The parts, where each one runs, and what happens to one run"),
     ("monitors", "Monitors", "Every monitor at two budgets, ROC curves, what context buys"),
     ("modes", "Failure modes", "Catch rates by failure mode, severity band and permission mode"),
     ("pipeline", "Pipeline", "Rules, triage and a gateway, and the trajectory monitor"),
@@ -36,6 +38,7 @@ PAGES = [
     ("environments", "Environments", "The six sandboxed repositories and their tasks"),
     ("method", "Method", "How a run works, the threat model and what it leaves out"),
     ("runs", "Runs", "Published runs, their configuration and quality gates"),
+    ("tracking", "Tracking", "Every run in MLflow, and the Prefect flows behind them"),
 ]
 GROUP_PAGE = {"Overview": "overview", "Monitors": "monitors", "Failure modes": "modes", "Pipeline": "pipeline",
               "Attempts": "attempts", "An attempt": "attempts", "Injections": "injections",
@@ -48,7 +51,7 @@ docskit.configure(docskit.Project(
     dash="https://side-task-arena.vercel.app/",
     repo="https://github.com/Mukullight/deployapollo/tree/main/control-setting-projects/side-task-arena",
     pages=PAGES, group_page=GROUP_PAGE, local="localhost:8800",
-    footer="The threat model paraphrases Apollo Research's public Watcher Live announcement; not affiliated with or endorsed by Apollo Research."))
+    footer="The threat model paraphrases Apollo Research's public Watcher Live announcement. Not affiliated with or endorsed by Apollo Research."))
 BLOG, DASH, REPO = docskit.BLOG, docskit.DASH, docskit.REPO
 
 

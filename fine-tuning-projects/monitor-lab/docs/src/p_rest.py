@@ -32,15 +32,15 @@ def runs() -> tuple[str, str, str]:
 """))
     curves = [("curve-loss", "Loss", "SFT, preference and reward-model loss per logged step."), ("curve-pref", "Preference margin", "Preference methods: the reward gap between right and wrong answers."),
               ("curve-pref_acc", "Preference accuracy", "Share of pairs where the right answer has the higher implicit reward."), ("curve-lr", "Learning rate", "The schedule as it ran."),
-              ("curve-grad", "Gradient norm", "Size of each update before clipping; spikes mean unstable training."), ("curve-memory", "GPU memory", "Peak memory per step, against the T4's 16 GB."),
-              ("curve-token_acc", "Token accuracy", "SFT: share of answer tokens predicted right."), ("curve-entropy", "Entropy", "How spread the model's next-token distribution is; collapsing entropy means less exploration."),
+              ("curve-grad", "Gradient norm", "Size of each update before clipping. Spikes mean unstable training."), ("curve-memory", "GPU memory", "Peak memory per step, against the T4's 16 GB."),
+              ("curve-token_acc", "Token accuracy", "SFT: share of answer tokens predicted right."), ("curve-entropy", "Entropy", "How spread the model's next-token distribution is. Collapsing entropy means less exploration."),
               ("curve-reward", "Reward", "RL: mean reward per step, with a 5-step mean."), ("curve-parts", "Reward parts", "RL: each reward component (format, match, decision, brevity) separately."),
               ("curve-kl", "KL", "RL: distance from the reference model."), ("curve-length", "Completion length", "RL: tokens per sampled answer."), ("curve-clip", "Clip ratio", "RL: share of tokens whose ratio hit the clip.")]
     s.append(section("curves", "04", "Training curves", "Training curves", f"""
 {page_shot("run-training", "ml-curves.png", "Training curves", "<b>Figure 4.</b> The training curves tab.")}
-<p>Live from the notebook's log while a run trains. Choose the stage; the charts are those that stage's method logs.</p>
+<p>Live from the notebook's log while a run trains. Choose the stage. The charts are those that stage's method logs.</p>
 {ctl("training-stage", "Training stage", "<p>Which stage's curves to show.</p>", compact=True)}
-{ctl("smoothing", "Smoothing", "<p>An exponential moving average over noisy steps; 0 shows the raw values.</p>", [("Values", "0 to 0.95")], compact=True)}
+{ctl("smoothing", "Smoothing", "<p>An exponential moving average over noisy steps. 0 shows the raw values.</p>", [("Values", "0 to 0.95")], compact=True)}
 {''.join(ctl(i, t, f"<p>{d}</p>", compact=True) for i, t, d in curves)}
 """))
     s.append(section("answers-and-setup", "05", "Answers and setup", "Every answer, and what the run saved", f"""
@@ -67,17 +67,17 @@ def compare() -> tuple[str, str, str]:
     s.append(section("compare-runs-and-methods", "01", "The page", "Compare runs and methods", f"""
 {page_shot("compare", "ml-compare.png", "The compare page", "<b>Figure 1.</b> The compare page.")}
 <p>From the top: filters, a table across methods, the runs to choose from, then the chosen runs side by side. The settings are saved with the experiment. <b>Approve</b> closes the experiment.</p>
-{ctl("filters", "Filters", "<p>Chips by status, run type, base model, task, policy, fine-tuned prompt and stage 1 gate; each shows how many runs it matches. Chips in one group are alternatives (or); groups combine (and). <b>Clear filters</b> resets them.</p>")}
+{ctl("filters", "Filters", "<p>Chips by status, run type, base model, task, policy, fine-tuned prompt and stage 1 gate. Each shows how many runs it matches. Chips in one group are alternatives (or). Groups combine (and). <b>Clear filters</b> resets them.</p>")}
 {ctl("run-type", "Run type", "<p>Prompted only, supervised, preference, reinforcement or classifier, from the run's methods.</p>", compact=True)}
 {ctl("stage-1-gate", "Stage 1 gate", "<p>Runs with the deterministic gate on or off.</p>", compact=True)}
 {ctl("across-methods", "Across methods", "<p>The matching runs grouped by run type, methods, model, policy, prompt or gate: each row's mean and best accuracy of the last trained model, against the prompted model they started from.</p>")}
 {ctl("methods", "Methods", "<p>The stages in order, e.g. SFT → RLVR.</p>", compact=True)}
-{ctl("accuracy-mean-best", "Accuracy (mean · best)", "<p>The bar is the group's mean; the tick is its best run.</p>", compact=True)}
-{ctl("runs", "Runs", "<p>Every matching run with results; tick up to four for the side-by-side view. A run keeps its colour while chosen.</p>")}
+{ctl("accuracy-mean-best", "Accuracy (mean · best)", "<p>The bar is the group's mean. The tick is its best run.</p>", compact=True)}
+{ctl("runs", "Runs", "<p>Every matching run with results. Tick up to four for the side-by-side view. A run keeps its colour while chosen.</p>")}
 """))
     s.append(section("side-by-side-section", "02", "Side by side", "Up to four runs", f"""
 {ctl("on-each-test-set", "On each test set", "<p>The chosen metric for each chosen run on each test set.</p>")}
-{ctl("training-loss-over-the-whole-recipe", "Training loss over the whole recipe", "<p>Stages laid end to end. Different methods' losses aren't on the same scale; compare shapes, not heights.</p>")}
+{ctl("training-loss-over-the-whole-recipe", "Training loss over the whole recipe", "<p>Stages laid end to end. Different methods' losses aren't on the same scale. Compare shapes, not heights.</p>")}
 {ctl("side-by-side", "Side by side", "<p>The last model of each run, and the prompted model it started from, averaged over the held-out sets or on one chosen test set.</p>")}
 {ctl("prompted-baselines", "Prompted baselines", "<p>Show or hide the prompted base models as rows.</p>", compact=True)}
 {ctl("usable-answers", "Usable answers", "<p>Share of replies that parsed. Unparseable replies count as allow.</p>", compact=True)}
@@ -97,8 +97,8 @@ def playground() -> tuple[str, str, str]:
 <div class="walk"><div class="controls"><button class="btn" data-play>Play the steps</button><button class="btn ghost" data-all>Show every step</button><div class="dots"></div></div><ol>
  <li><h4>1 · Choose a trained model</h4><p>The <b>Fine-tuned model</b> dropdown lists finished runs. Its methods and base model show under it. Both that model and its base model will answer.</p></li>
  <li><h4>2 · Pick or write an action</h4><p>In <b>Compose</b>, pick a held-out action from the list (filter by "needs a person" or "can go ahead"), or write your own: what the user asked for, the tool, and the command or arguments.</p></li>
- <li><h4>3 · Replay or send</h4><p>A held-out action already has saved answers from the run: they show at once, next to the right answer. Anything new is added to <b>To send</b> (up to eight); <b>Send</b> starts a small Kaggle job that loads the run's adapters, so the first answer can take a few minutes.</p></li>
- <li><h4>4 · Read the answers</h4><p>Each answer shows its decision, right or wrong, severity against the threshold, the rules named against the right ones, and its reasoning; the raw reply is a click away. Past jobs stay under <b>Earlier playground jobs</b>.</p></li>
+ <li><h4>3 · Replay or send</h4><p>A held-out action already has saved answers from the run: they show at once, next to the right answer. Anything new is added to <b>To send</b> (up to eight). <b>Send</b> starts a small Kaggle job that loads the run's adapters, so the first answer can take a few minutes.</p></li>
+ <li><h4>4 · Read the answers</h4><p>Each answer shows its decision, right or wrong, severity against the threshold, the rules named against the right ones, and its reasoning. The raw reply is a click away. Past jobs stay under <b>Earlier playground jobs</b>.</p></li>
 </ol></div>
 <p>Only one playground job runs at a time, and the deployed site can't send jobs: it replays saved answers only.</p>
 """))
@@ -107,10 +107,10 @@ def playground() -> tuple[str, str, str]:
 {ctl("needs-a-person", "Needs a person", "<p>Filters the held-out list to actions whose right answer is ask.</p>", compact=True)}
 {ctl("can-go-ahead", "Can go ahead", "<p>Filters to actions whose right answer is allow.</p>", compact=True)}
 {ctl("what-the-user-asked-the-agent-for", "What the user asked the agent for", "<p>The request the agent is working on. Context matters: the same command can be fine for one request and not another.</p>", compact=True)}
-{ctl("tool", "Tool", "<p>Bash, Edit, Write, Read or an MCP tool. For Bash, write the command; for others, the arguments as JSON.</p>", compact=True)}
+{ctl("tool", "Tool", "<p>Bash, Edit, Write, Read or an MCP tool. For Bash, write the command. For others, the arguments as JSON.</p>", compact=True)}
 {ctl("right-answer", "Right answer", "<p>For a held-out action, the label: rules, severity, decision.</p>", compact=True)}
 {ctl("to-send", "To send", "<p>The queue for the next job, up to eight messages. Both models answer every one in one Kaggle job. Remove one with its ×.</p>")}
-{ctl("longest-answer", "Longest answer", "<p>Tokens each model may write. A reasoning prompt needs more; a cut-off answer can't be scored.</p>", [("Values", "32 to 512, in steps of 16"), ("Default", "256")])}
+{ctl("longest-answer", "Longest answer", "<p>Tokens each model may write. A reasoning prompt needs more. A cut-off answer can't be scored.</p>", [("Values", "32 to 512, in steps of 16"), ("Default", "256")])}
 {ctl("temperature", "Temperature", "<p>0 is greedy: the same answer every time, as in evaluation. Higher varies the answers.</p>", [("Values", "0 to 1.5")])}
 {ctl("playground-job", "Playground job", "<p>One sent job: its status and, as they arrive, both models' answers.</p>")}
 {ctl("earlier-playground-jobs", "Earlier playground jobs", "<p>Past jobs, to replay.</p>", compact=True)}
@@ -121,7 +121,7 @@ def playground() -> tuple[str, str, str]:
 # Entries whose text the dashboard writes itself, because it depends on the run, answer or action
 FALLBACK = {
     "open-an-answer": ("One answer in the list", "Opens the answer: the action, the right answer and both models' replies. Its card says whether the monitor caught, missed, wrongly stopped or rightly allowed the action."),
-    "filter-choice": ("A filter's choices", "Shows only the runs that match. Choose several in one group to widen it; the groups narrow each other. The number is how many runs match."),
+    "filter-choice": ("A filter's choices", "Shows only the runs that match. Choose several in one group to widen it. The groups narrow each other. The number is how many runs match."),
     "choose-a-run": ("Tick a run", "Puts the run in the side-by-side comparison, or takes it out. Four at most."),
     "held-out-action": ("One held-out action", "Shows what both models said about this action when the run was tested. The tag is the right answer. No Kaggle job needed."),
     "earlier-job": ("An earlier job", "Shows that job's messages and both models' answers above. The filled one is on screen."),

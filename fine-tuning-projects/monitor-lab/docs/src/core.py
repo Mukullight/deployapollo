@@ -1,7 +1,7 @@
 """Monitor lab's docs: its project settings for the shared kit (ops/blogkit/docskit.py) and its data snapshots.
 
 The pages are written to docs/blog/ next to the write-up (index.html). Every "?" button in the dashboard links to
-<page>.html#<topic id>; the ids come from web/lib/topics.ts, and the build checks that each one exists.
+<page>.html#<topic id>. The ids come from web/lib/topics.ts, and the build checks that each one exists.
 """
 
 from __future__ import annotations
@@ -36,6 +36,7 @@ PAGES = [
     ("runs", "Runs", "One run: timeline, evaluation, curves, answers"),
     ("compare", "Compare", "Filtering, grouping and comparing runs"),
     ("playground", "Playground", "Asking a trained monitor about your own actions"),
+    ("tracking", "Tracking", "Every run in MLflow, and the Prefect flows behind them"),
 ]
 # Which docs page each group of topics.ts belongs on, by the group's comment header.
 GROUP_PAGE = {"Overview": "overview", "Data pipeline": "data", "Policy": "policy", "Training": "training",

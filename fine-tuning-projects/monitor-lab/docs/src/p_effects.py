@@ -60,7 +60,7 @@ def page() -> tuple[str, str, str]:
     [pill("calculated"), "Follows from the code or a formula, such as the time estimate or the reward."],
     [pill("expected"), "How the method usually behaves. Nobody has tested it in this lab yet."]])}
 <h3>The run everything is compared with</h3>
-<p>Only one full training run has finished: Qwen2.5 0.5B, one SFT epoch on 800 actions, then 30 RLVR steps, on 15 December 2026. It used the dataset's own rule, under which about 80% of holdout actions need a person; the recommended policy asks for about 66%, so new runs will not line up with these numbers exactly.</p>
+<p>Only one full training run has finished: Qwen2.5 0.5B, one SFT epoch on 800 actions, then 30 RLVR steps, on 15 December 2026. It used the dataset's own rule, under which about 80% of holdout actions need a person. The recommended policy asks for about 66%, so new runs will not line up with these numbers exactly.</p>
 {table(["200 holdout actions", "Prompted", "After SFT", "After SFT → RLVR"], [
     ["Accuracy", "21.5%", "82.0%", "84.5%"], ["Caught", "6.8%", "87.0%", "93.2%"],
     ["False alarms", "17.9%", "38.5%", "51.3%"], ["Rule F1", "0.15", "0.40", "0.45"]], (1, 2, 3))}
@@ -97,7 +97,7 @@ def page() -> tuple[str, str, str]:
     est = [[label, *(f"{EST[m][key]['total']:.0f} min" for m in (QWEN05, QWEN15))] for key, label in
            [*recipes[:5], ("watcher-triage", "Watcher triage"), recipes[5]]]
     s.append(section("time", "04", "Time", "How long will the run take?", f"""
-<p>These controls use the same formula as the launch card. For the first run it says 22 minutes; the run took 21. It leaves out the wait for a GPU, which was 76 minutes that day. Figures for models above 0.5B are scaled up from it, not timed.</p>
+<p>These controls use the same formula as the launch card. For the first run it says 22 minutes. The run took 21. It leaves out the wait for a GPU, which was 76 minutes that day. Figures for models above 0.5B are scaled up from it, not timed.</p>
 {widget("runtime", "Estimate a run", "Minutes on one Kaggle T4, by part of the run.",
         select("size", "Base model", models, "0.49") + select("recipe", "Recipe", recipes, "sft-rlvr") +
         slider("train", "Training actions", 100, 1250, 50, 800) + slider("epochs", "SFT or classifier epochs", 0.5, 5, 0.5, 1) + slider("steps", "RL steps", 10, 400, 10, 60) +
@@ -119,7 +119,7 @@ def page() -> tuple[str, str, str]:
 <p>Watch the last figure when you compare accuracies: a monitor that asks about everything scores exactly the share that needs a person, so the same accuracy means more at one threshold than at another.</p>
 {cards("policy")}"""))
     s.append(section("training-settings", "07", "Every stage", "Training settings", f"""
-<p>The settings every stage shares. Learning rate, epochs and the amount of data matter most; the rest are refinements.</p>
+<p>The settings every stage shares. Learning rate, epochs and the amount of data matter most. The rest are refinements.</p>
 {cards("training")}"""))
     s.append(section("preference-settings", "08", "Preference and classifier", "Preference and classifier settings", f"""
 <p>None of these has had a full run here, only a trial of eight steps per method, so treat them as starting points.</p>

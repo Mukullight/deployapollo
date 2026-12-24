@@ -1,0 +1,87 @@
+{
+ "taken": "2026-12-24",
+ "mlflow": {
+  "experiment_id": "3",
+  "experiment": "security-cascade",
+  "runs": [
+   {
+    "run_id": "1bad0c1d43a24564b20c8edec58f2d1b",
+    "name": "security-cascade-tier1-3786502335b7",
+    "status": "FINISHED",
+    "start": "2026-12-22 12:05",
+    "metrics": {
+     "recall": 0.6697,
+     "category_recall": 0.5191,
+     "false_alarm_rate": 0.379,
+     "precision": 0.6386,
+     "f1": 0.6538,
+     "pair_accuracy": 0.3242,
+     "reach_t2": 0.5244,
+     "reach_t3": 0.0,
+     "n": 1314.0,
+     "gpu_seconds_per_sample": 0.0,
+     "cost_per_1k": 0.0,
+     "t1_micros_per_sample": 1194.8,
+     "gate.schema": 1.0,
+     "gate.finite_metrics": 1.0,
+     "gate.no_regression": 1.0,
+     "gate.non_empty": 1.0,
+     "gate.rates_in_unit": 1.0,
+     "gate.enough_samples": 1.0
+    },
+    "params": {
+     "config.kind": "tier1",
+     "config.policy.t1_threshold": "0.3",
+     "config.policy.always_tier2": "[]",
+     "config.policy.use_t2": "true",
+     "config.policy.t2_dismiss": "0.2",
+     "config.policy.t2_alert": "0.9",
+     "config.policy.use_t3": "true",
+     "config.policy.t3_threshold": "0.5",
+     "config.policy.t3_new_findings": "false",
+     "config.policy.unresolved": "alert",
+     "config.split": "test",
+     "config.sources": "[\"cybernative-v2\", \"securecode-web\"]",
+     "config.detector_version": "3786502335b7",
+     "param.tiers": "1",
+     "param.split": "test",
+     "dataset.cybernative-v2": "pinned",
+     "dataset.securecode-web": "pinned"
+    },
+    "tags": {
+     "git.sha": "unknown",
+     "labkit.state": "published",
+     "source": "hierarchical-projects/security-cascade (tier 1, computed by labkit)",
+     "backfilled": "True",
+     "config.hash": "a790e7f946a01addd753418a04401c45fef4e2be8ad911c6aa314a52f866f00c"
+    }
+   }
+  ]
+ },
+ "prefect": {
+  "flows": [
+   {
+    "name": "labkit-reconcile",
+    "deployment": "every-5-minutes",
+    "schedule": "every 5 minutes",
+    "completed": 391,
+    "failed": 0,
+    "first": "2026-12-22"
+   },
+   {
+    "name": "labkit-launch",
+    "deployment": "on-demand",
+    "schedule": "when asked",
+    "completed": 0,
+    "failed": 0
+   },
+   {
+    "name": "labkit-backfill",
+    "deployment": "on-demand",
+    "schedule": "when asked",
+    "completed": 0,
+    "failed": 0
+   }
+  ]
+ }
+}

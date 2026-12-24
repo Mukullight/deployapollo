@@ -30,6 +30,9 @@ import p_overview  # noqa: E402
 import p_policy  # noqa: E402
 import p_rest  # noqa: E402
 import p_training  # noqa: E402
+import json  # noqa: E402
+
+TRACKING = json.loads((pathlib.Path(__file__).resolve().parent / "src" / "tracking.json").read_text())
 
 
 
@@ -51,6 +54,19 @@ BUILDERS = {
     "runs": (p_rest.runs, p_rest.FALLBACK, "Runs"),
     "compare": (p_rest.compare, p_rest.FALLBACK, "Compare"),
     "playground": (p_rest.playground, p_rest.FALLBACK, "Playground"),
+    "tracking": (lambda: core.tracking_page(TRACKING, [
+        ("stages", "Stages", "num"), ("final.holdout.recall", "Caught (holdout)", "pct"),
+        ("final.holdout.false_alarm_rate", "False alarms", "pct"), ("final.holdout.f1", "F1", "f2"),
+        ("final.confirmation.recall", "Caught (confirmation)", "pct"), ("final.median_ms", "Median ms", "num")],
+        [("mlflow-runs", "MLflow runs", "The monitor-lab experiment in MLflow: both published runs."),
+         ("mlflow-run-overview", "MLflow run", "One run: its tags, the commit and the settings hash."),
+         ("mlflow-run-metrics", "MLflow metrics", "Its metrics as charts."),
+         ("mlflow-compare", "MLflow compare", "The two runs compared side by side."),
+         ("mlflow-run-artifacts", "MLflow artifacts", "The files stored with a run."),
+         ("prefect-runs", "Prefect flow runs", "Prefect's flow runs: the reconcile every five minutes."),
+         ("prefect-deployments", "Prefect deployments", "The three deployments: reconcile, launch and backfill.")],
+        "Both runs were started from the dashboard's Train page and brought into MLflow afterwards with <code>labkit backfill monitor-lab</code>. "
+        "They share data and policy but not the recipe, which is why their settings hashes differ. The <a href=\"data.html\">Data pipeline</a> page has more on how runs are tracked."), {}, "Tracking"),
 }
 
 

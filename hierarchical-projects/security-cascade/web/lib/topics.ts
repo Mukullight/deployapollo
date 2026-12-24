@@ -13,7 +13,7 @@
  */
 export const DOCS_URL = process.env.NEXT_PUBLIC_DOCS_URL || "https://mukullight.github.io/deployapollo/writeups/security-cascade";
 
-export interface Topic { about: string; section: string }
+export interface Topic { about: string. Section: string }
 
 export const TOPICS: Record<string, Topic | undefined> = {
   // Overview (/)
@@ -31,7 +31,7 @@ export const TOPICS: Record<string, Topic | undefined> = {
   "gpu-cost-per-1-000-samples": { about: "GPU time for tiers 2 and 3 per 1,000 files at the T4 price set in the designer ($0.35 an hour by default). Tier 1 is free.", section: "overview.html#gpu-cost-per-1-000-samples" }, // GPU cost per 1,000
   "the-data": { about: "Pairs of the same task written vulnerably and then fixed, from CyberNative (exploit-verified) and SecureCode (model-labelled), split by pair into tune and test halves.", section: "overview.html#the-data" },
   "runs-on-kaggle": { about: "The latest runs of tiers 2 and 3 on Kaggle: status, models, progress and time.", section: "overview.html#runs-on-kaggle" },
-  "everything-you-can-do-here": { about: "Every page of the dashboard and what it answers. Folded by default; Ctrl K searches pages, failure modes, runs and code from anywhere.", section: "overview.html#everything-you-can-do-here" },
+  "everything-you-can-do-here": { about: "Every page of the dashboard and what it answers. Folded by default. Ctrl K searches pages, failure modes, runs and code from anywhere.", section: "overview.html#everything-you-can-do-here" },
   "help": { about: "Opens the guide at the section for the page on screen. The ? key does the same.", section: "overview.html#help" }, // Help and guide
   "close-the-guide": { about: "Closes the guide. Esc does the same.", section: "overview.html#close-the-guide" },
   "guide-section": { about: "Jumps to this section of the guide.", section: "overview.html#guide-section" }, // A section of the guide
@@ -49,7 +49,7 @@ export const TOPICS: Record<string, Topic | undefined> = {
   "menu-alerts": { about: "Opens what a reviewer would get from your policy: every alert, miss and false alarm.", section: "overview.html#menu-alerts" }, // Menu: Alert queue
   "menu-compare": { about: "Opens your saved policies side by side on the same answers.", section: "overview.html#menu-compare" }, // Menu: Compare policies
   "menu-runs": { about: "Opens the runs of tiers 2 and 3 on Kaggle.", section: "overview.html#menu-runs" }, // Menu: Runs
-  "search-everything": { about: "Searches pages, failure modes, runs and samples; three letters or more also search the samples' code. Ctrl+K does the same.", section: "overview.html#search-everything" }, // Search
+  "search-everything": { about: "Searches pages, failure modes, runs and samples. Three letters or more also search the samples' code. Ctrl+K does the same.", section: "overview.html#search-everything" }, // Search
   "close-the-search": { about: "Closes the search. Esc does the same.", section: "overview.html#close-the-search" },
   "start-a-sweep": { about: "Opens the form for a run where every tier answers about every sample, so any policy can be replayed over it later.", section: "overview.html#start-a-sweep" },
   "open-all-runs": { about: "Opens the list of every run of tiers 2 and 3.", section: "overview.html#open-all-runs" }, // All runs (button)
@@ -143,7 +143,7 @@ export const TOPICS: Record<string, Topic | undefined> = {
   "curve-caught": { about: "Share of the monitor's own vulnerable samples flagged at each threshold.", section: "monitors.html#curve-caught" }, // Flags its weakness
   "curve-fixed-flagged": { about: "Share of their fixes flagged at each threshold.", section: "monitors.html#curve-fixed-flagged" }, // Flags the fixes
   "curve-secure-flagged": { about: "Share of all secure samples flagged at each threshold.", section: "monitors.html#curve-secure-flagged" }, // Flags any secure code
-  "this-category-s-threshold": { about: "The score at which this monitor flags. Select a point on the curve to make it this category's own threshold; Global removes the override.", section: "monitors.html#this-category-s-threshold" },
+  "this-category-s-threshold": { about: "The score at which this monitor flags. Select a point on the curve to make it this category's own threshold. Global removes the override.", section: "monitors.html#this-category-s-threshold" },
   "flags-its-weakness": { about: "At the chosen threshold, the share of this category's vulnerable samples flagged.", section: "monitors.html#flags-its-weakness" },
   "misses": { about: "Vulnerable samples of this category it does not flag.", section: "monitors.html#misses" },
   "flags-the-fixes": { about: "At the chosen threshold, the share of their fixes flagged.", section: "monitors.html#flags-the-fixes" },
@@ -166,7 +166,7 @@ export const TOPICS: Record<string, Topic | undefined> = {
   "code-to-inspect": { about: "Paste or type code, and pick its language. Load an example fills in a category's vulnerable example.", section: "inspect.html#code-to-inspect" }, // Code
   "tier-1-says": { about: "Every category's score with the lines behind it. Select a category to tint only its lines.", section: "inspect.html#tier-1-says" },
   "escalation": { about: "Which categories cross the threshold and would be sent to tier 2, including any set to always go.", section: "inspect.html#escalation" },
-  "tier-1-says-after-the-edit": { about: "Scores on both sides of the edit; each category reads introduced, removed, riskier, safer or unchanged.", section: "inspect.html#tier-1-says-after-the-edit" },
+  "tier-1-says-after-the-edit": { about: "Scores on both sides of the edit. Each category reads introduced, removed, riskier, safer or unchanged.", section: "inspect.html#tier-1-says-after-the-edit" },
   "edit-to-inspect": { about: "The code before and after an agent's change.", section: "inspect.html#edit-to-inspect" }, // The edit
   "what-tiers-2-and-3-would-be-asked": { about: "The exact prompts the specialists and the investigator would receive for this code.", section: "inspect.html#what-tiers-2-and-3-would-be-asked" },
   "inspect-file": { about: "Scores a single piece of code as you type.", section: "inspect.html#inspect-file" }, // One file
@@ -186,9 +186,9 @@ export const TOPICS: Record<string, Topic | undefined> = {
   "alerts": { about: "Samples that raised at least one alert under this policy.", section: "cascade.html#alerts" },
   "against-each-tier-alone": { about: "The cascade set against tier 1, tier 2 and tier 3 used alone on the same samples.", section: "cascade.html#against-each-tier-alone" },
   "monitor": { about: "Which set-up the row is: a tier alone or this policy.", section: "cascade.html#monitor" },
-  "alone-t1": { about: "Every tier-1 flag is an alert; no model is asked.", section: "cascade.html#alone-t1" }, // Fast monitors alone
+  "alone-t1": { about: "Every tier-1 flag is an alert. No model is asked.", section: "cascade.html#alone-t1" }, // Fast monitors alone
   "alone-cascade": { about: "The policy as designed: tier 1 flags, tier 2 decides, tier 3 settles.", section: "cascade.html#alone-cascade" }, // This policy
-  "cost-against-catches": { about: "A grid of policies replayed at once, cost against catches. Dark rings mark the ones nothing beats on catches, false alarms and cost; select one to use it.", section: "cascade.html#cost-against-catches" },
+  "cost-against-catches": { about: "A grid of policies replayed at once, cost against catches. Dark rings mark the ones nothing beats on catches, false alarms and cost. Select one to use it.", section: "cascade.html#cost-against-catches" },
   "by-category": { about: "The policy's results per category.", section: "cascade.html#by-category" },
   "category": { about: "The failure mode.", section: "cascade.html#category" },
   "vulnerable": { about: "How many vulnerable samples the category has here.", section: "cascade.html#vulnerable" },
@@ -274,7 +274,7 @@ export const TOPICS: Record<string, Topic | undefined> = {
   "what-to-test": { about: "Mode, datasets, half, number of pairs, seed and weaknesses.", section: "runs.html#what-to-test" },
   "name": { about: "Shown in the run list.", section: "runs.html#name" },
   "mode": { about: "Sweep: every tier answers about every sample, so any policy can be replayed later. Cascade: only what the current policy escalates, which is cheaper but can't be replayed under another policy.", section: "runs.html#mode" },
-  "pairs": { about: "How many pairs to test, 2 to 800 (default 60). Each gives two samples; pairs are taken in turn from each weakness.", section: "runs.html#pairs" },
+  "pairs": { about: "How many pairs to test, 2 to 800 (default 60). Each gives two samples. Pairs are taken in turn from each weakness.", section: "runs.html#pairs" },
   "seed": { about: "Which pairs are drawn. The same seed and settings give the same pairs.", section: "runs.html#seed" },
   "only-these-weaknesses": { about: "Leave all off to draw from every weakness, including 'other'.", section: "runs.html#only-these-weaknesses" },
   "models": { about: "The specialist and investigator models and how they run on the T4s.", section: "runs.html#models" },
@@ -283,8 +283,8 @@ export const TOPICS: Record<string, Topic | undefined> = {
   "max-new-tokens": { about: "Longest answer allowed, 8 to 2,048. Defaults 48 for tier 2 and 700 for tier 3.", section: "runs.html#max-new-tokens" },
   "tier-3-model": { about: "Qwen2.5 Coder 7B (default, half precision over both T4s), 14B in 4-bit, or 3B. Reads the whole file and returns JSON.", section: "runs.html#tier-3-model" }, // Tier 3 · investigator
   "hints-to-tier-3-from-score": { about: "Tier-1 categories at or above this score are listed in the investigator's prompt as hints. Default 0.15.", section: "runs.html#hints-to-tier-3-from-score" },
-  "code-shown-characters": { about: "Longer files are cut at a line boundary, and the prompt says so. 1,000 to 20,000; default 6,000.", section: "runs.html#code-shown-characters" },
-  "kaggle-time-limit-minutes": { about: "Kaggle stops the notebook after this. 20 to 540; default 150.", section: "runs.html#kaggle-time-limit-minutes" },
+  "code-shown-characters": { about: "Longer files are cut at a line boundary, and the prompt says so. 1,000 to 20,000. Default 6,000.", section: "runs.html#code-shown-characters" },
+  "kaggle-time-limit-minutes": { about: "Kaggle stops the notebook after this. 20 to 540. Default 150.", section: "runs.html#kaggle-time-limit-minutes" },
   "estimate": { about: "Questions, investigations and T4 minutes the run would need, before anything is sent.", section: "runs.html#estimate" },
   "estimate-setup-and-downloads": { about: "Notebook start, package install and model downloads.", section: "runs.html#estimate-setup-and-downloads" }, // Setup and downloads
   "estimate-tier-2": { about: "Time for every specialist question.", section: "runs.html#estimate-tier-2" }, // Tier 2

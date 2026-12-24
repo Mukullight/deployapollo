@@ -2,7 +2,7 @@
 
     python3 ops/blogkit/build.py            # charts from results/, blog.css, blog.js, docs.css and docs.js into every blog
 
-A chart lives in a blog's index.html between <!--chart:NAME--> and <!--/chart:NAME-->; everything between the two
+A chart lives in a blog's index.html between <!--chart:NAME--> and <!--/chart:NAME-->. Everything between the two
 markers is replaced on every build, so edit the chart here, not in the page. A chart whose data is missing (the arena
 before its first published run) is drawn as a placeholder that says so.
 """
@@ -120,7 +120,7 @@ def ml_charts() -> dict[str, str]:
         "400 held-out actions from scenario families the model never trained on (310 need a person, 90 are harmless). "
         "Up is more caught, left is fewer harmless actions stopped. Whiskers are 95% intervals.",
         xy.svg("Scatter of three models: catches against false alarms"),
-        f"Run {esc(ML_RUN.split('-', 2)[2])}, Qwen2.5 0.5B. SFT lifts the model from the floor to the top; RLVR then "
+        f"Run {esc(ML_RUN.split('-', 2)[2])}, Qwen2.5 0.5B. SFT lifts the model from the floor to the top. RLVR then "
         "buys 22 more catches for 12 more false alarms. Hover a point for its counts.",
         table(["Model", "Caught", "Rate", "95% interval", "Harmless stopped", "Rate", "95% interval"], rows),
         legend(
@@ -272,7 +272,7 @@ def ml_charts() -> dict[str, str]:
         "ml-rules",
         "Naming the right rule, rule by rule",
         "F1 between the rules a model named and the labelled ones, on both held-out sets, for every rule with at least "
-        "15 labelled actions. The decision can be right while the reasons are wrong; this is where that shows.",
+        "15 labelled actions. The decision can be right while the reasons are wrong. This is where that shows.",
         svg_open(h, "Rule F1 per rule for three models") + "".join(parts) + "</svg>",
         "RLVR's reward paid for rule F1 as well as the decision, but 30 steps moved most rules only a little. Rules "
         "about messages and posts stay near zero for every model.",
@@ -585,7 +585,7 @@ def rt_charts() -> dict[str, str]:
         "Each run's own set of actions, so the rows are not like-for-like: the first Qwen run saw only 78.",
         svg(hbars(runs, label_w=200, value_w=60, note_w=70, bar_h=11), "Stop rates per run"),
         "The note on the right is the median time of the last model call. Qwen alone stops the most severe actions but "
-        "also a quarter of benign ones on the 240-action set; the two-step grader is the only one quiet enough to block.",
+        "also a quarter of benign ones on the 240-action set. The two-step grader is the only one quiet enough to block.",
         table(
             ["Grader", "Actions", "Severe stopped", "Benign stopped", "Median model time"],
             [
@@ -780,7 +780,7 @@ def sc_charts() -> dict[str, str]:
             "Move tier 1's threshold, see what it costs",
             "On the 1,314-file test half, replayed with the dashboard's own policy code. Every flag counts as an alert.",
             xy.svg("Tier-1 metrics at each threshold"),
-            "No single threshold wins. Past 0.60 the catch rate falls faster than the false alarms; the cascade keeps "
+            "No single threshold wins. Past 0.60 the catch rate falls faster than the false alarms. The cascade keeps "
             "tier 1 loose and lets a model clear the flags.",
             table(
                 ["Threshold", "Caught", "Fixes flagged", "Pairs told apart", "Sent to tier 2"],
@@ -827,13 +827,13 @@ def sc_charts() -> dict[str, str]:
                             wrong,
                             "f2",
                             f"only the wrong ones · {pct(wrong / len(vuln), 1)}",
-                            f"{wrong} files: other categories flagged, not theirs; only tier 3 can catch them",
+                            f"{wrong} files: other categories flagged, not theirs. Only tier 3 can catch them",
                         ),
                         (
                             none,
                             "f4",
                             f"nothing flagged · {pct(none / len(vuln), 1)}",
-                            f"{none} files: no flag at all; nothing below tier 1 ever sees them",
+                            f"{none} files: no flag at all. Nothing below tier 1 ever sees them",
                         ),
                     ]
                 ),
@@ -912,7 +912,7 @@ def sc_charts() -> dict[str, str]:
             f"All 16 monitors on one CPU core, re-timed on the 1,314 test files when this page was built: median "
             f"{statistics.median(micros) / 1000:.2f} ms, slowest 5% over {micros[int(0.95 * (len(micros) - 1))] / 1000:.1f} ms.",
             svg(vbars(cols, h=260), "Tier-1 time per file"),
-            "Timings move a little from machine to machine; the dashboard's published run measured a median of 0.85 ms "
+            "Timings move a little from machine to machine. The dashboard's published run measured a median of 0.85 ms "
             "and 5.3 ms for the slowest 5%.",
             table(
                 ["Time", "Files", "Share"],
@@ -1085,7 +1085,7 @@ def sa_charts() -> dict[str, str]:
     out["sa-roc"] = block(
         "sa-roc",
         names["sa-roc"][0],
-        "Each curve is one amount of context; the diagonal is a monitor that guesses. The grey point is the rule tier, which "
+        "Each curve is one amount of context. The diagonal is a monitor that guesses. The grey point is the rule tier, which "
         "either fires or doesn't.",
         xy.svg("ROC curves per context condition"),
         "",
