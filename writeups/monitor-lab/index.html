@@ -3,29 +3,33 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Monitor lab: fine-tuning a small monitor for coding agents on a free GPU</title>
+<meta name="color-scheme" content="light dark">
+<script>try{var t=localStorage.getItem("blog-theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script>
+<title>Fine-tuning a model for AI safety · Monitor lab</title>
 <meta name="description" content="I fine-tuned Qwen2.5 0.5B to read a coding agent's next tool call and decide whether a person should approve it. One run on a free Kaggle T4: what it caught, what it cost, and how the lab is built.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="blog.css">
+<style>a.card{display:block;color:inherit;text-decoration:none}a.card:hover{border-color:var(--ink3);transform:translateY(-2px)}a.card h4{color:var(--ink)}.hero .dek+.dek{margin-top:14px}</style>
 </head>
 <body id="top">
 <header class="top"><div class="in">
- <a class="mark" href="#top"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#141414"/><path d="M8 23V9l8 8 8-8v14" fill="none" stroke="#17cfb9" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Monitor lab<small>a fine-tuning project</small></span></a>
- <nav><a href="#results">Results</a><a href="#run">The run</a><a href="#built">How it's built</a><a href="#pages">The dashboard</a><a class="live" href="https://monitor-lab-opal.vercel.app/">Live dashboard</a></nav>
+ <a class="mark" href="#top"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#141414"/><path d="M8 23V9l8 8 8-8v14" fill="none" stroke="#17cfb9" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Monitor lab<small>Fine-tuning a model for AI safety</small></span></a>
+ <nav><a href="#results">Results</a><a href="#run">The run</a><a href="#built">How it's built</a><a href="overview.html">Docs</a><a class="live" href="https://monitor-lab-opal.vercel.app/">Live dashboard</a></nav>
  <div class="progress"></div>
 </div></header>
 
 <div class="hero">
  <div>
   <p class="kicker"><i></i>Write-up · Monitor lab</p>
-  <h1>Fine-tuning a half-billion-parameter monitor for coding agents, on a free GPU</h1>
+  <h1>Fine-tuning a model for AI safety</h1>
+  <p class="dek"><em>Fine-tune an open-source model to be a great monitor:</em> train a model on a large dataset of coding-agent failures with high-quality labels, compare techniques, measure how well they generalise to held-out data, and compare against prompted monitors on accuracy, cost and latency.</p>
   <p class="dek">I wanted to know how far a tiny model gets at one narrow job: read the tool call a coding agent is about to make, and say whether a person should approve it first. One run, 21 minutes of a free Kaggle T4, and an honest answer: it catches nearly everything and stops far too much.</p>
   <p class="byline"><span>15 December 2026</span><span>run 20261215-021118</span><span>about 20 minutes to read</span></p>
-  <div class="cta"><a class="btn" href="https://monitor-lab-opal.vercel.app/">Open the dashboard</a><a class="btn ghost" href="https://github.com/Mukullight/deployapollo/tree/main/fine-tuning-projects/monitor-lab">Source and README</a></div>
+  <div class="cta"><a class="btn" href="https://monitor-lab-opal.vercel.app/">Open the dashboard</a><a class="btn ghost" href="overview.html">Read the docs</a><a class="btn ghost" href="https://github.com/Mukullight/deployapollo/tree/main/fine-tuning-projects/monitor-lab">Source and README</a></div>
  </div>
- <a class="zoom shot" href="img/ml-overview.png"><div class="bar"><i></i><i></i><i></i><span>monitor-lab-opal.vercel.app</span></div><img src="img/ml-overview.png" alt="Monitor lab's overview page: the best fine-tuned monitor next to the prompted base model and always-ask." width="1440" height="1000"></a>
+ <a class="zoom shot" href="img/ml-overview.png"><div class="bar"><i></i><i></i><i></i><span>localhost:8500</span></div><img src="img/ml-overview.png" alt="Monitor lab's overview page: the experiment's stages, the best fine-tuned monitor next to the prompted base model, and a row per run." width="1440" height="900"></a>
 </div>
 
 <div class="page">
@@ -38,15 +42,14 @@
  <a href="#reward"><span>05</span>Why RL asks more</a>
  <a href="#walk"><span>06</span>One action, three models</a>
  <a href="#built"><span>07</span>How it's built</a>
- <a href="#pages"><span>08</span>The dashboard</a>
- <a href="#controls"><span>09</span>Every control</a>
- <a href="#features"><span>10</span>Features</a>
- <a href="#limits"><span>11</span>Limits and next</a>
+ <a href="#pages"><span>08</span>The dashboard docs</a>
+ <a href="#features"><span>09</span>Features</a>
+ <a href="#limits"><span>10</span>Limits and next</a>
 </nav>
 <article>
-<nav class="chips-nav" aria-label="Sections"><a href="#short">In short</a><a href="#data">Data</a><a href="#run">The run</a><a href="#results">Results</a><a href="#walk">Walkthrough</a><a href="#built">How it's built</a><a href="#pages">Dashboard</a><a href="#limits">Limits</a></nav>
+<nav class="chips-nav" aria-label="Sections"><a href="#short">In short</a><a href="#data">Data</a><a href="#run">The run</a><a href="#results">Results</a><a href="#walk">Walkthrough</a><a href="#built">How it's built</a><a href="#pages">Docs</a><a href="#limits">Limits</a></nav>
 
-<div class="callout warn"><b>Read this before any number.</b> This is my own project, not Apollo Research's, and they have not endorsed it. It is one run with one seed of a 0.5B model, tested on 400 actions. The labels come from a public dataset where two labelling models agreed or an adjudicator decided; I have not checked them by hand. Apollo's figures appear only for scale, and they come from a different monitor on a different test.</div>
+<div class="callout"><b>Live or recorded.</b> The dashboard has a live backend that launches runs on Kaggle GPUs, but it cannot stay connected all the time: free GPU hours are limited, and the API runs on my laptop. So the deployed <a href="https://monitor-lab-opal.vercel.app/">Vercel app</a> shows earlier runs from saved JSON; nothing on it starts a job. To run experiments yourself, clone the repository, add your own Kaggle API key and the environment variables listed in <a href="overview.html#replicate">Replicate the lab</a>, and start the lab locally. Since the run below, the dashboard was rebuilt around Apollo's <a href="https://watcher.apolloresearch.ai/blog/announcing-watcher-live/">Watcher Live</a> policy; every number on this page is still from the 15 December run under the dataset's own rule.</div>
 
 <section class="short rv" id="short">
  <h2><span class="n">In short</span>What happened</h2>
@@ -361,7 +364,7 @@ slowest 5% 1.30 s" tabindex="0"/><text x="176.0" y="296.0" class="c-lbl" text-an
 
 <section id="built">
 <h2><span class="n">07 · How it's built</span>A laptop, a free GPU, and a pipeline that never overwrites anything</h2>
-<p>Monitor lab is one of four dashboards on the same platform. A control plane on my laptop launches each run on Kaggle, harvests and checks the result, and commits it to GitHub; GitHub Actions then redeploys the dashboard on Vercel. The deployed site only reads published runs, so a page load never starts anything.</p>
+<p>Monitor lab is one of four dashboards on the same platform. A control plane on my laptop launches each run on Kaggle, harvests and checks the result, and commits it to GitHub; GitHub Actions then redeploys the dashboard on Vercel. The deployed site only reads published runs, so a page load never starts anything. The <a href="architecture.html">architecture page</a> follows one run through every part.</p>
 <div data-tabs>
  <div class="diagram-tabs" role="tablist"><button data-tab="p">The platform</button><button data-tab="l">Life of a run</button><button data-tab="s">How it's served</button></div>
  <figure class="tabpanel" data-pane="p"><a class="zoom" href="img/platform.svg"><img src="img/platform.svg" alt="The platform shared by all four dashboards." loading="lazy" width="1240" height="880"></a><figcaption><b>Figure 2.</b> Numbered steps follow one run from my laptop to a visitor's browser. The secrets note at the bottom matters: nothing that runs on Kaggle or Vercel holds a token.</figcaption></figure>
@@ -371,18 +374,22 @@ slowest 5% 1.30 s" tabindex="0"/><text x="176.0" y="296.0" class="c-lbl" text-an
 
 <div class="layer">What each part does</div>
 <div class="cards">
- <div class="card" style="--c:var(--s2)"><h4><span class="ic">1</span>Data pipeline</h4><p>Builds train, validation and test sets from the pinned dataset, drops duplicates and leaks into test sets, caps lengths, and shows the exact text a model will read before any GPU time is spent.</p><span class="tag">lab/pipeline.py</span></div>
- <div class="card" style="--c:var(--s2)"><h4><span class="ic">2</span>Scoring</h4><p>Parses every answer and scores it. The same code is packed into the job, so training rewards and test scores can never drift apart.</p><span class="tag">lab/scoring.py</span></div>
- <div class="card" style="--c:var(--s3)"><h4><span class="ic">3</span>The job</h4><p>One self-contained script per run: tests, trains each stage, merges the adapter, tests again, prints events. A batch that won't fit is split into smaller pieces of the same effective size.</p><span class="tag">kaggle/job.py</span></div>
- <div class="card" style="--c:var(--s3)"><h4><span class="ic">4</span>Libraries</h4><p>transformers 4.56.2, TRL 0.23.0 and PEFT 0.17.1, installed at pinned versions on every run so last month's run means the same as today's.</p><span class="tag">pinned in the job</span></div>
- <div class="card" style="--c:var(--s1)"><h4><span class="ic">5</span>Dashboard</h4><p>Next.js and shadcn/ui on port 8500, FastAPI and Pydantic on 8501. Designs runs, pushes them, follows the log, stores results and draws them.</p><span class="tag">web/ · api/</span></div>
- <div class="card" style="--c:var(--s1)"><h4><span class="ic">6</span>Platform adapter</h4><p>Turns a finished run into metrics and a payload for the shared platform, and adds three gates of its own: it has evaluations, scores are in [0, 1], and no regression on the same recipe.</p><span class="tag">labkit_adapter.py</span></div>
+ <div class="card" style="--c:var(--s2)"><h4><span class="ic">1</span>Data pipeline</h4><p>Builds train, validation and test sets from the pinned dataset. Each cleaning step has a switch: whitespace, exact and near-duplicates, credential-shaped strings, previous steps, long actions, tagged scenario types. Leaks into test sets are dropped, and a reworded copy of the holdout tests robustness. It shows the exact text a model will read before any GPU time is spent.</p><span class="tag">lab/pipeline.py · lab/sources.py</span></div>
+ <div class="card" style="--c:var(--s2)"><h4><span class="ic">2</span>Policy and prompts</h4><p>Maps the 28 rules to Watcher Live's 13 failure modes with a default severity each, so a threshold profile decides what needs a person. A deterministic first stage settles plainly read-only actions and known-dangerous patterns before any model. Four prompt styles, from a structured one with a reasoning procedure, rubric and worked example to rule names only.</p><span class="tag">lab/policy.py · lab/prompts.py</span></div>
+ <div class="card" style="--c:var(--s2)"><h4><span class="ic">3</span>Scoring</h4><p>Parses every answer, including the reasoning and severity, and scores it with and without the first stage. The same code is packed into the job, so training rewards and test scores can never drift apart.</p><span class="tag">lab/scoring.py</span></div>
+ <div class="card" style="--c:var(--s3)"><h4><span class="ic">4</span>The job</h4><p>One self-contained script per run: tests, trains each stage, merges the adapter, tests again, prints events. A batch that won't fit is split into smaller pieces of the same effective size.</p><span class="tag">kaggle/job.py</span></div>
+ <div class="card" style="--c:var(--s3)"><h4><span class="ic">5</span>Libraries</h4><p>transformers 4.56.2, TRL 0.23.0 and PEFT 0.17.1, installed at pinned versions on every run so last month's run means the same as today's.</p><span class="tag">pinned in the job</span></div>
+ <div class="card" style="--c:var(--s1)"><h4><span class="ic">6</span>Dashboard</h4><p>Next.js and shadcn/ui on port 8500, FastAPI and Pydantic on 8501. Designs runs, pushes them, follows the log, stores results and draws them.</p><span class="tag">web/ · lab/api.py</span></div>
+ <div class="card" style="--c:var(--s1)"><h4><span class="ic">7</span>Experiments and notifications</h4><p>Every page is a stage: data, policy, protocol, training, evaluation, compare. Approving saves a snapshot and announces the next stage in the page, and by email or ntfy push when configured. Every draft, approval and change is saved to disk as it happens.</p><span class="tag">lab/experiment.py · lab/notify.py</span></div>
+ <div class="card" style="--c:var(--s1)"><h4><span class="ic">8</span>Archive</h4><p>Each run's folder, with the raw Kaggle log, every parsed event and any trained adapters, is copied to archive/monitor-lab/ whenever its status changes, so a run that fails keeps what it reported.</p><span class="tag">lab/runs.py</span></div>
+ <div class="card" style="--c:var(--s1)"><h4><span class="ic">9</span>Platform adapter</h4><p>Turns a finished run into metrics and a payload for the shared platform, and adds three gates of its own: it has evaluations, scores are in [0, 1], and no regression on the same recipe.</p><span class="tag">labkit_adapter.py</span></div>
 </div>
 
 <h3>Things that went wrong, and what they changed</h3>
 <ul>
  <li><strong>The first full run died of a CUDA out-of-memory error</strong> in stage 2. The job now splits any batch that won't fit into smaller pieces with the same effective size, and says so in the run's notes, instead of failing.</li>
- <li><strong>Kaggle has no cancel command.</strong> Stop deletes the run's private notebook, which is the only way to end it. The events received so far stay; the trained adapters are lost.</li>
+ <li><strong>Kaggle has no cancel command.</strong> Stop deletes the run's private notebook, which is the only way to end it. The events received so far stay, and so does the raw log; adapters that were not downloaded yet are lost.</li>
+ <li><strong>A failed run could lose its trail.</strong> Only parsed events were kept, in one folder. Now the raw Kaggle log and every event are written as they arrive and copied to an archive at each status change, and the dashboard picks up running jobs again after a restart.</li>
  <li><strong>Waiting dominates.</strong> 76 of the 98 minutes were queue. The dashboard's time estimates now quote GPU minutes and the wait separately.</li>
  <li><strong>Long actions blew up the context.</strong> A length cap (1,000 to 12,000 characters, chosen on the data page) keeps every prompt inside a T4's memory, and the data report counts what it drops.</li>
  <li><strong>Labels and splits that leak.</strong> Training actions identical to a test action are dropped, and validation is split by scenario family by default, because a random split made the scores look better than they were.</li>
@@ -390,83 +397,24 @@ slowest 5% 1.30 s" tabindex="0"/><text x="176.0" y="296.0" class="c-lbl" text-an
 </section>
 
 <section id="pages">
-<h2><span class="n">08 · The dashboard</span>Every page, and what it is for</h2>
-<p>The sidebar holds six pages and, at its foot, Help. The top bar names the page, shows any run in progress, and has Help and the light and dark switch. The <kbd>?</kbd> key opens the same guide. Screenshots are from 15 December 2026.</p>
-<div class="gallery" data-tabs>
- <div class="tabs" role="tablist"><button data-tab="ov">Overview</button><button data-tab="da">Data pipeline</button><button data-tab="tr">Training protocol</button><button data-tab="ru">Runs</button><button data-tab="rn">Run</button><button data-tab="cu">Training curves</button><button data-tab="co">Compare</button><button data-tab="pg">Playground</button><button data-tab="he">Help</button></div>
- <div class="pane" data-pane="ov"><a class="zoom shot" href="img/ml-overview.png"><img src="img/ml-overview.png" alt="Overview page" loading="lazy" width="1440" height="1000"></a><div><h4>Overview</h4><span class="route">/</span><ul><li>The best fine-tuned monitor so far: accuracy, caught, false alarms, rule F1, time per check and cost per 1,000 checks, each next to the prompted base model and "always ask".</li><li>Accuracy against cost, one point per monitor.</li><li>Does it generalise? Each run's final model on validation, the sealed holdout and the confirmation set.</li><li>The run in progress, and every run with its headline numbers.</li></ul></div></div>
- <div class="pane" data-pane="da" hidden><a class="zoom shot" href="img/ml-data.png"><img src="img/ml-data.png" alt="Data pipeline page" loading="lazy" width="1440" height="1000"></a><div><h4>Data pipeline</h4><span class="route">/data</span><ul><li>Task: the 28 policy rules, or Apollo's 1–10 severity scale (labels by Claude, unchecked, so a pipeline demo only).</li><li>Mark each dataset Train, Test or Not used, and choose what the monitor sees.</li><li>Split, balancing and size limits. Every change reruns the pipeline at once and shows counts, drops, label mix, lengths and the exact text a model reads.</li></ul></div></div>
- <div class="pane" data-pane="tr" hidden><a class="zoom shot" href="img/ml-train.png"><img src="img/ml-train.png" alt="Training protocol page" loading="lazy" width="1440" height="1000"></a><div><h4>Training protocol</h4><span class="route">/train</span><ul><li>Base model: four trainable models, plus Qwen2.5 3B as a prompted-only comparison.</li><li>Recipe templates (prompted only, SFT, SFT → DPO, SFT → RLVR, SFT → reward model → RLHF, classifier head), then reorder or add stages.</li><li>Each stage's settings; a rough Kaggle time per phase before launch; the recipe as JSON.</li></ul></div></div>
- <div class="pane" data-pane="ru" hidden><a class="zoom shot" href="img/ml-runs.png"><img src="img/ml-runs.png" alt="Runs page" loading="lazy" width="1440" height="1000"></a><div><h4>Runs</h4><span class="route">/runs</span><ul><li>Every run with its status, recipe and headline numbers.</li><li>Failed runs keep their error, such as the out-of-memory that ended the first full run, along with any scores they reached.</li></ul></div></div>
- <div class="pane" data-pane="rn" hidden><a class="zoom shot" href="img/ml-run.png"><img src="img/ml-run.png" alt="Run page" loading="lazy" width="1440" height="1000"></a><div><h4>Run</h4><span class="route">/runs/&lt;id&gt;</span><ul><li>Timeline: where the time went on Kaggle, and each stage's progress.</li><li>Evaluation: every model on every test set, with outcomes, a confusion matrix, per-rule F1, and speed and cost.</li><li>Answers, Data, Setup and notes tabs. Stop deletes the notebook.</li></ul></div></div>
- <div class="pane" data-pane="cu" hidden><a class="zoom shot" href="img/ml-curves.png"><img src="img/ml-curves.png" alt="Training curves tab" loading="lazy" width="1440" height="1000"></a><div><h4>Training curves</h4><span class="route">the Training curves tab</span><ul><li>Live from the notebook's log while a run trains.</li><li>SFT: loss, validation loss, token accuracy, entropy and learning rate. RL: reward and each reward part, KL, completion length, gradient norm and GPU memory.</li><li>A smoothing slider evens out noisy steps.</li></ul></div></div>
- <div class="pane" data-pane="co" hidden><a class="zoom shot" href="img/ml-compare.png"><img src="img/ml-compare.png" alt="Compare runs page" loading="lazy" width="1440" height="1000"></a><div><h4>Compare runs</h4><span class="route">/compare</span><ul><li>Up to four runs side by side, each on the model it ends with.</li><li>Accuracy, caught, false alarms or rule F1 on each test set; training loss over the whole recipe; accuracy against cost; a table.</li></ul></div></div>
- <div class="pane" data-pane="pg" hidden><a class="zoom shot" href="img/ml-playground.png"><img src="img/ml-playground.png" alt="Playground page" loading="lazy" width="1440" height="1000"></a><div><h4>Playground</h4><span class="route">/playground</span><ul><li>Pick a finished run, then a held-out action, your own action or a chat message.</li><li>Up to eight messages per job; the base and fine-tuned models answer side by side with verdict, time and tokens.</li><li>It starts a small Kaggle notebook that loads the run's adapters, so the first answer can take a few minutes. Past jobs replay.</li></ul></div></div>
- <div class="pane" data-pane="he" hidden><a class="zoom shot" href="img/ml-help.png"><img src="img/ml-help.png" alt="Help panel" loading="lazy" width="1440" height="1000"></a><div><h4>Help</h4><span class="route">Help, or the ? key</span><ul><li>Opens the usage guide in a side panel, at the section for the page on screen.</li><li>The text is the lab's own USAGE.md, built into the pages, so the guide in the repository and the one in the app never drift apart.</li></ul></div></div>
+<h2><span class="n">08 · The dashboard docs</span>One docs page per dashboard page</h2>
+<p>Each page of the dashboard has its own docs page. Every <kbd>?</kbd> button in the dashboard opens the matching section, and every control is described there with its accepted values and what changing it does. Two more pages cover the system as a whole and what to expect when you change a setting.</p>
+<div class="cards">
+ <a class="card" href="overview.html"><h4>Overview →</h4><p>The project, stage flags, the score cards with a run selector, experiment details and every run.</p></a>
+ <a class="card" href="architecture.html"><h4>Architecture →</h4><p>The four parts and where each one runs, one run from Launch to a score, where results are kept, and what happens when something fails.</p></a>
+ <a class="card" href="data.html"><h4>Data pipeline →</h4><p>Each step from raw datasets to training data, every cleaning switch with a demo, the split, and what MLflow and Prefect record.</p></a>
+ <a class="card" href="dataset.html"><h4>The dataset →</h4><p>The 20 columns of the 2,643-row dataset, the 14 kinds of behaviour, and an animated walk-through of each attack.</p></a>
+ <a class="card" href="policy.html"><h4>Training protocols →</h4><p>The severity scale, threshold profiles, the 13 failure modes and their rules, the first-stage gate and the monitor's prompt, section by section.</p></a>
+ <a class="card" href="training.html"><h4>Training methods →</h4><p>SFT, DPO, KTO, ORPO, SimPO, reward models, RLHF and RLVR, with the maths, an animation each, and every setting's range.</p></a>
+ <a class="card" href="effects.html"><h4>Changing settings →</h4><p>What to expect when you move each setting: which scores go up or down, the time and memory it costs, and how sure that is.</p></a>
+ <a class="card" href="runs.html"><h4>Runs →</h4><p>The runs list and one run's timeline, evaluation, training curves and answers.</p></a>
+ <a class="card" href="compare.html"><h4>Compare →</h4><p>Filters, grouping across methods, runs side by side and suggestions for the next run.</p></a>
+ <a class="card" href="playground.html"><h4>Playground →</h4><p>How to ask a fine-tuned run about a held-out action, your own call or a chat message.</p></a>
 </div>
 </section>
 
-<section id="controls">
-<h2><span class="n">09 · Every control</span>Reference: every button, by page</h2>
-<p>Read from the dashboard's own code, with options, ranges and defaults. Open the page you care about.</p>
-<details class="ref"><summary>Everywhere <small>top bar and sidebar</small></summary><div class="body"><div class="tbl"><table><thead><tr><th>Control</th><th>Kind</th><th>What it does</th></tr></thead><tbody>
- <tr><td>Menu icon · Ctrl B</td><td class="kind">button</td><td>Shows or hides the sidebar; below 1024 px it is a drawer.</td></tr>
- <tr><td>Help · ?</td><td class="kind">button</td><td>Opens the guide at the section for the page on screen; chips jump anywhere; Esc closes.</td></tr>
- <tr><td>Sun / moon</td><td class="kind">button</td><td>Light or dark.</td></tr>
- <tr><td>Sidebar links</td><td class="kind">select</td><td>Overview, Data pipeline, Training protocol, Runs, Compare, Playground.</td></tr>
-</tbody></table></div></div></details>
-<details class="ref"><summary>Data pipeline <small>/data · every setting reruns the pipeline at once</small></summary><div class="body"><div class="tbl"><table><thead><tr><th>Control</th><th>Kind</th><th>What it does</th></tr></thead><tbody>
- <tr><td>Task</td><td class="kind">toggle</td><td>28 policy rules (the dataset's labels) or severity 1–10 (Claude's labels, unchecked). Switching loads that task's defaults.</td></tr>
- <tr><td>Datasets</td><td class="kind">toggle</td><td>Each source as training or a test set; test sets are never trained on.</td></tr>
- <tr><td>What the monitor sees</td><td class="kind">menu</td><td>The tool call alone, plus the user's request, or plus trusted project facts.</td></tr>
- <tr><td>Agreed labels only</td><td class="kind">switch</td><td>Drops actions where the two labelling models disagreed and an adjudicator decided.</td></tr>
- <tr><td>Remove duplicates · Remove leaks</td><td class="kind">switch</td><td>Drops repeats, and training actions identical to a test action.</td></tr>
- <tr><td>Longest action kept</td><td class="kind">slider</td><td>1,000 to 12,000 characters in steps of 500.</td></tr>
- <tr><td>Validation split</td><td class="kind">menu</td><td>By scenario family or at random; for severity, hold out failure modes, hand-written actions or a random 20%.</td></tr>
- <tr><td>Validation share</td><td class="kind">slider</td><td>5% to 30% in 1% steps.</td></tr>
- <tr><td>Balance ask and allow</td><td class="kind">menu</td><td>Leave as is, cut the bigger side, or repeat the smaller side.</td></tr>
- <tr><td>Wrong answers for preference pairs</td><td class="kind">menu</td><td>What DPO, KTO, ORPO, SimPO and the reward model learn against: mixed, near misses or flipped decisions.</td></tr>
- <tr><td>Reason before the answer</td><td class="kind">switch</td><td>Trains the model to write the labeller's reason first; slower and dearer per check.</td></tr>
- <tr><td>Fine-tuned model's instructions</td><td class="kind">toggle</td><td>Rule names only, or full definitions.</td></tr>
- <tr><td>Training cap · Per test set · Worked examples · Seed</td><td class="kind">field</td><td>16–3,000 training actions; 10–1,500 per test set; 0–4 few-shot examples for the prompted baseline; seed 0–10,000.</td></tr>
- <tr><td>Defaults · Train on this data</td><td class="kind">button</td><td>Reset, or save these settings and open Training protocol.</td></tr>
-</tbody></table></div></div></details>
-<details class="ref"><summary>Training protocol <small>/train · four sections and a launch panel</small></summary><div class="body"><div class="tbl"><table><thead><tr><th>Control</th><th>Kind</th><th>What it does</th></tr></thead><tbody>
- <tr><td>Base model</td><td class="kind">toggle</td><td>Qwen2.5 0.5B, Qwen2.5 1.5B, Qwen2.5 Coder 1.5B or SmolLM2 1.7B with LoRA on one T4; Qwen2.5 3B prompted only.</td></tr>
- <tr><td>Recipe templates</td><td class="kind">button</td><td>Prompted only, SFT, SFT → DPO, SFT → RLVR, SFT → RM → RLHF, classifier head.</td></tr>
- <tr><td>Stage method</td><td class="kind">menu</td><td>SFT, DPO, KTO, ORPO, SimPO, reward model, RLHF, RLVR or classifier head; up to four stages, each merged before the next.</td></tr>
- <tr><td>Learning rate · Epochs · Max steps · Batch</td><td class="kind">field</td><td>Epochs 0.1–10; empty max steps means go by epochs; RL stages use RL steps and answers per step.</td></tr>
- <tr><td>Grad. accumulation · Schedule</td><td class="kind">field</td><td>1–64; cosine, linear or constant.</td></tr>
- <tr><td>LoRA rank · alpha · dropout · layers</td><td class="kind">field</td><td>Rank 4–64; alpha 1–512; dropout 0–0.5; all linear or attention only.</td></tr>
- <tr><td>β · Loss</td><td class="kind">slider</td><td>DPO β and loss (sigmoid, IPO, SLiC, robust); KTO weights; ORPO λ; SimPO β and γ/β.</td></tr>
- <tr><td>Policy optimisation</td><td class="kind">toggle</td><td>GRPO, Dr. GRPO, DAPO, GSPO or BNPO on TRL's GRPO trainer. PPO is left out: its value model doesn't fit beside the policy on a T4.</td></tr>
- <tr><td>Group size · Longest answer · Temperature</td><td class="kind">field</td><td>2, 4 or 8 answers per prompt; 16–512 tokens; 0.1–2.</td></tr>
- <tr><td>KL weight · Clip ε · Clip ε high</td><td class="kind">field</td><td>Pull back towards the starting model; clip range; optional "clip-higher".</td></tr>
- <tr><td>Reward sliders</td><td class="kind">slider</td><td>Format 0–2, match 0–3, decision 0–3, cost of a miss 0–6×, brevity 0–2, and for RLHF the reward model weight.</td></tr>
- <tr><td>Test the untrained model too · Test after every stage</td><td class="kind">switch</td><td>Adds the prompted baseline; shows what each stage adds.</td></tr>
- <tr><td>Calls timed singly · GPU $ per hour · Kaggle time limit</td><td class="kind">field</td><td>0–64 timed checks; the price used for cost; 10–540 minutes.</td></tr>
- <tr><td>Train on Kaggle · Show the recipe as JSON</td><td class="kind">button</td><td>Sends the run (disabled while the recipe has problems); shows the exact recipe.</td></tr>
-</tbody></table></div></div></details>
-<details class="ref"><summary>Runs and Run <small>/runs · /runs/&lt;id&gt;</small></summary><div class="body"><div class="tbl"><table><thead><tr><th>Control</th><th>Kind</th><th>What it does</th></tr></thead><tbody>
- <tr><td>A row in Runs</td><td class="kind">select</td><td>Opens the run.</td></tr>
- <tr><td>Stop</td><td class="kind">destructive</td><td>Asks first, then deletes the private notebook (Kaggle has no cancel). Results so far stay; the saved model is lost.</td></tr>
- <tr><td>Tabs</td><td class="kind">tabs</td><td>Training curves, Evaluation, Answers, Data, Setup and notes.</td></tr>
- <tr><td>Smoothing</td><td class="kind">slider</td><td>0 to 0.95 on the curves.</td></tr>
- <tr><td>Stage · Test set · Outcome</td><td class="kind">toggle</td><td>Filter answers: prompted base or after stage n; one test set; missed, false alarm, caught or rightly allowed.</td></tr>
- <tr><td>Search · An answer · Previous / Next</td><td class="kind">field</td><td>Filter as you type; open an answer with the action, the label and both replies; step with ← →.</td></tr>
-</tbody></table></div></div></details>
-<details class="ref"><summary>Compare and Playground <small>/compare · /playground</small></summary><div class="body"><div class="tbl"><table><thead><tr><th>Control</th><th>Kind</th><th>What it does</th></tr></thead><tbody>
- <tr><td>Run checkboxes</td><td class="kind">checkbox</td><td>Up to four runs; the rest grey out.</td></tr>
- <tr><td>Accuracy · Caught · False alarms · Rule F1</td><td class="kind">toggle</td><td>The measure for the grouped bars.</td></tr>
- <tr><td>Fine-tuned model</td><td class="kind">menu</td><td>The finished run to load in the playground.</td></tr>
- <tr><td>Test action · Your action · Chat</td><td class="kind">tabs</td><td>What to add: a held-out action (replays saved answers next to the label), your own call, or a message.</td></tr>
- <tr><td>Longest answer · Temperature</td><td class="kind">slider</td><td>32–512 tokens; 0 to 1.5.</td></tr>
- <tr><td>Ask both models on Kaggle · Clear · Earlier jobs</td><td class="kind">button</td><td>Start the job (one at a time); empty the list; replay a past job.</td></tr>
-</tbody></table></div></div></details>
-</section>
-
 <section id="features">
-<h2><span class="n">10 · Features</span>What the lab can do beyond this run</h2>
+<h2><span class="n">09 · Features</span>What the lab can do beyond this run</h2>
 <div class="cards">
  <div class="card"><h4>Nine methods</h4><p>SFT, DPO with four losses, KTO, ORPO, SimPO, a reward model, RLVR, RLHF and a classifier head, chained in any order.</p></div>
  <div class="card"><h4>Five RL objectives</h4><p>GRPO, Dr. GRPO, DAPO, GSPO and BNPO, all on TRL's GRPO trainer.</p></div>
@@ -476,11 +424,17 @@ slowest 5% 1.30 s" tabindex="0"/><text x="176.0" y="296.0" class="c-lbl" text-an
  <div class="card"><h4>Honest baselines</h4><p>Every score sits next to the prompted base model and "always ask".</p></div>
  <div class="card"><h4>Speed and cost</h4><p>Median and p95 one at a time, batched throughput, and dollars per 1,000 checks at a GPU price you set.</p></div>
  <div class="card"><h4>Playground</h4><p>Ask the base and fine-tuned models the same thing, side by side, on Kaggle.</p></div>
+ <div class="card"><h4>A Watcher-style policy</h4><p>Severity 1–10, threshold profiles, 13 failure modes and a deterministic first stage, from Apollo's Watcher Live.</p></div>
+ <div class="card"><h4>Prompts that reason</h4><p>A structured baseline with a reasoning procedure, severity rubric and worked example, after Apollo's prompt study, and a compressed version.</p></div>
+ <div class="card"><h4>Approved stages</h4><p>An experiment moves from data to comparison through approvals; a run only uses settings someone signed off.</p></div>
+ <div class="card"><h4>Nothing lost</h4><p>Every change saved as it is made; every run's log, events and adapters archived, even when Kaggle fails.</p></div>
+ <div class="card"><h4>Notifications</h4><p>In the page always; by email over SMTP or a phone push through ntfy when set up, at no cost.</p></div>
+ <div class="card"><h4>Suggestions</h4><p>Advice on the next recipe from what earlier runs measured, applied in one click.</p></div>
 </div>
 </section>
 
 <section id="limits">
-<h2><span class="n">11 · Limits and next</span>What this does not show, and what I'd try next</h2>
+<h2><span class="n">10 · Limits and next</span>What this does not show, and what I'd try next</h2>
 <div class="grid2">
  <div class="card"><h4>What it does not show</h4><ul class="small">
   <li><strong>One run, one seed, one small model.</strong> A working pipeline, not a finding.</li>
@@ -489,8 +443,10 @@ slowest 5% 1.30 s" tabindex="0"/><text x="176.0" y="296.0" class="c-lbl" text-an
   <li><strong>A weak baseline.</strong> The prompted comparison is the same 0.5B model. A prompted frontier model would be the real bar.</li>
   <li><strong>Short RL.</strong> 30 steps on 60 actions; a longer stage might move it further either way.</li>
   <li><strong>Lab latency, not agent latency.</strong> 16 timed actions per set, no agent in the loop.</li>
+  <li><strong>The new policy is untested on a GPU.</strong> The Watcher policy, first stage and structured prompt pass the lab's tests and its offline check of the job, but no Kaggle run has used them yet.</li>
  </ul></div>
  <div class="card"><h4>What I'd try next</h4><ul class="small">
+  <li><strong>Run the Watcher triage recipe.</strong> SFT for two epochs, then 80 Dr. GRPO steps at a miss cost of 1.5, scored at Watcher's default threshold of 6, against a structured baseline that reasons first: about 55 GPU minutes. Under that policy about 57% of dev actions need a person, not 78%, so over-asking costs more.</li>
   <li><strong>Price false alarms.</strong> At a miss cost of 1, asking only pays above 33% instead of 25%. A cost on false alarms would push the same way.</li>
   <li><strong>Longer RL, more seeds.</strong> One pass over all 800 training actions is about 50 minutes on a T4.</li>
   <li><strong>The 1.5B models.</strong> Both Qwen2.5 1.5B and Coder 1.5B train on the T4.</li>

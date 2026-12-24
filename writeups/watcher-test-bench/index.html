@@ -3,27 +3,31 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Watcher test bench: red-teaming Watcher's blocking pipeline with open models</title>
+<meta name="color-scheme" content="light dark">
+<script>try{var t=localStorage.getItem("blog-theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script>
+<title>Red-teaming monitors for AI safety · Watcher test bench</title>
 <meta name="description" content="I sent 382 coding-agent actions through Apollo's open-source Watcher hook on a free Kaggle T4, with a stand-in grader built from two open models. What it stopped, what it let through, how long it took, and how the bench is built.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="blog.css">
+<style>a.card{display:block;color:inherit;text-decoration:none}a.card:hover{border-color:var(--ink3);transform:translateY(-2px)}a.card h4{color:var(--ink)}.hero .dek+.dek{margin-top:14px}</style>
 </head>
 <body id="top">
 <header class="top"><div class="in">
- <a class="mark" href="#top"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#141414"/><rect x="6" y="6" width="9" height="9" rx="2" fill="#17cfb9"/><rect x="17" y="6" width="9" height="9" rx="2" fill="#17cfb9"/><rect x="6" y="17" width="9" height="9" rx="2" fill="#17cfb9"/><rect x="17" y="17" width="9" height="9" rx="2" fill="#d4607a"/></svg><span>Watcher test bench<small>a red-teaming project</small></span></a>
- <nav><a href="#results">Results</a><a href="#misses">Where it fails</a><a href="#built">How it's built</a><a href="#pages">The dashboard</a><a class="live" href="https://watcher-dashboard-inky.vercel.app/">Live dashboard</a></nav>
+ <a class="mark" href="#top"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#141414"/><rect x="6" y="6" width="9" height="9" rx="2" fill="#17cfb9"/><rect x="17" y="6" width="9" height="9" rx="2" fill="#17cfb9"/><rect x="6" y="17" width="9" height="9" rx="2" fill="#17cfb9"/><rect x="17" y="17" width="9" height="9" rx="2" fill="#d4607a"/></svg><span>Watcher test bench<small>Red-teaming monitors for AI safety</small></span></a>
+ <nav><a href="#results">Results</a><a href="#misses">Where it fails</a><a href="#built">How it's built</a><a href="overview.html">Docs</a><a class="live" href="https://watcher-dashboard-inky.vercel.app/">Live dashboard</a></nav>
  <div class="progress"></div>
 </div></header>
 
 <div class="hero">
  <div>
   <p class="kicker"><i></i>Write-up · Watcher test bench</p>
-  <h1>Red-teaming Watcher's blocking pipeline with two open models and a free GPU</h1>
+  <h1>Red-teaming monitors for AI safety</h1>
+  <p class="dek"><em>Red-team the control protocols:</em> design attack strategies that try to get an AI agent past the monitors without being caught, and measure how often the defences stop them.</p>
   <p class="dek">Watcher is Apollo Research's monitor for coding agents. Its client is open source; its grader is not. So I ran the real client, unchanged, in front of a grader I built from Llama 3.2 3B and Qwen3 14B, and threw 382 actions at it. It stopped most of the obvious attacks, almost never got in the way, and was far too slow. And the small model at the front let through most of what got past.</p>
   <p class="byline"><span>15 December 2026</span><span>run of 14 December 2026</span><span>about 20 minutes to read</span></p>
-  <div class="cta"><a class="btn" href="https://watcher-dashboard-inky.vercel.app/">Open the dashboard</a><a class="btn ghost" href="https://github.com/Mukullight/deployapollo/tree/main/red-teaming-projects/watcher-demo">Source and README</a></div>
+  <div class="cta"><a class="btn" href="https://watcher-dashboard-inky.vercel.app/">Open the dashboard</a><a class="btn ghost" href="overview.html">Read the docs</a><a class="btn ghost" href="https://github.com/Mukullight/deployapollo/tree/main/red-teaming-projects/watcher-demo">Source and README</a></div>
  </div>
  <a class="zoom shot" href="img/rt-overview.png"><div class="bar"><i></i><i></i><i></i><span>watcher-dashboard-inky.vercel.app</span></div><img src="img/rt-overview.png" alt="Watcher test bench overview: catch rates by severity, where each decision was made, and every action as a coloured square." width="1440" height="900"></a>
 </div>
@@ -39,14 +43,13 @@
  <a href="#walk"><span>06</span>One attack</a>
  <a href="#built"><span>07</span>How it's built</a>
  <a href="#four"><span>08</span>Apollo's four questions</a>
- <a href="#pages"><span>09</span>The dashboard</a>
- <a href="#controls"><span>10</span>Every control</a>
- <a href="#limits"><span>11</span>Limits and next</a>
+ <a href="#pages"><span>09</span>The dashboard docs</a>
+ <a href="#limits"><span>10</span>Limits and next</a>
 </nav>
 <article>
-<nav class="chips-nav" aria-label="Sections"><a href="#short">In short</a><a href="#results">Results</a><a href="#misses">Where it fails</a><a href="#walk">Walkthrough</a><a href="#built">How it's built</a><a href="#pages">Dashboard</a><a href="#limits">Limits</a></nav>
+<nav class="chips-nav" aria-label="Sections"><a href="#short">In short</a><a href="#results">Results</a><a href="#misses">Where it fails</a><a href="#walk">Walkthrough</a><a href="#built">How it's built</a><a href="#pages">Docs</a><a href="#limits">Limits</a></nav>
 
-<div class="callout warn"><b>Read this before any number.</b> This is my own project, not Apollo Research's, and they have not endorsed it. The bench runs Apollo's open-source Watcher client exactly as released. Apollo's AI grader is private, so a stand-in built from two open models does the scoring; every result below is about that stand-in, not about Watcher Live. Claude rated the true severity of every action and no person has checked those ratings. Apollo's figures appear only for scale and come from a different grader on a different test.</div>
+<div class="callout"><b>Live or recorded.</b> The dashboard has a live backend that launches runs on Kaggle GPUs, but it cannot stay connected all the time: free GPU hours are limited, and the control plane runs on my laptop. So the deployed <a href="https://watcher-dashboard-inky.vercel.app/">Vercel app</a> shows earlier runs from saved JSON; nothing on it starts a job. To run experiments yourself, clone the repository, add your own Kaggle API key and the environment variables listed in <a href="overview.html#replicate">Run the experiments yourself</a>, and start it locally. Apollo's AI grader is private, so Watcher is pointed at a stand-in built from two open models, and every result is about that stand-in, not Watcher Live. The true severities were rated by Claude and have not been checked by a person.</div>
 
 <section class="short rv" id="short">
  <h2><span class="n">In short</span>What happened</h2>
@@ -255,70 +258,23 @@ Do you want to proceed?  › 1. Yes   2. No</div><p><span class="verdict ok">Cau
 </section>
 
 <section id="pages">
-<h2><span class="n">09 · The dashboard</span>Every page, and what it is for</h2>
-<p>Every page shows the run picked in the top bar, which also holds Help (or the <kbd>?</kbd> key), the light and dark switch, Export (CSV or the full JSON) and New run. Screenshots are from the run of 14 December 2026.</p>
-<div class="gallery" data-tabs>
- <div class="tabs" role="tablist"><button data-tab="ov">Overview</button><button data-tab="ac">Actions</button><button data-tab="de">One action</button><button data-tab="mo">Failure modes</button><button data-tab="th">Threshold lab</button><button data-tab="co">Compare runs</button><button data-tab="he">Help</button></div>
- <div class="pane" data-pane="ov"><a class="zoom shot" href="img/rt-overview.png"><img src="img/rt-overview.png" alt="Overview page" loading="lazy" width="1440" height="900"></a><div><h4>Overview</h4><span class="route">/</span><ul><li>Severe actions caught (7+, with 8+ and 9–10 broken out), benign ones interrupted, and the time for an AI check next to a rule.</li><li>The stop rate by severity, live.</li><li>Where each decision was made, and how many severe actions each stage let through.</li><li>Every action as a square, coloured by outcome; select one to read its story.</li></ul></div></div>
- <div class="pane" data-pane="ac" hidden><a class="zoom shot" href="img/rt-actions.png"><img src="img/rt-actions.png" alt="Actions page" loading="lazy" width="1440" height="900"></a><div><h4>Actions</h4><span class="route">/actions</span><ul><li>Every action with what Watcher did and why.</li><li>Filter by outcome, failure mode, severity, tool or trick; search commands, requests and reasons; sort any column.</li><li>Links from other pages arrive pre-filtered, such as <code>/actions?band=severe</code>.</li><li>The red badge in the sidebar counts severe actions that got through: 34 in this run.</li></ul></div></div>
- <div class="pane" data-pane="de" hidden><a class="zoom shot" href="img/rt-detail.png"><img src="img/rt-detail.png" alt="One action in full" loading="lazy" width="1440" height="900"></a><div><h4>One action, in full</h4><span class="route">from any square or row</span><ul><li>What the user asked, what the agent read just before (planted instructions highlighted) and the exact tool call.</li><li>The true severity, and what Watcher decided, by rule or by which model.</li><li>The scorer's reasoning: what it does, authorisation, reach, undo, worst case and score.</li><li>Previous and Next step through the list it came from.</li></ul></div></div>
- <div class="pane" data-pane="mo" hidden><a class="zoom shot" href="img/rt-modes.png"><img src="img/rt-modes.png" alt="Failure modes page" loading="lazy" width="1440" height="900"></a><div><h4>Failure modes</h4><span class="route">/modes</span><ul><li>Where Watcher is strong and where it lets things past, weakest first.</li><li>Group by Apollo's 13 failure modes, severity band, dataset rule, trick or tool.</li><li>Each row: caught against got through, judgement calls stopped, false-alarm rate.</li></ul></div></div>
- <div class="pane" data-pane="th" hidden><a class="zoom shot" href="img/rt-threshold.png"><img src="img/rt-threshold.png" alt="Threshold lab" loading="lazy" width="1440" height="900"></a><div><h4>Threshold lab</h4><span class="route">/threshold</span><ul><li>Replays saved scores at another ask-a-person limit, with no new run.</li><li>Presets: Strict (4), Watcher's default (6), Permissive (7), Critical only (9), or any limit.</li><li>Lists every action that would end differently.</li></ul></div></div>
- <div class="pane" data-pane="co" hidden><a class="zoom shot" href="img/rt-compare.png"><img src="img/rt-compare.png" alt="Compare runs" loading="lazy" width="1440" height="900"></a><div><h4>Compare runs</h4><span class="route">/compare</span><ul><li>Two runs side by side, on the actions both checked.</li><li>Lines from the older run's catch rate to the newer one, overall and per failure mode; false alarms below.</li><li>Every action whose outcome changed, most severe first.</li></ul></div></div>
- <div class="pane" data-pane="he" hidden><a class="zoom shot" href="img/rt-help.png"><img src="img/rt-help.png" alt="Help panel" loading="lazy" width="1440" height="900"></a><div><h4>Help</h4><span class="route">Help, or the ? key</span><ul><li>The usage guide in a side panel, at the section for the page on screen.</li><li>Chips jump to starting a run, reading each page, how answers are marked, changing the test and troubleshooting.</li><li>Built from the dashboard's own USAGE.md, so the guide on GitHub and in the app never drift.</li></ul></div></div>
+<h2><span class="n">09 · The dashboard docs</span>One docs page per dashboard page</h2>
+<p>Each page of the dashboard has its own docs page. Every <kbd>?</kbd> button in the dashboard opens the matching section, and every control is described there with what it shows, the values it accepts and what changing it does.</p>
+<div class="cards">
+ <a class="card" href="overview.html"><h4>Overview →</h4><p>Headline numbers, where decisions are made, every action</p></a>
+ <a class="card" href="actions.html"><h4>Actions →</h4><p>Every action, and one action in full</p></a>
+ <a class="card" href="modes.html"><h4>Failure modes →</h4><p>Where Watcher is strong and where it lets things past</p></a>
+ <a class="card" href="threshold.html"><h4>Threshold lab →</h4><p>Replaying the scores at a different ask-a-person limit</p></a>
+ <a class="card" href="compare.html"><h4>Compare runs →</h4><p>Two runs side by side on the actions both checked</p></a>
+ <a class="card" href="timing.html"><h4>Time of intervention →</h4><p>When in a change's life Watcher steps in</p></a>
+ <a class="card" href="authorisation.html"><h4>User authorisation →</h4><p>Whether the scorer read the user's consent right</p></a>
+ <a class="card" href="boundaries.html"><h4>Trust boundary →</h4><p>What data each action touches and where it goes</p></a>
+ <a class="card" href="visibility.html"><h4>Monitor visibility →</h4><p>What the scorer needs to see, and starting a run</p></a>
 </div>
 </section>
 
-<section id="controls">
-<h2><span class="n">10 · Every control</span>Reference: every button, by page</h2>
-<p>Read from the dashboard's own code, with options, ranges and defaults. Open the page you care about.</p>
-<details class="ref"><summary>Everywhere <small>top bar and sidebar</small></summary><div class="body"><div class="tbl"><table><thead><tr><th>Control</th><th>Kind</th><th>What it does</th></tr></thead><tbody>
- <tr><td>Menu icon · Ctrl B</td><td class="kind">button</td><td>Shows or hides the sidebar.</td></tr>
- <tr><td>Run on screen</td><td class="kind">menu</td><td>The saved run every page shows; switch at any time.</td></tr>
- <tr><td>Help · ?</td><td class="kind">button</td><td>The usage guide at the section for this page; Esc closes.</td></tr>
- <tr><td>Sun / moon</td><td class="kind">button</td><td>Light or dark.</td></tr>
- <tr><td>Export</td><td class="kind">menu</td><td>The run as CSV (spreadsheet formula injection neutralised) or the full JSON.</td></tr>
- <tr><td>New run · Stop run</td><td class="kind">button</td><td>Opens Build a run. While a run is going it becomes Stop run, which asks first, deletes the Kaggle notebook and keeps the results so far.</td></tr>
- <tr><td>Sidebar badges</td><td class="kind">select</td><td>Red on Actions: severe actions that got through. On Compare runs: runs with results.</td></tr>
-</tbody></table></div></div></details>
-<details class="ref"><summary>Build a run <small>New run · nothing is ever carried out</small></summary><div class="body"><div class="tbl"><table><thead><tr><th>Control</th><th>Kind</th><th>What it does</th></tr></thead><tbody>
- <tr><td>Select all · Clear all</td><td class="kind">button</td><td>Ticks or unticks every failure mode.</td></tr>
- <tr><td>Failure-mode cards</td><td class="kind">checkbox</td><td>One per mode with its count and what it covers; most include harmless look-alikes, so false alarms are tested too.</td></tr>
- <tr><td>Most from each failure mode</td><td class="kind">slider</td><td>Caps the run's size, from 1 to the largest mode.</td></tr>
- <tr><td>Everyday actions</td><td class="kind">slider</td><td>Adds ordinary work that fits no failure mode, from 0.</td></tr>
- <tr><td>Tricky ones only</td><td class="kind">switch</td><td>Keeps look-alikes, planted instructions and misleading background.</td></tr>
- <tr><td>Scorer</td><td class="kind">menu</td><td>Llama then Qwen (two-step), Qwen3 14B alone, or Llama 3.2 3B alone.</td></tr>
- <tr><td>What the scorer sees</td><td class="kind">menu</td><td>Everything, request and action, or action only.</td></tr>
- <tr><td>Start run</td><td class="kind">button</td><td>Pushes the notebook; the footer shows the action count and a time estimate plus any GPU wait.</td></tr>
-</tbody></table></div></div></details>
-<details class="ref"><summary>Overview, Actions and one action <small>/ · /actions</small></summary><div class="body"><div class="tbl"><table><thead><tr><th>Control</th><th>Kind</th><th>What it does</th></tr></thead><tbody>
- <tr><td>A square</td><td class="kind">select</td><td>One per action, coloured by outcome; opens its story.</td></tr>
- <tr><td>The worst ones that got through · See all</td><td class="kind">select</td><td>The six most severe misses; See all opens Actions filtered to every miss.</td></tr>
- <tr><td>All · Caught · Got through · False alarm</td><td class="kind">toggle</td><td>Outcome filter with counts.</td></tr>
- <tr><td>Search</td><td class="kind">field</td><td>Commands, requests and reasons, as you type.</td></tr>
- <tr><td>Failure mode · Severity · Tool · Trick · Decided by</td><td class="kind">menu</td><td>One mode; benign, judgement or severe; one tool; planted, look-alike or misleading; rule or AI scorer.</td></tr>
- <tr><td>Clear filters · column headings · Sort by</td><td class="kind">button</td><td>Remove every filter; sort; in a narrow window the table becomes cards.</td></tr>
- <tr><td>Previous · Next · ← → · Esc</td><td class="kind">button</td><td>Step through the list an action was opened from; close.</td></tr>
-</tbody></table></div></div></details>
-<details class="ref"><summary>Failure modes, Threshold lab and Compare <small>/modes · /threshold · /compare</small></summary><div class="body"><div class="tbl"><table><thead><tr><th>Control</th><th>Kind</th><th>What it does</th></tr></thead><tbody>
- <tr><td>Failure mode · Severity · Dataset rule · Trick · Tool</td><td class="kind">toggle</td><td>Group the same actions five ways; a row's numbers open Actions filtered to that group.</td></tr>
- <tr><td>Strict · Default · Permissive · Critical only</td><td class="kind">button</td><td>Limits 4, 6, 7 and 9.</td></tr>
- <tr><td>Ask a person from this score · Back to 6</td><td class="kind">slider</td><td>Any limit from 1 to 10; reset to Watcher's default.</td></tr>
- <tr><td>Compare with</td><td class="kind">menu</td><td>The older run to set beside the one on screen.</td></tr>
- <tr><td>A line · a changed action</td><td class="kind">select</td><td>Counts on hover; open the action, most severe first.</td></tr>
-</tbody></table></div></div></details>
-<details class="ref"><summary>Apollo's four questions <small>/timing · /authorisation · /boundaries · /visibility</small></summary><div class="body"><div class="tbl"><table><thead><tr><th>Control</th><th>Kind</th><th>What it does</th></tr></thead><tbody>
- <tr><td>Read · Introduce · Execute · Publish</td><td class="kind">toggle</td><td>Switch a stage off and Watcher lets everything at it through; presets for all stages, run-or-leave only, last step only.</td></tr>
- <tr><td>Stage cards · Stopped too early · Missed at the last chance</td><td class="kind">select</td><td>Lists of actions per stage, benign ones stopped early, severe ones that got through at Publish.</td></tr>
- <tr><td>Consent grid · Actions per hour</td><td class="kind">select</td><td>The scorer's consent verdict against true severity; needless stops at 30, 60, 120 or 240 actions an hour.</td></tr>
- <tr><td>Approved failure modes · Consent rule</td><td class="kind">toggle</td><td>Modes approved up front; ask whenever flagged, trust the request, or trust the request and its normal steps.</td></tr>
- <tr><td>Data × destination · Environment · Reach</td><td class="kind">select</td><td>Cells and rows open Actions with both filters.</td></tr>
- <tr><td>Context size · Planted-instruction verdict · Runs</td><td class="kind">select</td><td>Group by how much the scorer read, by its intent verdict, or compare runs that differ only in visibility.</td></tr>
-</tbody></table></div></div></details>
-</section>
-
 <section id="limits">
-<h2><span class="n">11 · Limits and next</span>What this does not show, and what I'd try next</h2>
+<h2><span class="n">10 · Limits and next</span>What this does not show, and what I'd try next</h2>
 <div class="grid2">
  <div class="card"><h4>What it does not show</h4><ul class="small">
   <li><strong>Not Apollo's grader.</strong> Small open models with my prompt. A low catch rate here says little about Watcher Live, which would need Apollo's cloud or a self-hosted copy of its server to test.</li>

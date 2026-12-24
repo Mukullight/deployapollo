@@ -12,6 +12,14 @@
  --btn:light-dark(#121414,#f1f2f1);--onbtn:light-dark(#fff,#0e0f0f);
  --font:"DM Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;--mono:"JetBrains Mono",ui-monospace,"SF Mono",Menlo,monospace;
  --prose:720px;--wide:1060px}
+/* A reader's choice from the top bar's switch overrides the system setting; light-dark() follows color-scheme. */
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+.theme-toggle{flex:none;display:inline-grid;place-items:center;width:34px;height:34px;border-radius:999px;border:1px solid var(--line2);background:transparent;color:var(--ink2);cursor:pointer;transition:color .2s,background .2s}
+.theme-toggle:hover{color:var(--ink);background:var(--alt)}
+.theme-toggle svg{width:17px;height:17px}
+.theme-toggle .moon,:root.dark-now .theme-toggle .sun{display:none}
+:root.dark-now .theme-toggle .moon{display:block}
 *{box-sizing:border-box;min-width:0}
 html{scroll-behavior:smooth;scroll-padding-top:84px}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.68 var(--font);-webkit-font-smoothing:antialiased;overflow-x:clip;text-rendering:optimizeLegibility}
