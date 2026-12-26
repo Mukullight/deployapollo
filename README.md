@@ -2,10 +2,20 @@
 
 Portfolio, CV and cover letter for the Research Scientist/Engineer, AI Monitoring role at Apollo Research, San Francisco.
 
-Live site (once published): 
+## Live site
 
-- [CV (PDF)](docs/assets/Mukul_Namagiri_CV_Apollo.pdf)
-- [Cover letter (PDF)](docs/assets/Mukul_Namagiri_Cover_Letter_Apollo.pdf)
+- [Portfolio](https://mukullight.github.io/deployapollo/)
+- [CV (PDF)](https://mukullight.github.io/deployapollo/assets/Mukul_Namagiri_CV_Apollo.pdf)
+- [Cover letter (PDF)](https://mukullight.github.io/deployapollo/assets/Mukul_Namagiri_Cover_Letter_Apollo.pdf)
+
+## Live dashboards
+
+| Project | Dashboard | Documentation | Source |
+|---|---|---|---|
+| Monitor Lab | [Open dashboard](https://monitor-lab-opal.vercel.app/) | [Write-up](https://mukullight.github.io/deployapollo/writeups/monitor-lab/) | [Source](https://github.com/Mukullight/deployapollo/tree/main/fine-tuning-projects) |
+| Watcher test bench | [Open dashboard](https://watcher-dashboard-inky.vercel.app/) | [Write-up](https://mukullight.github.io/deployapollo/writeups/watcher-test-bench/) | [Source](https://github.com/Mukullight/deployapollo/tree/main/control-setting-projects) |
+| Security cascade | [Open dashboard](https://security-cascade.vercel.app/) | [Write-up](https://mukullight.github.io/deployapollo/writeups/security-cascade/) | [Source](https://github.com/Mukullight/deployapollo/tree/main/hierarchical-projects/security-cascade) |
+| Side-task arena | [Open dashboard](https://side-task-arena.vercel.app/) | [Write-up](https://mukullight.github.io/deployapollo/writeups/side-task-arena/) | [Source](https://github.com/Mukullight/deployapollo/tree/main/control-setting-projects/side-task-arena) |
 
 ## The four monitoring dashboards
 

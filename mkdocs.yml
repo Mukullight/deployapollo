@@ -1,7 +1,7 @@
 site_name: Mukul Namagiri
 site_description: Portfolio, CV and cover letter of Mukul Namagiri, AI safety engineer, prepared for the Research Scientist/Engineer, AI Monitoring role at Apollo Research.
 site_author: Mukul Namagiri
-site_url: https://mukullight.github.io/apapplication/
+site_url: https://mukullight.github.io/deployapollo/
 use_directory_urls: true
 
 # Custom theme: graphite and paper sections, mint signal colour, contour-line hero.
