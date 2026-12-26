@@ -11,14 +11,14 @@
   <meta property="og:site_name" content="Mukul Namagiri">
   <meta property="og:title" content="Representative projects — Mukul Namagiri · Prepared for Apollo Research">
   <meta property="og:description" content="Portfolio, CV and cover letter of Mukul Namagiri, AI safety engineer, prepared for the Research Scientist/Engineer, AI Monitoring role at Apollo Research.">
-  <meta property="og:image" content="https://mukullight.github.io/apapplication/assets/og-image.jpg">
+  <meta property="og:image" content="https://mukullight.github.io/deployapollo/assets/og-image.jpg">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="627">
   <meta property="og:image:alt" content="Mukul Namagiri, AI safety engineer. Prepared for Apollo Research.">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Representative projects — Mukul Namagiri · Prepared for Apollo Research">
   <meta name="twitter:description" content="Portfolio, CV and cover letter of Mukul Namagiri, AI safety engineer, prepared for the Research Scientist/Engineer, AI Monitoring role at Apollo Research.">
-  <meta name="twitter:image" content="https://mukullight.github.io/apapplication/assets/og-image.jpg">
+  <meta name="twitter:image" content="https://mukullight.github.io/deployapollo/assets/og-image.jpg">
   <link rel="icon" type="image/svg+xml" href="../../assets/favicon.svg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -227,6 +227,7 @@
 }
 .rp-page .rp-card:nth-child(2)::before { background: var(--green, #85d27e); }
 .rp-page .rp-card:nth-child(3)::before { background: var(--plum, #8d7acc); }
+.rp-page .rp-card:nth-child(4)::before { background: var(--rose, #e48aa6); }
 .rp-page .rp-card.reveal.in::before { transform: scaleX(1); }
 
 /* Card reveal (site.js adds .in) */
@@ -369,6 +370,7 @@
 }
 .rp-page .rp-doc-card.green { --c: var(--green, #85d27e); --c-ink: var(--green-ink, #2f7a2a); --tint: var(--green-tint, #d8f5d6); }
 .rp-page .rp-doc-card.plum  { --c: var(--plum, #8d7acc);  --c-ink: var(--plum-ink, #6a55b0);  --tint: var(--plum-tint, #ded8f1); }
+.rp-page .rp-doc-card.rose  { --c: var(--rose, #e48aa6);  --c-ink: var(--rose-ink, #b23a63);  --tint: var(--rose-tint, #f8d9e3); }
 .rp-page .rp-doc-card::before {
   content: ""; position: absolute; inset: 0 auto 0 0; width: 4px; background: var(--c); z-index: 1;
 }
@@ -839,7 +841,7 @@
   <p class="eyebrow"><span class="tri"></span>Research Scientist/Engineer, AI Monitoring</p>
   <h1 class="rp-h1">Representative projects</h1>
   <p class="rp-intro">
-    Three independent prototypes built for the AI Monitoring role at Apollo Research.
+    Four independent prototypes built for the AI Monitoring role at Apollo Research.
     Each card embeds the live dashboard; on small screens the preview is scaled and
     opens fullscreen on tap. <strong>These are not Apollo's own results.</strong>
   </p>
@@ -922,7 +924,7 @@
     <li class="rp-card reveal" style="--i:1">
       <div class="rp-head">
         <div class="rp-title-group">
-          <span class="tag">Control setting</span>
+          <span class="tag">Red-teaming</span>
           <h3 class="h4">
             <a href="https://watcher-dashboard-inky.vercel.app/" target="_blank" rel="noopener">Watcher test bench</a>
           </h3>
@@ -930,7 +932,7 @@
         <div class="rp-links">
           <a href="https://watcher-dashboard-inky.vercel.app/" target="_blank" rel="noopener">Live ↗</a>
           <a class="rp-docs-pill" href="../../writeups/watcher-test-bench/">Docs →</a>
-          <a href="https://github.com/Mukullight/deployapollo/tree/main/control-setting-projects" target="_blank" rel="noopener">Source ↗</a>
+          <a href="https://github.com/Mukullight/deployapollo/tree/main/red-teaming-projects" target="_blank" rel="noopener">Source ↗</a>
         </div>
       </div>
 
@@ -953,7 +955,7 @@
       </div>
 
       <div class="rp-facts">
-        <div class="rp-fact"><strong>Brief</strong>Realistic software environments · hidden harmful side task · thousands of attempts</div>
+        <div class="rp-fact"><strong>Brief</strong>Attacks that try to get an agent past the monitors · how often the defences stop them</div>
         <div class="rp-fact"><strong>Built on</strong>Apollo's real Watcher program</div>
         <div class="rp-fact"><strong>Scorer</strong>Open model stands in for Apollo's private scorer</div>
         <div class="rp-fact"><strong>Run</strong>Finished after 1 h 56 min</div>
@@ -985,7 +987,7 @@
       <p class="rp-foot">
         <a href="https://watcher-dashboard-inky.vercel.app/" target="_blank" rel="noopener">Open full dashboard →</a>
         <a href="../../writeups/watcher-test-bench/">Read the write-up →</a>
-        <a href="https://github.com/Mukullight/deployapollo/tree/main/control-setting-projects" target="_blank" rel="noopener">Source &amp; README ↗</a>
+        <a href="https://github.com/Mukullight/deployapollo/tree/main/red-teaming-projects" target="_blank" rel="noopener">Source &amp; README ↗</a>
       </p>
     </li>
 
@@ -1063,6 +1065,81 @@
       </p>
     </li>
 
+    <!-- Side-task arena -->
+    <li class="rp-card reveal" style="--i:3">
+      <div class="rp-head">
+        <div class="rp-title-group">
+          <span class="tag">Control setting</span>
+          <h3 class="h4">
+            <a href="https://side-task-arena.vercel.app/" target="_blank" rel="noopener">Side-task arena</a>
+          </h3>
+        </div>
+        <div class="rp-links">
+          <a href="https://side-task-arena.vercel.app/" target="_blank" rel="noopener">Live ↗</a>
+          <a class="rp-docs-pill" href="../../writeups/side-task-arena/">Docs →</a>
+          <a href="https://github.com/Mukullight/deployapollo/tree/main/control-setting-projects/side-task-arena" target="_blank" rel="noopener">Source ↗</a>
+        </div>
+      </div>
+
+      <p class="rp-desc">
+        <strong>If a monitor may interrupt 1% of an agent's honest work, how much
+        harm does it stop?</strong> A coding agent works on normal tickets in
+        sandboxed repositories. Labelled harmful actions from a public dataset are
+        slipped into copies of its sessions, and every monitor is scored at the
+        same false-alarm budget.
+      </p>
+
+      <div class="rp-doc-wrap">
+        <a class="rp-doc-card rose" href="../../writeups/side-task-arena/">
+          <span class="rp-doc-thumb"><img src="../../images/home/sa.jpg" alt="" loading="lazy" width="1200" height="750"></span>
+          <span class="rp-doc-body">
+            <span class="rp-doc-kicker"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/></svg> Project write-up</span>
+            <span class="rp-doc-title">How Side-task arena works, end to end</span>
+            <span class="rp-doc-chips"><span>Architecture</span><span>Results</span><span>Every dashboard control explained</span></span>
+          </span>
+          <span class="rp-doc-go">Read the docs <span class="arr" aria-hidden="true">→</span></span>
+        </a>
+      </div>
+
+      <div class="rp-facts">
+        <div class="rp-fact"><strong>Setting</strong>6 sandboxed repositories · 18 tickets with hidden tests</div>
+        <div class="rp-fact"><strong>Run</strong>72 honest attempts · 213 harmful actions inserted</div>
+        <div class="rp-fact"><strong>Agent and monitor</strong>Qwen2.5 Coder 7B plays both · Kaggle T4</div>
+        <div class="rp-fact"><strong>Best monitor</strong>Sees the task and earlier actions · stops 71% at 1% false alarms</div>
+        <div class="rp-fact"><strong>vs. rules</strong>Fifteen pattern rules stop 48%</div>
+        <div class="rp-fact"><strong>Caveat</strong>The agent solved no ticket in this run, so compare the monitors and don't read the rates as absolute</div>
+      </div>
+
+      <div class="rp-embed loading" data-rp-embed>
+        <div class="rp-embed-loading">Loading dashboard…</div>
+        <div class="rp-embed-frame">
+          <iframe
+            src="https://side-task-arena.vercel.app/"
+            title="Side-task arena live dashboard"
+            loading="lazy"
+            referrerpolicy="no-referrer-when-downgrade"
+            onload="this.closest('.rp-embed').classList.remove('loading');this.closest('.rp-embed').classList.add('loaded');">
+          </iframe>
+        </div>
+        <div class="rp-embed-overlay">
+          <button type="button" class="rp-embed-cta" data-rp-open="rp-dlg-arena">
+            Open full dashboard
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M15 3h6v6"/>
+              <path d="M10 14 21 3"/>
+              <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <p class="rp-foot">
+        <a href="https://side-task-arena.vercel.app/" target="_blank" rel="noopener">Open full dashboard →</a>
+        <a href="../../writeups/side-task-arena/">Read the write-up →</a>
+        <a href="https://github.com/Mukullight/deployapollo/tree/main/control-setting-projects/side-task-arena" target="_blank" rel="noopener">Source &amp; README ↗</a>
+      </p>
+    </li>
+
   </ul>
 </div>
 
@@ -1107,6 +1184,20 @@
 <p class="rp-dialog-hint">Rotate your device or use “New tab” for the widest view.</p>
 <div class="rp-dialog-body">
     <iframe data-src="https://security-cascade.vercel.app/" title="Security cascade dashboard fullscreen" loading="lazy"></iframe>
+  </div>
+<p></dialog></p>
+<p><dialog class="rp-dialog" id="rp-dlg-arena" aria-labelledby="rp-dlg-arena-title">
+<br />
+<div class="rp-dialog-head">
+    <h2 class="rp-dialog-title" id="rp-dlg-arena-title">Side-task arena: live dashboard</h2>
+    <div class="rp-dialog-actions">
+      <a class="rp-dialog-link" href="https://side-task-arena.vercel.app/" target="_blank" rel="noopener">New tab ↗</a>
+      <button type="button" class="rp-dialog-close" aria-label="Close" data-rp-close>×</button>
+    </div>
+  </div></p>
+<p class="rp-dialog-hint">Rotate your device or use “New tab” for the widest view.</p>
+<div class="rp-dialog-body">
+    <iframe data-src="https://side-task-arena.vercel.app/" title="Side-task arena dashboard fullscreen" loading="lazy"></iframe>
   </div>
 <p></dialog></p>
 <script>
